@@ -1,0 +1,2034 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>怪兽养成记 v3</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+  min-height: 100vh;
+  color: #e0e0e0;
+}
+
+.container {
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 15px;
+}
+
+header {
+  text-align: center;
+  padding: 15px 0;
+}
+
+header h1 {
+  font-size: 1.6em;
+  background: linear-gradient(135deg, #ff6b6b, #feca57);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* SVG Icons */
+.icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+}
+
+.icon-large { width: 2em; height: 2em; }
+.icon-huge { width: 3em; height: 3em; }
+
+/* Stats Bar */
+.stats-bar {
+  display: flex;
+  justify-content: space-around;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  padding: 10px;
+  margin: 10px 0;
+  font-size: 0.85em;
+}
+
+.stat { text-align: center; }
+.stat-value { font-weight: bold; color: #feca57; font-size: 1.1em; }
+.stat-label { color: #888; font-size: 0.75em; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 10px 5px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: #ccc;
+  cursor: pointer;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.8em;
+  transition: all 0.2s;
+}
+
+.tab:hover { border-color: #666; }
+.tab.active { border-color: #feca57; background: rgba(254,202,87,0.1); color: #feca57; }
+
+/* Sections */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Pet Area */
+.pet-area {
+  text-align: center;
+  background: rgba(255,255,255,0.05);
+  border-radius: 15px;
+  padding: 20px;
+  margin: 12px 0;
+}
+
+.pet-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 12px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.pet-icon:hover { transform: scale(1.05); }
+
+.pet-name {
+  font-size: 1.1em;
+  font-weight: bold;
+  color: #feca57;
+  margin-bottom: 4px;
+}
+
+.pet-title {
+  font-size: 0.75em;
+  color: #888;
+  margin-bottom: 10px;
+}
+
+.element-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.65em;
+  margin: 5px 0 12px;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.element-fire { background: rgba(255,107,107,0.3); color: #ff6b6b; }
+.element-water { background: rgba(72,219,251,0.3); color: #48dbfb; }
+.element-grass { background: rgba(46,213,115,0.3); color: #2ed573; }
+.element-electric { background: rgba(254,202,87,0.3); color: #feca57; }
+.element-dark { background: rgba(150,100,200,0.3); color: #9664c8; }
+
+/* Bars */
+.bars {
+  margin: 15px 0;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  margin: 5px 0;
+  font-size: 0.75em;
+}
+
+.bar-label {
+  width: 35px;
+  color: #aaa;
+  text-align: right;
+  padding-right: 8px;
+}
+
+.bar-container {
+  flex: 1;
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0 8px;
+}
+
+.bar-fill {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.bar-fill.hp { background: linear-gradient(90deg, #ff6b6b, #ff9f9f); }
+.bar-fill.energy { background: linear-gradient(90deg, #48dbfb, #74b9ff); }
+.bar-fill.exp { background: linear-gradient(90deg, #feca57, #ff9f43); }
+
+.bar-text {
+  width: 60px;
+  text-align: left;
+  color: #888;
+  font-size: 0.9em;
+}
+
+/* Pet Stats */
+.pet-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pet-stat {
+  text-align: center;
+  background: rgba(255,255,255,0.05);
+  border-radius: 8px;
+  padding: 8px 4px;
+}
+
+.pet-stat-value {
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #feca57;
+}
+
+.pet-stat-label {
+  font-size: 0.65em;
+  color: #888;
+  margin-top: 2px;
+}
+
+.pet-stat-max {
+  font-size: 0.6em;
+  color: #666;
+}
+
+/* Actions */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 10px;
+  color: #ccc;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: rgba(255,255,255,0.05);
+}
+
+.action-btn:hover { border-color: #feca57; transform: translateY(-2px); }
+.action-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.action-btn .icon { font-size: 1.5em; }
+.action-btn .label { font-weight: bold; font-size: 0.8em; }
+.action-btn .cost { font-size: 0.65em; color: #888; }
+
+/* Eggs & Monsters */
+.egg-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.egg-slot {
+  aspect-ratio: 1;
+  background: rgba(255,255,255,0.05);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.egg-slot:hover { border-color: #666; transform: scale(1.02); }
+
+.egg-icon { width: 40px; height: 40px; margin-bottom: 5px; }
+.egg-name { font-size: 0.7em; color: #aaa; }
+.egg-price { font-size: 0.65em; color: #feca57; margin-top: 2px; }
+
+.monster-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.monster-card {
+  aspect-ratio: 0.8;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 8px;
+  transition: all 0.2s;
+}
+
+.monster-card:hover { border-color: #feca57; transform: translateY(-2px); }
+.monster-card.active { border-color: #2ed573; background: rgba(46,213,115,0.1); }
+
+.monster-icon { width: 35px; height: 35px; margin-bottom: 5px; }
+.monster-name { font-size: 0.7em; text-align: center; line-height: 1.1; }
+.monster-level { font-size: 0.6em; color: #888; margin-top: 2px; }
+
+/* Battle */
+.battle-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.95);
+  display: none;
+  flex-direction: column;
+  padding: 20px;
+  z-index: 100;
+}
+
+.battle-screen.active { display: flex; }
+
+.battle-header {
+  text-align: center;
+  font-size: 1.2em;
+  font-weight: bold;
+  color: #feca57;
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.battle-arena {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 20px 0;
+  max-width: 400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.fighter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  margin: 10px 0;
+}
+
+.fighter.enemy { flex-direction: row-reverse; }
+
+.fighter-icon { width: 60px; height: 60px; }
+
+.fighter-info { flex: 1; }
+.fighter-name { font-weight: bold; font-size: 0.9em; margin-bottom: 3px; }
+.fighter-element { font-size: 0.7em; opacity: 0.7; }
+
+.fighter-hp-bar {
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.fighter-hp-fill {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.fighter-hp-fill.player { background: linear-gradient(90deg, #2ed573, #7bed9f); }
+.fighter-hp-fill.enemy { background: linear-gradient(90deg, #ff6b6b, #ee5a5a); }
+
+.fighter-hp-text { font-size: 0.7em; color: #888; margin-top: 2px; }
+
+.battle-log {
+  background: rgba(0,0,0,0.5);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  max-height: 120px;
+  overflow-y: auto;
+  font-size: 0.8em;
+  color: #aaa;
+}
+
+.battle-log p { margin: 4px 0; }
+.battle-log .damage { color: #ff6b6b; }
+.battle-log .heal { color: #2ed573; }
+.battle-log .buff { color: #feca57; }
+.battle-log .victory { color: #feca57; font-weight: bold; }
+.battle-log .super { color: #ff9f43; }
+.battle-log .weak { color: #888; }
+
+.battle-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.battle-btn {
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.battle-btn:hover { transform: translateY(-2px); }
+.battle-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.battle-btn.attack { background: #ff6b6b; color: #fff; }
+.battle-btn.skill { background: #48dbfb; color: #fff; }
+.battle-btn.defend { background: #feca57; color: #333; }
+.battle-btn.flee { background: #666; color: #fff; }
+
+/* Stage Select */
+.stage-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.stage-item:hover { border-color: #feca57; }
+.stage-item.locked { opacity: 0.5; cursor: not-allowed; }
+.stage-item.cleared { border-color: #2ed573; }
+
+.stage-icon { width: 40px; height: 40px; }
+
+.stage-info { flex: 1; }
+.stage-name { font-weight: bold; font-size: 0.9em; }
+.stage-desc { font-size: 0.7em; color: #888; margin-top: 2px; }
+.stage-req { font-size: 0.65em; color: #666; }
+
+/* Shop */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.shop-item:hover { border-color: #feca57; transform: translateY(-2px); }
+
+.shop-icon { width: 35px; height: 35px; }
+.shop-name { font-size: 0.8em; font-weight: bold; text-align: center; }
+.shop-desc { font-size: 0.65em; color: #888; text-align: center; }
+.shop-price { font-size: 0.75em; color: #feca57; margin-top: 4px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.9);
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 8px;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.toast.show { opacity: 1; }
+
+/* Hatch Overlay */
+.hatch-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.9);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 150;
+}
+
+.hatch-overlay.active { display: flex; }
+
+.hatch-content {
+  text-align: center;
+  background: rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 30px;
+}
+
+.hatch-icon { width: 100px; height: 100px; margin: 0 auto 15px; }
+
+.hatch-name {
+  font-size: 1.3em;
+  font-weight: bold;
+  color: #feca57;
+  margin-bottom: 8px;
+}
+
+.hatch-element { margin-bottom: 20px; }
+
+.hatch-btn {
+  background: #feca57;
+  color: #333;
+  border: none;
+  padding: 12px 25px;
+  border-radius: 8px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.hatch-btn:hover { background: #ff9f43; }
+
+/* Level Up */
+.level-up {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(45deg, #feca57, #ff9f43);
+  color: #333;
+  padding: 15px 25px;
+  border-radius: 15px;
+  font-weight: bold;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  animation: levelUpAnim 2s ease-out forwards;
+}
+
+@keyframes levelUpAnim {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes bounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  60% { transform: translateY(-5px); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.shake { animation: shake 0.3s ease-in-out; }
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #444;
+  font-size: 0.75em;
+}
+</style>
+</head>
+<body>
+
+<!-- SVG Icons Definition -->
+<svg style="display: none;">
+  <defs>
+    <!-- Elements -->
+    <symbol id="icon-fire" viewBox="0 0 24 24">
+      <path d="M12 2C8 6 8 12 8 12s0 3 2 6c1.5 2.5 6 2.5 7.5 0 2-3 2-6 2-6s0-6-4-10c-2 1-3.5 3-5.5 5z" fill="#ff6b6b"/>
+      <path d="M12 12c-1 2-1 4-1 4s0 1.5 1 3c.75 1.25 3 1.25 3.75 0 1-1.5 1-3 1-3s0-2-1-4-2-3-3.75 0z" fill="#ffaa00"/>
+    </symbol>
+    
+    <symbol id="icon-water" viewBox="0 0 24 24">
+      <path d="M12 2l-5 8h10l-5-8z" fill="#48dbfb"/>
+      <ellipse cx="12" cy="16" rx="5" ry="6" fill="#48dbfb" opacity="0.8"/>
+      <ellipse cx="12" cy="15" rx="3" ry="4" fill="#74b9ff" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="icon-grass" viewBox="0 0 24 24">
+      <path d="M6 22v-5c0-3 2-5 5-6 1-3 4-5 7-3v-2c0-2-2-4-5-4-2 0-4 1-5 3-2-1-4 0-5 2s-1 4 1 6c1 2 2 4 2 9z" fill="#2ed573"/>
+      <path d="M10 18c1-1 2-2 4-2s3 1 4 2v4h-8v-4z" fill="#20bf6b"/>
+    </symbol>
+    
+    <symbol id="icon-electric" viewBox="0 0 24 24">
+      <path d="M13 2l-8 12h6l-2 8 8-12h-6l2-8z" fill="#feca57" stroke="#ff9f43" stroke-width="1"/>
+    </symbol>
+    
+    <symbol id="icon-dark" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="#2c2c54"/>
+      <path d="M12 2c-1 0-2 1-2 2s1 2 2 2c5.5 0 10 4.5 10 10 0 1 1 2 2 2s2-1 2-2c0-7.7-6.3-14-14-14z" fill="#9664c8"/>
+      <circle cx="8" cy="8" r="2" fill="#b8b8ff" opacity="0.7"/>
+    </symbol>
+    
+    <!-- Monsters -->
+    <symbol id="monster-fire1" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="24" rx="8" ry="6" fill="#ff6b6b" opacity="0.3"/>
+      <circle cx="16" cy="18" r="7" fill="#ff6b6b"/>
+      <circle cx="13" cy="16" r="1.5" fill="#333"/>
+      <circle cx="19" cy="16" r="1.5" fill="#333"/>
+      <path d="M16 20c-1 0-2-1-2-2h4c0 1-1 2-2 2z" fill="#333"/>
+      <path d="M12 12l-2-4c0-2 2-3 4-2l2 2-4 4z" fill="#ff9f43"/>
+      <path d="M20 12l2-4c0-2-2-3-4-2l-2 2 4 4z" fill="#ff9f43"/>
+      <path d="M16 6c-2 0-3 1-4 3l2 2h4l2-2c-1-2-2-3-4-3z" fill="#ffaa00"/>
+    </symbol>
+    
+    <symbol id="monster-fire2" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="10" ry="4" fill="#ff6b6b" opacity="0.3"/>
+      <ellipse cx="16" cy="20" rx="9" ry="8" fill="#ff6b6b"/>
+      <circle cx="12" cy="18" r="2" fill="#333"/>
+      <circle cx="20" cy="18" r="2" fill="#333"/>
+      <path d="M16 22c-2 0-3-1-3-3h6c0 2-1 3-3 3z" fill="#333"/>
+      <path d="M8 14c-2-2 0-6 3-5l3 3-6 2z" fill="#ffaa00"/>
+      <path d="M24 14c2-2 0-6-3-5l-3 3 6 2z" fill="#ffaa00"/>
+      <path d="M16 8c-3 0-5 2-6 5l3 3h6l3-3c-1-3-3-5-6-5z" fill="#ff9f43"/>
+      <circle cx="16" cy="12" r="2" fill="#ffaa00"/>
+    </symbol>
+    
+    <symbol id="monster-water1" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="12" ry="4" fill="#48dbfb" opacity="0.3"/>
+      <ellipse cx="16" cy="20" rx="11" ry="10" fill="#48dbfb"/>
+      <circle cx="13" cy="18" r="1.5" fill="#333"/>
+      <circle cx="19" cy="18" r="1.5" fill="#333"/>
+      <path d="M12 12c-4-2-8 2-6 6l6-6z" fill="#2ed573"/>
+      <path d="M20 12c4-2 8 2 6 6l-6-6z" fill="#2ed573"/>
+      <ellipse cx="16" cy="22" rx="8" ry="3" fill="#74b9ff" opacity="0.5"/>
+      <path d="M16 24c-3 0-5-1-6-3h12c-1 2-3 3-6 3z" fill="#333"/>
+    </symbol>
+    
+    <symbol id="monster-water2" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="28" rx="14" ry="3" fill="#48dbfb" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="13" ry="12" fill="#48dbfb"/>
+      <circle cx="12" cy="16" r="2" fill="#333"/>
+      <circle cx="20" cy="16" r="2" fill="#333"/>
+      <path d="M16 20c-2 0-4-1-4-3h8c0 2-2 3-4 3z" fill="#333"/>
+      <path d="M6 24c2-4 6-6 10-6s8 2 10 6c-3 2-7 2-10 2s-7 0-10-2z" fill="#74b9ff"/>
+      <ellipse cx="16" cy="14" rx="10" ry="6" fill="#74b9ff" opacity="0.4"/>
+    </symbol>
+    
+    <symbol id="monster-grass1" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="6" ry="4" fill="#2ed573" opacity="0.3"/>
+      <circle cx="16" cy="20" r="6" fill="#2ed573"/>
+      <circle cx="14" cy="18" r="1" fill="#333"/>
+      <circle cx="18" cy="18" r="1" fill="#333"/>
+      <path d="M16 21c-1 0-1.5-0.5-1.5-1h3c0 0.5-0.5 1-1.5 1z" fill="#333"/>
+      <path d="M10 16c-2-4 0-8 4-6l2 4-6 2z" fill="#20bf6b"/>
+      <path d="M22 16c2-4 0-8-4-6l-2 4 6 2z" fill="#20bf6b"/>
+      <path d="M16 8c-1-3 1-6 4-4l-2 6-2-2z" fill="#27ae60"/>
+      <path d="M16 6c1-2 4-2 5 0l-3 4-2-4z" fill="#27ae60"/>
+    </symbol>
+    
+    <symbol id="monster-grass2" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="28" rx="10" ry="3" fill="#2ed573" opacity="0.3"/>
+      <rect x="12" y="12" width="8" height="16" rx="4" fill="#2ed573"/>
+      <circle cx="14" cy="16" r="1.5" fill="#333"/>
+      <circle cx="18" cy="16" r="1.5" fill="#333"/>
+      <path d="M16 20c-1.5 0-2.5-1-2.5-2h5c0 1-1 2-2.5 2z" fill="#333"/>
+      <path d="M8 20c-3-3 0-8 4-6l4 6h-8z" fill="#20bf6b"/>
+      <path d="M24 20c3-3 0-8-4-6l-4 6h8z" fill="#20bf6b"/>
+      <path d="M12 8c-2-4 1-6 4-4l-2 6-2-2z" fill="#27ae60"/>
+      <path d="M20 8c2-4-1-6-4-4l2 6 2-2z" fill="#27ae60"/>
+      <circle cx="16" cy="10" r="3" fill="#27ae60"/>
+    </symbol>
+    
+    <symbol id="monster-elec1" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="7" ry="4" fill="#feca57" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="6" ry="7" fill="#feca57"/>
+      <circle cx="14" cy="16" r="1.5" fill="#333"/>
+      <circle cx="18" cy="16" r="1.5" fill="#333"/>
+      <circle cx="16" cy="20" r="2" fill="#ff9f43"/>
+      <path d="M10 12c-2 0-3-2-2-4l4 2-2 2z" fill="#ff9f43"/>
+      <path d="M22 12c2 0 3-2 2-4l-4 2 2 2z" fill="#ff9f43"/>
+      <path d="M16 8c0-2 2-3 4-2v4l-4-2z" fill="#ffaa00"/>
+      <path d="M14 10l-1-3 3 1 1 3-3-1z" fill="#ffdd59"/>
+      <path d="M18 10l1-3-3 1-1 3 3-1z" fill="#ffdd59"/>
+    </symbol>
+    
+    <symbol id="monster-elec2" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="28" rx="12" ry="3" fill="#feca57" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="10" ry="9" fill="#feca57"/>
+      <circle cx="13" cy="16" r="2" fill="#333"/>
+      <circle cx="19" cy="16" r="2" fill="#333"/>
+      <path d="M16 22c-2 0-3-1-3-3h6c0 2-1 3-3 3z" fill="#333"/>
+      <path d="M8 14l-3-6c1-2 4-1 5 1l-2 5z" fill="#ff9f43"/>
+      <path d="M24 14l3-6c-1-2-4-1-5 1l2 5z" fill="#ff9f43"/>
+      <path d="M12 6l2-4c2 0 3 2 2 4l-4 0z" fill="#ffaa00"/>
+      <path d="M20 6l-2-4c-2 0-3 2-2 4l4 0z" fill="#ffaa00"/>
+      <circle cx="16" cy="12" r="3" fill="#ffdd59"/>
+    </symbol>
+    
+    <symbol id="monster-dark1" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="8" ry="4" fill="#9664c8" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="7" ry="8" fill="#2c2c54"/>
+      <circle cx="14" cy="16" r="1.5" fill="#b8b8ff"/>
+      <circle cx="18" cy="16" r="1.5" fill="#b8b8ff"/>
+      <path d="M6 12c-4 0-4-6 0-8l8 6-8 2z" fill="#9664c8"/>
+      <path d="M26 12c4 0 4-6 0-8l-8 6 8 2z" fill="#9664c8"/>
+      <path d="M16 8c-3-4 0-6 3-4l1 6-4-2z" fill="#40407a"/>
+      <path d="M12 20c-2 0-3-1-2-3l4 2-2 1z" fill="#9664c8"/>
+      <path d="M20 20c2 0 3-1 2-3l-4 2 2 1z" fill="#9664c8"/>
+    </symbol>
+    
+    <symbol id="monster-dark2" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="28" rx="11" ry="3" fill="#9664c8" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="10" ry="10" fill="#2c2c54"/>
+      <circle cx="13" cy="16" r="2" fill="#ff6b6b"/>
+      <circle cx="19" cy="16" r="2" fill="#ff6b6b"/>
+      <path d="M16 22c-2 0-4-1-4-3h8c0 2-2 3-4 3z" fill="#333"/>
+      <path d="M6 18c-3-3 0-8 4-6l2 8-6-2z" fill="#40407a"/>
+      <path d="M26 18c3-3 0-8-4-6l-2 8 6-2z" fill="#40407a"/>
+      <circle cx="16" cy="8" r="4" fill="#40407a"/>
+      <path d="M12 8l-2-4 4 2 2 4-4-2z" fill="#9664c8"/>
+      <path d="M20 8l2-4-4 2-2 4 4-2z" fill="#9664c8"/>
+    </symbol>
+    
+    <!-- Enemies -->
+    <symbol id="enemy-bug" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="24" rx="6" ry="4" fill="#2ed573" opacity="0.3"/>
+      <ellipse cx="16" cy="18" rx="5" ry="6" fill="#20bf6b"/>
+      <circle cx="14" cy="16" r="1" fill="#333"/>
+      <circle cx="18" cy="16" r="1" fill="#333"/>
+      <path d="M12 14l-3-2c-1-1 0-3 2-2l3 2-2 2z" fill="#27ae60"/>
+      <path d="M20 14l3-2c1-1 0-3-2-2l-3 2 2 2z" fill="#27ae60"/>
+      <path d="M12 20l-2 2c-1 1-3 0-2-2l2-3 2 3z" fill="#27ae60"/>
+      <path d="M20 20l2 2c1 1 3 0 2-2l-2-3-2 3z" fill="#27ae60"/>
+    </symbol>
+    
+    <symbol id="enemy-snail" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="8" ry="4" fill="#48dbfb" opacity="0.3"/>
+      <ellipse cx="14" cy="20" rx="6" ry="5" fill="#74b9ff"/>
+      <circle cx="12" cy="18" r="1" fill="#333"/>
+      <circle cx="16" cy="18" r="1" fill="#333"/>
+      <circle cx="22" cy="16" r="6" fill="#95a5a6"/>
+      <circle cx="22" cy="16" r="4" fill="#74b9ff"/>
+      <circle cx="22" cy="16" r="2" fill="#48dbfb"/>
+      <path d="M8 18l-2-2c0-2 2-3 3-1l1 3-2 0z" fill="#74b9ff"/>
+      <path d="M8 20l-2 2c-2 0-2-2 0-3l2 1z" fill="#74b9ff"/>
+    </symbol>
+    
+    <symbol id="enemy-wolf" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="8" ry="4" fill="#2c2c54" opacity="0.3"/>
+      <ellipse cx="16" cy="19" rx="7" ry="7" fill="#2c2c54"/>
+      <circle cx="14" cy="17" r="1.5" fill="#ff6b6b"/>
+      <circle cx="18" cy="17" r="1.5" fill="#ff6b6b"/>
+      <path d="M16 21c-1.5 0-3-1-3-2.5h6c0 1.5-1.5 2.5-3 2.5z" fill="#333"/>
+      <path d="M16 21l0 2-1 0 1-2z" fill="#eee"/>
+      <path d="M12 12l-3-4c-1-2 1-4 3-2l2 4-2 2z" fill="#40407a"/>
+      <path d="M20 12l3-4c1-2-1-4-3-2l-2 4 2 2z" fill="#40407a"/>
+      <path d="M10 20l-4 2c-2 1-2-2 0-3l4 1z" fill="#40407a"/>
+      <path d="M22 20l4 2c2 1 2-2 0-3l-4 1z" fill="#40407a"/>
+    </symbol>
+    
+    <symbol id="enemy-lizard" viewBox="0 0 32 32">
+      <ellipse cx="16" cy="26" rx="10" ry="4" fill="#27ae60" opacity="0.3"/>
+      <ellipse cx="16" cy="19" rx="8" ry="6" fill="#27ae60"/>
+      <circle cx="14" cy="17" r="1.5" fill="#333"/>
+      <circle cx="18" cy="17" r="1.5" fill="#333"/>
+      <path d="M16 21c-2 0-3-1-3-2h6c0 1-1 2-3 2z" fill="#333"/>
+      <path d="M8 18l-4 0c-2-1-1-3 1-3l6 2-3 1z" fill="#2ed573"/>
+      <path d="M24 18l4 0c2-1 1-3-1-3l-6 2 3 1z" fill="#2ed573"/>
+      <path d="M14 12c-2-2 0-4 2-3l2 3h-4z" fill="#20bf6b"/>
+      <path d="M18 12c2-2 0-4-2-3l-2 3h4z" fill="#20bf6b"/>
+      <circle cx="16" cy="15" r="1" fill="#ff6b6b"/>
+    </symbol>
+    
+    <!-- Items -->
+    <symbol id="item-meat" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="6" fill="#d63031"/>
+      <ellipse cx="12" cy="15" rx="4" ry="4" fill="#e17055"/>
+      <circle cx="10" cy="13" r="1.5" fill="#fab1a0" opacity="0.8"/>
+      <circle cx="14" cy="17" r="1" fill="#fab1a0" opacity="0.6"/>
+      <path d="M8 12c-2-2 0-4 2-3l2 3-4 0z" fill="#d63031"/>
+    </symbol>
+    
+    <symbol id="item-chicken" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="18" rx="7" ry="5" fill="#e17055"/>
+      <ellipse cx="12" cy="17" rx="5" ry="3" fill="#fab1a0"/>
+      <circle cx="10" cy="15" r="1" fill="#d63031"/>
+      <circle cx="14" cy="15" r="1" fill="#d63031"/>
+      <path d="M8 14c-3-1-2-4 1-3l3 2-4 1z" fill="#e17055"/>
+      <path d="M16 14c3-1 2-4-1-3l-3 2 4 1z" fill="#e17055"/>
+      <path d="M12 10c-2-3 1-5 3-3l1 4-4-1z" fill="#fab1a0"/>
+    </symbol>
+    
+    <symbol id="item-energy" viewBox="0 0 24 24">
+      <rect x="8" y="6" width="8" height="12" rx="2" fill="#74b9ff"/>
+      <rect x="9" y="7" width="6" height="10" rx="1" fill="#0984e3"/>
+      <rect x="10" y="8" width="4" height="8" fill="#74b9ff"/>
+      <circle cx="12" cy="12" r="1.5" fill="#a29bfe"/>
+      <rect x="11" y="4" width="2" height="3" rx="1" fill="#636e72"/>
+    </symbol>
+    
+    <symbol id="item-gem-atk" viewBox="0 0 24 24">
+      <path d="M12 2l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6l3-6z" fill="#ff6b6b"/>
+      <path d="M12 6l2 4h4l-3 2 1 4-4-3-4 3 1-4-3-2h4l2-4z" fill="#ff9ff3"/>
+    </symbol>
+    
+    <symbol id="item-gem-def" viewBox="0 0 24 24">
+      <path d="M12 2l8 6v8l-8 6-8-6v-8l8-6z" fill="#00cec9"/>
+      <path d="M12 4l6 4v6l-6 4-6-4v-6l6-4z" fill="#55efc4"/>
+      <rect x="10" y="10" width="4" height="4" fill="#00cec9"/>
+    </symbol>
+    
+    <symbol id="item-gem-spd" viewBox="0 0 24 24">
+      <path d="M12 2l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6l3-6z" fill="#feca57"/>
+      <path d="M12 6l2 4h4l-3 2 1 4-4-3-4 3 1-4-3-2h4l2-4z" fill="#ffdd59"/>
+      <path d="M8 12l2-1 2 1-2 1-2-1z" fill="#fff" opacity="0.8"/>
+      <path d="M16 12l2-1 2 1-2 1-2-1z" fill="#fff" opacity="0.8"/>
+    </symbol>
+    
+    <!-- Eggs -->
+    <symbol id="egg-fire" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#ff6b6b"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#ff9f43"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#ffaa00"/>
+      <circle cx="10" cy="12" r="1" fill="#fff" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="egg-water" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#48dbfb"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#74b9ff"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#a29bfe"/>
+      <circle cx="10" cy="12" r="1" fill="#fff" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="egg-grass" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#2ed573"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#20bf6b"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#27ae60"/>
+      <circle cx="10" cy="12" r="1" fill="#fff" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="egg-electric" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#feca57"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#ff9f43"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#ffaa00"/>
+      <circle cx="10" cy="12" r="1" fill="#fff" opacity="0.6"/>
+      <path d="M13 10l-1-3 2 1 1 3-2-1z" fill="#ffdd59" opacity="0.8"/>
+    </symbol>
+    
+    <symbol id="egg-dark" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#9664c8"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#40407a"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#2c2c54"/>
+      <circle cx="10" cy="12" r="1" fill="#b8b8ff" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="egg-random" viewBox="0 0 24 24">
+      <ellipse cx="12" cy="16" rx="6" ry="8" fill="#ddd"/>
+      <ellipse cx="12" cy="15" rx="4" ry="6" fill="#fff"/>
+      <ellipse cx="12" cy="14" rx="2" ry="3" fill="#f1f2f6"/>
+      <circle cx="10" cy="12" r="1" fill="#ff6b6b" opacity="0.8"/>
+      <circle cx="14" cy="13" r="0.5" fill="#48dbfb" opacity="0.8"/>
+      <circle cx="12" cy="11" r="0.5" fill="#2ed573" opacity="0.8"/>
+    </symbol>
+    
+    <!-- Actions -->
+    <symbol id="action-feed" viewBox="0 0 24 24">
+      <path d="M12 2l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6l3-6z" fill="#e17055"/>
+      <path d="M12 6l2 4h4l-3 2 1 4-4-3-4 3 1-4-3-2h4l2-4z" fill="#fab1a0"/>
+    </symbol>
+    
+    <symbol id="action-train" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="#74b9ff"/>
+      <circle cx="12" cy="12" r="6" fill="#0984e3"/>
+      <path d="M12 6l2 4-4 2 2 4-2-4-4-2 2-4 4 0z" fill="#fff"/>
+    </symbol>
+    
+    <symbol id="action-battle" viewBox="0 0 24 24">
+      <path d="M12 2l2 8h8l-6 6 2 8-6-6-6 6 2-8-6-6h8l2-8z" fill="#ff6b6b"/>
+      <path d="M12 6l1 5h5l-4 4 1 5-3-3-3 3 1-5-4-4h5l1-5z" fill="#ff9f43"/>
+    </symbol>
+    
+    <symbol id="action-rest" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="#636e72"/>
+      <circle cx="12" cy="12" r="7" fill="#2d3436"/>
+      <path d="M12 5l1 6h1l-2 1-2-1h1l1-6z" fill="#ddd"/>
+      <path d="M12 7l3 4-3 1-3-1 3-4z" fill="#b2bec3"/>
+      <circle cx="12" cy="12" r="1" fill="#fff"/>
+    </symbol>
+    
+    <!-- UI Icons -->
+    <symbol id="icon-coin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="#f39c12"/>
+      <circle cx="12" cy="12" r="6" fill="#feca57"/>
+      <path d="M12 8c-2 0-3 1-3 2h6c0-1-1-2-3-2z" fill="#e67e22"/>
+      <path d="M12 16c2 0 3-1 3-2h-6c0 1 1 2 3 2z" fill="#e67e22"/>
+      <rect x="11" y="10" width="2" height="4" fill="#f39c12"/>
+    </symbol>
+    
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="18" rx="2" fill="#74b9ff"/>
+      <rect x="5" y="6" width="14" height="14" rx="1" fill="#fff"/>
+      <rect x="1" y="8" width="22" height="2" fill="#0984e3"/>
+      <circle cx="7" cy="2" r="1" fill="#636e72"/>
+      <circle cx="17" cy="2" r="1" fill="#636e72"/>
+    </symbol>
+    
+    <symbol id="icon-monsters" viewBox="0 0 24 24">
+      <circle cx="8" cy="8" r="4" fill="#ff6b6b"/>
+      <circle cx="16" cy="8" r="4" fill="#48dbfb"/>
+      <circle cx="8" cy="16" r="4" fill="#2ed573"/>
+      <circle cx="16" cy="16" r="4" fill="#feca57"/>
+      <circle cx="6" cy="6" r="1" fill="#333"/>
+      <circle cx="18" cy="6" r="1" fill="#333"/>
+      <circle cx="6" cy="14" r="1" fill="#333"/>
+      <circle cx="18" cy="14" r="1" fill="#333"/>
+    </symbol>
+    
+    <symbol id="icon-trophy" viewBox="0 0 24 24">
+      <path d="M7 4h10v8c0 3-2 5-5 5s-5-2-5-5v-8z" fill="#f39c12"/>
+      <path d="M9 6h6v6c0 2-1 3-3 3s-3-1-3-3v-6z" fill="#feca57"/>
+      <rect x="11" y="17" width="2" height="4" fill="#95a5a6"/>
+      <rect x="8" y="21" width="8" height="2" rx="1" fill="#74b9ff"/>
+      <circle cx="5" cy="7" r="2" fill="#e17055"/>
+      <circle cx="19" cy="7" r="2" fill="#e17055"/>
+    </symbol>
+
+    <!-- Stage Icons -->
+    <symbol id="stage-grassland" viewBox="0 0 32 32">
+      <rect x="0" y="20" width="32" height="12" fill="#2ed573"/>
+      <circle cx="8" cy="16" r="4" fill="#20bf6b"/>
+      <circle cx="16" cy="14" r="5" fill="#20bf6b"/>
+      <circle cx="24" cy="18" r="3" fill="#20bf6b"/>
+      <circle cx="12" cy="8" r="3" fill="#27ae60"/>
+      <circle cx="20" cy="10" r="2" fill="#27ae60"/>
+    </symbol>
+    
+    <symbol id="stage-forest" viewBox="0 0 32 32">
+      <rect x="0" y="24" width="32" height="8" fill="#2d3436"/>
+      <rect x="6" y="12" width="4" height="12" fill="#6c5ce7"/>
+      <rect x="14" y="8" width="4" height="16" fill="#6c5ce7"/>
+      <rect x="22" y="14" width="4" height="10" fill="#6c5ce7"/>
+      <circle cx="8" cy="12" r="4" fill="#2c2c54"/>
+      <circle cx="16" cy="8" r="5" fill="#2c2c54"/>
+      <circle cx="24" cy="14" r="3" fill="#2c2c54"/>
+    </symbol>
+    
+    <symbol id="stage-volcano" viewBox="0 0 32 32">
+      <path d="M16 8l-8 16h16l-8-16z" fill="#636e72"/>
+      <path d="M16 10l-6 14h12l-6-14z" fill="#2d3436"/>
+      <circle cx="16" cy="8" r="3" fill="#ff6b6b"/>
+      <circle cx="16" cy="8" r="2" fill="#ff9f43"/>
+      <circle cx="16" cy="8" r="1" fill="#ffaa00"/>
+      <path d="M14 6l-1-2 2 0 1 2-2 0z" fill="#ff6b6b"/>
+      <path d="M18 6l1-2-2 0-1 2 2 0z" fill="#ff6b6b"/>
+    </symbol>
+    
+    <symbol id="stage-ocean" viewBox="0 0 32 32">
+      <rect x="0" y="16" width="32" height="16" fill="#48dbfb"/>
+      <rect x="0" y="18" width="32" height="14" fill="#74b9ff"/>
+      <path d="M0 20c8-2 8 2 16 0s8-2 16 0v12h-32v-12z" fill="#0984e3"/>
+      <circle cx="8" cy="12" r="2" fill="#a29bfe" opacity="0.6"/>
+      <circle cx="20" cy="10" r="3" fill="#a29bfe" opacity="0.6"/>
+      <circle cx="26" cy="14" r="1.5" fill="#a29bfe" opacity="0.6"/>
+    </symbol>
+    
+    <symbol id="stage-thunder" viewBox="0 0 32 32">
+      <rect x="0" y="24" width="32" height="8" fill="#2d3436"/>
+      <path d="M8 24l4-12h4l-2 8h4l-6 12-4-8z" fill="#feca57"/>
+      <path d="M20 20l2-8h3l-1 6h2l-4 8-2-6z" fill="#ff9f43"/>
+      <circle cx="6" cy="8" r="3" fill="#636e72"/>
+      <circle cx="16" cy="6" r="4" fill="#636e72"/>
+      <circle cx="26" cy="10" r="3" fill="#636e72"/>
+    </symbol>
+    
+    <symbol id="stage-dark" viewBox="0 0 32 32">
+      <rect x="0" y="20" width="32" height="12" fill="#2c2c54"/>
+      <rect x="8" y="8" width="6" height="14" rx="3" fill="#40407a"/>
+      <rect x="18" y="12" width="6" height="10" rx="3" fill="#40407a"/>
+      <circle cx="11" cy="8" r="2" fill="#9664c8"/>
+      <circle cx="21" cy="12" r="2" fill="#9664c8"/>
+      <path d="M16 4c-2 0-3 2-2 4l4-2c-1-1-1-2-2-2z" fill="#b8b8ff"/>
+      <circle cx="24" cy="6" r="1" fill="#fff" opacity="0.5"/>
+      <circle cx="28" cy="8" r="0.5" fill="#fff" opacity="0.5"/>
+      <circle cx="4" cy="4" r="1" fill="#fff" opacity="0.3"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="container">
+  <header>
+    <h1>怪兽养成记</h1>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat">
+      <div class="stat-value" id="gold">0</div>
+      <div class="stat-label">金币</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="day">1</div>
+      <div class="stat-label">天数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="owned-count">0</div>
+      <div class="stat-label">怪兽</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="battles-won">0</div>
+      <div class="stat-label">胜场</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="home">主页</button>
+    <button class="tab" data-tab="team">队伍</button>
+    <button class="tab" data-tab="battle">战斗</button>
+    <button class="tab" data-tab="shop">商店</button>
+  </div>
+
+  <!-- Home Section -->
+  <section id="home-section" class="section active">
+    <div class="pet-area" id="pet-area">
+      <svg class="pet-icon" id="pet-icon" onclick="petPet()">
+        <use href="#monster-fire1" id="pet-icon-use"/>
+      </svg>
+      <div class="pet-name" id="pet-name">无怪兽</div>
+      <div class="pet-title" id="pet-title">去孵化一个蛋吧！</div>
+      <div id="element-badge"></div>
+      
+      <div class="bars" id="pet-bars" style="display:none;">
+        <div class="bar-row">
+          <span class="bar-label">HP</span>
+          <div class="bar-container">
+            <div class="bar-fill hp" id="hp-bar" style="width: 100%"></div>
+          </div>
+          <span class="bar-text" id="hp-text">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">体力</span>
+          <div class="bar-container">
+            <div class="bar-fill energy" id="energy-bar" style="width: 100%"></div>
+          </div>
+          <span class="bar-text" id="energy-text">100/100</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">经验</span>
+          <div class="bar-container">
+            <div class="bar-fill exp" id="exp-bar" style="width: 0%"></div>
+          </div>
+          <span class="bar-text" id="exp-text">0/100</span>
+        </div>
+      </div>
+
+      <div class="pet-stats" id="pet-stats" style="display:none;">
+        <div class="pet-stat">
+          <div class="pet-stat-value" id="stat-level">1</div>
+          <div class="pet-stat-label">等级</div>
+        </div>
+        <div class="pet-stat">
+          <div class="pet-stat-value" id="stat-atk">10</div>
+          <div class="pet-stat-label">攻击</div>
+          <div class="pet-stat-max" id="stat-atk-max">/50</div>
+        </div>
+        <div class="pet-stat">
+          <div class="pet-stat-value" id="stat-def">5</div>
+          <div class="pet-stat-label">防御</div>
+          <div class="pet-stat-max" id="stat-def-max">/30</div>
+        </div>
+        <div class="pet-stat">
+          <div class="pet-stat-value" id="stat-spd">10</div>
+          <div class="pet-stat-label">速度</div>
+          <div class="pet-stat-max" id="stat-spd-max">/40</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions" id="actions" style="display:none;">
+      <button class="action-btn btn-feed" onclick="feedPet()">
+        <svg class="icon"><use href="#action-feed"/></svg>
+        <span class="label">喂食</span>
+        <span class="cost">恢复HP</span>
+      </button>
+      <button class="action-btn btn-train" onclick="trainPet()">
+        <svg class="icon"><use href="#action-train"/></svg>
+        <span class="label">训练</span>
+        <span class="cost">-30体力</span>
+      </button>
+      <button class="action-btn btn-battle" onclick="switchTab('battle')">
+        <svg class="icon"><use href="#action-battle"/></svg>
+        <span class="label">战斗</span>
+        <span class="cost">选择关卡</span>
+      </button>
+      <button class="action-btn btn-rest" onclick="restPet()">
+        <svg class="icon"><use href="#action-rest"/></svg>
+        <span class="label">休息</span>
+        <span class="cost">进入下一天</span>
+      </button>
+    </div>
+
+    <div id="no-pet-msg">
+      <p style="text-align:center;color:#888;margin:20px 0;">还没有怪兽！<br>去「队伍」页面孵化一个蛋吧</p>
+    </div>
+  </section>
+
+  <!-- Team Section -->
+  <section id="team-section" class="section">
+    <h3 style="color:#888;font-size:0.9em;margin-bottom:5px;">孵蛋器 (点击孵化)</h3>
+    <div class="egg-grid" id="egg-grid"></div>
+    
+    <h3 style="color:#888;font-size:0.9em;margin:15px 0 5px;">我的怪兽 (点击选为主力)</h3>
+    <div class="monster-grid" id="monster-grid"></div>
+  </section>
+
+  <!-- Battle Section -->
+  <section id="battle-section" class="section">
+    <h3 style="color:#888;font-size:0.9em;margin-bottom:10px;">选择战斗区域</h3>
+    <div class="stage-grid" id="stage-grid"></div>
+  </section>
+
+  <!-- Shop Section -->
+  <section id="shop-section" class="section">
+    <h3 style="color:#888;font-size:0.9em;margin-bottom:10px;">商店</h3>
+    <div class="shop-grid" id="shop-grid"></div>
+  </section>
+
+  <footer>Made by Jerry for Leo — 2026</footer>
+</div>
+
+<!-- Battle Screen -->
+<div class="battle-screen" id="battle-screen">
+  <div class="battle-header" id="battle-header">战斗！</div>
+  <div class="battle-arena">
+    <div class="fighter enemy" id="enemy-fighter">
+      <svg class="fighter-icon" id="enemy-icon">
+        <use href="#enemy-bug" id="enemy-icon-use"/>
+      </svg>
+      <div class="fighter-info">
+        <div class="fighter-name" id="enemy-name">野生怪兽</div>
+        <div class="fighter-element" id="enemy-element">???</div>
+        <div class="fighter-hp-bar">
+          <div class="fighter-hp-fill enemy" id="enemy-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="fighter-hp-text" id="enemy-hp-text">100/100</div>
+      </div>
+    </div>
+    
+    <div class="battle-log" id="battle-log"></div>
+    
+    <div class="fighter" id="player-fighter">
+      <svg class="fighter-icon" id="battle-pet-icon">
+        <use href="#monster-fire1" id="battle-pet-icon-use"/>
+      </svg>
+      <div class="fighter-info">
+        <div class="fighter-name" id="battle-pet-name">你的怪兽</div>
+        <div class="fighter-element" id="battle-pet-element">???</div>
+        <div class="fighter-hp-bar">
+          <div class="fighter-hp-fill player" id="battle-pet-hp-bar" style="width: 100%"></div>
+        </div>
+        <div class="fighter-hp-text" id="battle-pet-hp-text">100/100</div>
+      </div>
+    </div>
+  </div>
+  <div class="battle-actions">
+    <button class="battle-btn attack" onclick="battleAction('attack')">攻击</button>
+    <button class="battle-btn skill" onclick="battleAction('skill')" id="btn-skill">技能</button>
+    <button class="battle-btn defend" onclick="battleAction('defend')">防御</button>
+    <button class="battle-btn flee" onclick="battleAction('flee')">逃跑</button>
+  </div>
+</div>
+
+<!-- Hatch Overlay -->
+<div class="hatch-overlay" id="hatch-overlay">
+  <div class="hatch-content">
+    <svg class="hatch-icon" id="hatch-icon">
+      <use href="#monster-fire1" id="hatch-icon-use"/>
+    </svg>
+    <div class="hatch-name" id="hatch-name">新怪兽！</div>
+    <div class="hatch-element" id="hatch-element"></div>
+    <button class="hatch-btn" onclick="closeHatch()">太棒了！</button>
+  </div>
+</div>
+
+<!-- Level Up -->
+<div class="level-up" id="level-up">升级了！</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// 游戏数据
+// ═══════════════════════════════════════════
+
+const ELEMENTS = {
+  fire: { name: '火', icon: 'icon-fire', strong: 'grass', weak: 'water' },
+  water: { name: '水', icon: 'icon-water', strong: 'fire', weak: 'electric' },
+  grass: { name: '草', icon: 'icon-grass', strong: 'water', weak: 'fire' },
+  electric: { name: '电', icon: 'icon-electric', strong: 'water', weak: 'grass' },
+  dark: { name: '暗', icon: 'icon-dark', strong: 'electric', weak: 'fire' }
+};
+
+const MONSTER_TYPES = [
+  { id: 'fire1', icon: 'monster-fire1', name: '小火狐', element: 'fire', baseAtk: 12, baseDef: 6, baseSpd: 10, skill: '火焰冲击' },
+  { id: 'fire2', icon: 'monster-fire2', name: '烈焰狮', element: 'fire', baseAtk: 18, baseDef: 10, baseSpd: 8, skill: '狮子吼' },
+  { id: 'water1', icon: 'monster-water1', name: '水龟', element: 'water', baseAtk: 8, baseDef: 14, baseSpd: 6, skill: '水之护盾' },
+  { id: 'water2', icon: 'monster-water2', name: '深海鲸', element: 'water', baseAtk: 14, baseDef: 12, baseSpd: 7, skill: '海啸' },
+  { id: 'grass1', icon: 'monster-grass1', name: '小草芽', element: 'grass', baseAtk: 10, baseDef: 8, baseSpd: 12, skill: '寄生种子' },
+  { id: 'grass2', icon: 'monster-grass2', name: '古树精', element: 'grass', baseAtk: 12, baseDef: 16, baseSpd: 5, skill: '生命汲取' },
+  { id: 'elec1', icon: 'monster-elec1', name: '电气鼠', element: 'electric', baseAtk: 14, baseDef: 6, baseSpd: 16, skill: '十万伏特' },
+  { id: 'elec2', icon: 'monster-elec2', name: '雷龙', element: 'electric', baseAtk: 16, baseDef: 10, baseSpd: 12, skill: '雷霆万钧' },
+  { id: 'dark1', icon: 'monster-dark1', name: '暗夜蝠', element: 'dark', baseAtk: 13, baseDef: 7, baseSpd: 14, skill: '暗影突袭' },
+  { id: 'dark2', icon: 'monster-dark2', name: '幽灵王', element: 'dark', baseAtk: 15, baseDef: 8, baseSpd: 13, skill: '噩梦' }
+];
+
+const EGG_TYPES = [
+  { id: 'egg_fire', icon: 'egg-fire', name: '火焰蛋', price: 100, monsters: ['fire1', 'fire2'], color: '#ff6b6b' },
+  { id: 'egg_water', icon: 'egg-water', name: '水之蛋', price: 100, monsters: ['water1', 'water2'], color: '#48dbfb' },
+  { id: 'egg_grass', icon: 'egg-grass', name: '草之蛋', price: 100, monsters: ['grass1', 'grass2'], color: '#2ed573' },
+  { id: 'egg_elec', icon: 'egg-electric', name: '雷电蛋', price: 150, monsters: ['elec1', 'elec2'], color: '#feca57' },
+  { id: 'egg_dark', icon: 'egg-dark', name: '暗影蛋', price: 200, monsters: ['dark1', 'dark2'], color: '#9664c8' },
+  { id: 'egg_random', icon: 'egg-random', name: '神秘蛋', price: 80, monsters: 'random', color: '#fff' }
+];
+
+const STAGES = [
+  { 
+    id: 1, name: '新手草原', desc: '弱小的怪兽出没', icon: 'stage-grassland', minLevel: 1,
+    enemies: [
+      { icon: 'enemy-bug', name: '小虫虫', element: 'grass', hp: 60, atk: 12, def: 5, spd: 8, skill: null, exp: 20, gold: 15 },
+      { icon: 'enemy-snail', name: '蜗牛', element: 'water', hp: 80, atk: 10, def: 12, spd: 4, skill: '硬壳', exp: 25, gold: 20 },
+    ]
+  },
+  { 
+    id: 2, name: '幽暗森林', desc: '危险的捕食者', icon: 'stage-forest', minLevel: 5,
+    enemies: [
+      { icon: 'enemy-wolf', name: '野狼', element: 'dark', hp: 120, atk: 22, def: 10, spd: 14, skill: '狼嚎', exp: 45, gold: 35 },
+      { icon: 'enemy-lizard', name: '毒蜥蜴', element: 'grass', hp: 100, atk: 18, def: 8, spd: 12, skill: '毒液', exp: 40, gold: 30 },
+      { icon: 'enemy-lizard', name: '森林蛇', element: 'grass', hp: 90, atk: 25, def: 6, spd: 16, skill: '缠绕', exp: 50, gold: 40 },
+    ]
+  },
+  { 
+    id: 3, name: '火山地带', desc: '炽热的挑战', icon: 'stage-volcano', minLevel: 10,
+    enemies: [
+      { icon: 'monster-fire1', name: '火精灵', element: 'fire', hp: 140, atk: 30, def: 12, spd: 15, skill: '火焰风暴', exp: 70, gold: 55 },
+      { icon: 'monster-fire2', name: '火焰鸟', element: 'fire', hp: 160, atk: 35, def: 10, spd: 20, skill: '火焰俯冲', exp: 85, gold: 65 },
+    ]
+  },
+  { 
+    id: 4, name: '深海洞穴', desc: '水下的威胁', icon: 'stage-ocean', minLevel: 15,
+    enemies: [
+      { icon: 'monster-water1', name: '凶猛鲨', element: 'water', hp: 200, atk: 40, def: 15, spd: 18, skill: '撕咬', exp: 100, gold: 80 },
+      { icon: 'monster-water2', name: '深海章鱼', element: 'water', hp: 180, atk: 35, def: 20, spd: 12, skill: '墨汁', exp: 95, gold: 75 },
+    ]
+  },
+  { 
+    id: 5, name: '雷霆峰', desc: '电光四射', icon: 'stage-thunder', minLevel: 20,
+    enemies: [
+      { icon: 'monster-elec1', name: '雷兽', element: 'electric', hp: 220, atk: 45, def: 18, spd: 22, skill: '雷击', exp: 130, gold: 100 },
+      { icon: 'monster-elec2', name: '雷鹰', element: 'electric', hp: 190, atk: 50, def: 12, spd: 28, skill: '闪电俯冲', exp: 140, gold: 110 },
+    ]
+  },
+  { 
+    id: 6, name: '暗影王座', desc: 'BOSS: 暗影魔王', icon: 'stage-dark', minLevel: 25, isBoss: true,
+    enemies: [
+      { icon: 'monster-dark2', name: '暗影魔王', element: 'dark', hp: 500, atk: 60, def: 30, spd: 20, skill: '暗影风暴', exp: 500, gold: 300, isBoss: true },
+    ]
+  }
+];
+
+const SHOP_ITEMS = [
+  { id: 'food', icon: 'item-meat', name: '肉块', desc: '恢复40HP', price: 25, effect: { hp: 40 } },
+  { id: 'superfood', icon: 'item-chicken', name: '大鸡腿', desc: '恢复80HP', price: 60, effect: { hp: 80 } },
+  { id: 'energy', icon: 'item-energy', name: '能量饮料', desc: '体力+50', price: 40, effect: { energy: 50 } },
+  { id: 'atkgem', icon: 'item-gem-atk', name: '力量宝石', desc: '攻击上限+5', price: 200, effect: { atkMax: 5 } },
+  { id: 'defgem', icon: 'item-gem-def', name: '防御宝石', desc: '防御上限+5', price: 200, effect: { defMax: 5 } },
+  { id: 'spdgem', icon: 'item-gem-spd', name: '速度宝石', desc: '速度上限+5', price: 200, effect: { spdMax: 5 } },
+];
+
+// ═══════════════════════════════════════════
+// 游戏状态
+// ═══════════════════════════════════════════
+
+let game = {
+  gold: 150,
+  day: 1,
+  battlesWon: 0,
+  monsters: [],
+  eggs: [null, null, null, null],
+  activeMonsterId: null,
+  inventory: { food: 3, energy: 2 },
+  stagesCleared: []
+};
+
+let battleState = null;
+
+// ═══════════════════════════════════════════
+// 存档
+// ═══════════════════════════════════════════
+
+function saveGame() {
+  localStorage.setItem('monster-pets-v3', JSON.stringify(game));
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('monster-pets-v3');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      game = { ...game, ...data };
+    } catch(e) {}
+  }
+  updateAllUI();
+}
+
+// ═══════════════════════════════════════════
+// 怪兽管理
+// ═══════════════════════════════════════════
+
+function getActiveMonster() {
+  return game.monsters.find(m => m.id === game.activeMonsterId);
+}
+
+function getMonsterType(typeId) {
+  return MONSTER_TYPES.find(t => t.id === typeId);
+}
+
+function createMonster(typeId) {
+  const type = getMonsterType(typeId);
+  const id = 'mon_' + Date.now();
+  
+  const atkMax = type.baseAtk + Math.floor(Math.random() * 15);
+  const defMax = type.baseDef + Math.floor(Math.random() * 10);
+  const spdMax = type.baseSpd + Math.floor(Math.random() * 12);
+
+  return {
+    id: id,
+    typeId: typeId,
+    level: 1,
+    exp: 0,
+    hp: 100,
+    maxHp: 100,
+    energy: 100,
+    maxEnergy: 100,
+    atk: type.baseAtk,
+    def: type.baseDef,
+    spd: type.baseSpd,
+    atkMax: atkMax,
+    defMax: defMax,
+    spdMax: spdMax
+  };
+}
+
+function setActiveMonster(monsterId) {
+  game.activeMonsterId = monsterId;
+  updateUI();
+  saveGame();
+}
+
+// ═══════════════════════════════════════════
+// 孵蛋
+// ═══════════════════════════════════════════
+
+function hatchEgg(eggTypeId) {
+  const eggType = EGG_TYPES.find(e => e.id === eggTypeId);
+  if (!eggType || game.gold < eggType.price) return;
+  
+  game.gold -= eggType.price;
+  
+  let typeId;
+  if (eggType.monsters === 'random') {
+    typeId = MONSTER_TYPES[Math.floor(Math.random() * MONSTER_TYPES.length)].id;
+  } else {
+    typeId = eggType.monsters[Math.floor(Math.random() * eggType.monsters.length)];
+  }
+  
+  const monster = createMonster(typeId);
+  game.monsters.push(monster);
+  
+  if (!game.activeMonsterId) {
+    game.activeMonsterId = monster.id;
+  }
+  
+  showHatch(typeId);
+  updateUI();
+  saveGame();
+}
+
+function showHatch(typeId) {
+  const type = getMonsterType(typeId);
+  const hatchIconUse = document.getElementById('hatch-icon-use');
+  hatchIconUse.setAttribute('href', `#${type.icon}`);
+  
+  document.getElementById('hatch-name').textContent = `新怪兽：${type.name}`;
+  document.getElementById('hatch-element').innerHTML = 
+    `<div class="element-badge element-${type.element}"><svg class="icon"><use href="#${ELEMENTS[type.element].icon}"/></svg> ${ELEMENTS[type.element].name}</div>`;
+  
+  document.getElementById('hatch-overlay').classList.add('active');
+}
+
+function closeHatch() {
+  document.getElementById('hatch-overlay').classList.remove('active');
+}
+
+// ═══════════════════════════════════════════
+// 宠物操作
+// ═══════════════════════════════════════════
+
+function petPet() {
+  const m = getActiveMonster();
+  if (!m) return;
+  
+  m.exp += 2;
+  gainExp(m, 0);
+  
+  document.getElementById('pet-icon').classList.add('shake');
+  setTimeout(() => {
+    document.getElementById('pet-icon').classList.remove('shake');
+  }, 300);
+  
+  updateUI();
+  saveGame();
+}
+
+function feedPet() {
+  const m = getActiveMonster();
+  if (!m || game.inventory.food <= 0) return;
+  
+  game.inventory.food--;
+  m.hp = Math.min(m.hp + 40, m.maxHp);
+  
+  showToast('HP +40！');
+  updateUI();
+  saveGame();
+}
+
+function trainPet() {
+  const m = getActiveMonster();
+  if (!m || m.energy < 30) return;
+  
+  m.energy -= 30;
+  
+  const stats = ['atk', 'def', 'spd'];
+  const stat = stats[Math.floor(Math.random() * stats.length)];
+  
+  if (m[stat] < m[stat + 'Max']) {
+    m[stat] = Math.min(m[stat] + 1, m[stat + 'Max']);
+    showToast(`${stat.toUpperCase()} +1！`);
+  } else {
+    m.exp += 15;
+    gainExp(m, 0);
+    showToast('经验 +15！');
+  }
+  
+  updateUI();
+  saveGame();
+}
+
+function restPet() {
+  const m = getActiveMonster();
+  if (!m) return;
+  
+  game.day++;
+  m.energy = m.maxEnergy;
+  m.hp = Math.min(m.hp + 20, m.maxHp);
+  
+  if (game.inventory.food < 10) game.inventory.food++;
+  if (Math.random() < 0.3) game.inventory.energy++;
+  
+  showToast('新的一天开始了！');
+  updateUI();
+  saveGame();
+}
+
+function gainExp(monster, amount) {
+  monster.exp += amount;
+  const expNeeded = monster.level * 40 + 60;
+  
+  while (monster.exp >= expNeeded) {
+    monster.exp -= expNeeded;
+    levelUp(monster);
+  }
+}
+
+function levelUp(monster) {
+  monster.level++;
+  monster.maxHp += 8;
+  monster.hp = monster.maxHp;
+  monster.maxEnergy += 3;
+  monster.energy = monster.maxEnergy;
+  monster.atkMax += 2;
+  monster.defMax += 1;
+  monster.spdMax += 1;
+  
+  const stats = ['atk', 'def', 'spd'];
+  const stat = stats[Math.floor(Math.random() * stats.length)];
+  monster[stat] = Math.min(monster[stat] + 1, monster[stat + 'Max']);
+  
+  if (monster.id === game.activeMonsterId) {
+    const levelUpEl = document.getElementById('level-up');
+    levelUpEl.textContent = `升级了！Lv.${monster.level}！`;
+    levelUpEl.style.display = 'block';
+    setTimeout(() => {
+      levelUpEl.style.display = 'none';
+    }, 2000);
+  }
+}
+
+// ═══════════════════════════════════════════
+// 战斗系统
+// ═══════════════════════════════════════════
+
+function startBattle(stageId) {
+  const stage = STAGES.find(s => s.id === stageId);
+  const m = getActiveMonster();
+  if (!stage || !m || m.level < stage.minLevel) return;
+  
+  const enemy = { ...stage.enemies[Math.floor(Math.random() * stage.enemies.length)] };
+  enemy.maxHp = enemy.hp;
+  
+  battleState = {
+    stage: stage,
+    enemy: enemy,
+    playerMonster: m,
+    playerHp: m.hp,
+    log: []
+  };
+  
+  document.getElementById('battle-header').textContent = `${stage.name} - 战斗！`;
+  
+  const type = getMonsterType(m.typeId);
+  const enemyIconUse = document.getElementById('enemy-icon-use');
+  const playerIconUse = document.getElementById('battle-pet-icon-use');
+  
+  enemyIconUse.setAttribute('href', `#${enemy.icon}`);
+  playerIconUse.setAttribute('href', `#${type.icon}`);
+  
+  document.getElementById('enemy-name').textContent = enemy.name;
+  document.getElementById('enemy-element').innerHTML = 
+    `<svg class="icon"><use href="#${ELEMENTS[enemy.element].icon}"/></svg> ${ELEMENTS[enemy.element].name}`;
+  
+  document.getElementById('battle-pet-name').textContent = type.name;
+  document.getElementById('battle-pet-element').innerHTML = 
+    `<svg class="icon"><use href="#${ELEMENTS[type.element].icon}"/></svg> ${ELEMENTS[type.element].name}`;
+  
+  updateBattleUI();
+  document.getElementById('battle-screen').classList.add('active');
+  
+  const log = document.getElementById('battle-log');
+  log.innerHTML = `<p>野生的 ${enemy.name} 出现了！</p>`;
+  
+  document.getElementById('btn-skill').textContent = type.skill || '技能';
+}
+
+function battleAction(action) {
+  if (!battleState) return;
+  
+  const m = battleState.playerMonster;
+  const enemy = battleState.enemy;
+  const log = document.getElementById('battle-log');
+  
+  if (action === 'attack') {
+    const damage = Math.max(1, m.atk + Math.floor(Math.random() * 6) - enemy.def);
+    enemy.hp -= damage;
+    
+    const effectiveness = getEffectiveness(m.typeId, enemy.element);
+    let logClass = '';
+    if (effectiveness > 1) logClass = 'super';
+    else if (effectiveness < 1) logClass = 'weak';
+    
+    log.innerHTML += `<p class="${logClass}">${getMonsterType(m.typeId).name} 攻击造成 ${damage} 点伤害！</p>`;
+    
+  } else if (action === 'skill') {
+    if (m.energy < 20) return;
+    
+    m.energy -= 20;
+    const damage = Math.max(1, Math.floor(m.atk * 1.5) + Math.floor(Math.random() * 8) - enemy.def);
+    enemy.hp -= damage;
+    
+    log.innerHTML += `<p class="buff">${getMonsterType(m.typeId).name} 使用了 ${getMonsterType(m.typeId).skill}！</p>`;
+    log.innerHTML += `<p class="super">造成 ${damage} 点技能伤害！</p>`;
+    
+  } else if (action === 'defend') {
+    const heal = Math.floor(m.maxHp * 0.15);
+    m.hp = Math.min(m.hp + heal, m.maxHp);
+    log.innerHTML += `<p class="heal">防御姿态，恢复 ${heal} HP！</p>`;
+    
+  } else if (action === 'flee') {
+    document.getElementById('battle-screen').classList.remove('active');
+    battleState = null;
+    return;
+  }
+  
+  if (enemy.hp <= 0) {
+    log.innerHTML += `<p class="victory">胜利！获得 ${enemy.exp} 经验和 ${enemy.gold} 金币！</p>`;
+    
+    game.gold += enemy.gold;
+    game.battlesWon++;
+    
+    gainExp(m, enemy.exp);
+    
+    if (!game.stagesCleared.includes(battleState.stage.id)) {
+      game.stagesCleared.push(battleState.stage.id);
+      showToast(`新区域解锁！`);
+    }
+    
+    setTimeout(() => {
+      document.getElementById('battle-screen').classList.remove('active');
+      battleState = null;
+      updateUI();
+      saveGame();
+    }, 2000);
+    return;
+  }
+  
+  setTimeout(() => enemyTurn(), 800);
+  updateBattleUI();
+}
+
+function enemyTurn() {
+  if (!battleState) return;
+  
+  const enemy = battleState.enemy;
+  const m = battleState.playerMonster;
+  const log = document.getElementById('battle-log');
+  
+  if (enemy.skill && Math.random() < 0.3) {
+    log.innerHTML += `<p class="buff">${enemy.name} 使用了 ${enemy.skill}！</p>`;
+    let damage = Math.max(1, Math.floor(enemy.atk * 1.3) - m.def);
+    
+    if (enemy.skill === '硬壳') {
+      log.innerHTML += `<p class="heal">防御大幅提升！</p>`;
+      return updateBattleUI();
+    } else if (enemy.skill === '毒液' || enemy.skill === '暗影风暴') {
+      damage = Math.floor(damage * 1.5);
+    }
+    
+    m.hp -= damage;
+    log.innerHTML += `<p class="damage">造成 ${damage} 点技能伤害！</p>`;
+  } else {
+    const damage = Math.max(1, enemy.atk + Math.floor(Math.random() * 4) - m.def);
+    m.hp -= damage;
+    log.innerHTML += `<p class="damage">${enemy.name} 造成 ${damage} 点伤害！</p>`;
+  }
+  
+  if (m.hp <= 0) {
+    m.hp = 0;
+    log.innerHTML += `<p class="damage">你的怪兽倒下了！</p>`;
+    
+    setTimeout(() => {
+      document.getElementById('battle-screen').classList.remove('active');
+      battleState = null;
+      
+      m.hp = Math.floor(m.maxHp * 0.1);
+      m.energy = Math.floor(m.maxEnergy * 0.3);
+      
+      updateUI();
+      saveGame();
+    }, 2000);
+    return;
+  }
+  
+  updateBattleUI();
+  log.scrollTop = log.scrollHeight;
+}
+
+function getEffectiveness(attackerTypeId, defenderElement) {
+  const attackerType = getMonsterType(attackerTypeId);
+  const attackerElement = attackerType.element;
+  
+  if (ELEMENTS[attackerElement].strong === defenderElement) return 1.5;
+  if (ELEMENTS[attackerElement].weak === defenderElement) return 0.75;
+  return 1;
+}
+
+function updateBattleUI() {
+  if (!battleState) return;
+  
+  const m = battleState.playerMonster;
+  const enemy = battleState.enemy;
+  
+  const enemyHpPct = Math.max(0, (enemy.hp / enemy.maxHp) * 100);
+  const playerHpPct = Math.max(0, (m.hp / m.maxHp) * 100);
+  
+  document.getElementById('enemy-hp-bar').style.width = enemyHpPct + '%';
+  document.getElementById('enemy-hp-text').textContent = `${Math.max(0, enemy.hp)}/${enemy.maxHp}`;
+  
+  document.getElementById('battle-pet-hp-bar').style.width = playerHpPct + '%';
+  document.getElementById('battle-pet-hp-text').textContent = `${Math.max(0, m.hp)}/${m.maxHp}`;
+  
+  document.getElementById('btn-skill').disabled = m.energy < 20;
+}
+
+// ═══════════════════════════════════════════
+// 商店
+// ═══════════════════════════════════════════
+
+function buyItem(itemId) {
+  const item = SHOP_ITEMS.find(i => i.id === itemId);
+  const m = getActiveMonster();
+  if (!item || !m || game.gold < item.price) return;
+  
+  game.gold -= item.price;
+  
+  if (item.effect.hp) {
+    m.hp = Math.min(m.hp + item.effect.hp, m.maxHp);
+    showToast(`HP +${item.effect.hp}！`);
+  }
+  
+  if (item.effect.energy) {
+    m.energy = Math.min(m.energy + item.effect.energy, m.maxEnergy);
+    showToast(`体力 +${item.effect.energy}！`);
+  }
+  
+  if (item.effect.atkMax) {
+    m.atkMax += item.effect.atkMax;
+    showToast(`攻击上限 +${item.effect.atkMax}！`);
+  }
+  
+  if (item.effect.defMax) {
+    m.defMax += item.effect.defMax;
+    showToast(`防御上限 +${item.effect.defMax}！`);
+  }
+  
+  if (item.effect.spdMax) {
+    m.spdMax += item.effect.spdMax;
+    showToast(`速度上限 +${item.effect.spdMax}！`);
+  }
+  
+  updateUI();
+  saveGame();
+}
+
+// ═══════════════════════════════════════════
+// UI 更新
+// ═══════════════════════════════════════════
+
+function updateUI() {
+  updateStatsUI();
+  updatePetUI();
+  updateEggGridUI();
+  updateMonsterGridUI();
+  updateStageGridUI();
+  updateShopGridUI();
+}
+
+function updateAllUI() {
+  updateUI();
+}
+
+function updateStatsUI() {
+  document.getElementById('gold').textContent = game.gold;
+  document.getElementById('day').textContent = game.day;
+  document.getElementById('owned-count').textContent = game.monsters.length;
+  document.getElementById('battles-won').textContent = game.battlesWon;
+}
+
+function updatePetUI() {
+  const m = getActiveMonster();
+  const petArea = document.getElementById('pet-area');
+  const actions = document.getElementById('actions');
+  const noPetMsg = document.getElementById('no-pet-msg');
+  
+  if (!m) {
+    const petIconUse = document.getElementById('pet-icon-use');
+    petIconUse.setAttribute('href', '#monster-fire1');
+    petIconUse.setAttribute('opacity', '0.3');
+    
+    document.getElementById('pet-name').textContent = '无怪兽';
+    document.getElementById('pet-title').textContent = '去孵化一个蛋吧！';
+    document.getElementById('element-badge').innerHTML = '';
+    
+    document.getElementById('pet-bars').style.display = 'none';
+    document.getElementById('pet-stats').style.display = 'none';
+    actions.style.display = 'none';
+    noPetMsg.style.display = 'block';
+    return;
+  }
+  
+  const type = getMonsterType(m.typeId);
+  const petIconUse = document.getElementById('pet-icon-use');
+  petIconUse.setAttribute('href', `#${type.icon}`);
+  petIconUse.removeAttribute('opacity');
+  
+  document.getElementById('pet-name').textContent = type.name;
+  document.getElementById('pet-title').textContent = type.skill;
+  document.getElementById('element-badge').innerHTML = 
+    `<div class="element-badge element-${type.element}"><svg class="icon"><use href="#${ELEMENTS[type.element].icon}"/></svg> ${ELEMENTS[type.element].name}</div>`;
+  
+  // Bars
+  const hpPct = (m.hp / m.maxHp) * 100;
+  const energyPct = (m.energy / m.maxEnergy) * 100;
+  const expNeeded = m.level * 40 + 60;
+  const expPct = (m.exp / expNeeded) * 100;
+  
+  document.getElementById('hp-bar').style.width = hpPct + '%';
+  document.getElementById('hp-text').textContent = `${m.hp}/${m.maxHp}`;
+  document.getElementById('energy-bar').style.width = energyPct + '%';
+  document.getElementById('energy-text').textContent = `${m.energy}/${m.maxEnergy}`;
+  document.getElementById('exp-bar').style.width = expPct + '%';
+  document.getElementById('exp-text').textContent = `${m.exp}/${expNeeded}`;
+  
+  // Stats
+  document.getElementById('stat-level').textContent = m.level;
+  document.getElementById('stat-atk').textContent = m.atk;
+  document.getElementById('stat-atk-max').textContent = `/${m.atkMax}`;
+  document.getElementById('stat-def').textContent = m.def;
+  document.getElementById('stat-def-max').textContent = `/${m.defMax}`;
+  document.getElementById('stat-spd').textContent = m.spd;
+  document.getElementById('stat-spd-max').textContent = `/${m.spdMax}`;
+  
+  // Action buttons
+  document.querySelector('.btn-feed').disabled = game.inventory.food <= 0 || m.hp >= m.maxHp;
+  document.querySelector('.btn-train').disabled = m.energy < 30;
+  
+  document.getElementById('pet-bars').style.display = 'block';
+  document.getElementById('pet-stats').style.display = 'grid';
+  actions.style.display = 'grid';
+  noPetMsg.style.display = 'none';
+}
+
+function updateEggGridUI() {
+  const grid = document.getElementById('egg-grid');
+  grid.innerHTML = '';
+  
+  EGG_TYPES.forEach(eggType => {
+    const canAfford = game.gold >= eggType.price;
+    const slot = document.createElement('div');
+    slot.className = 'egg-slot';
+    if (!canAfford) slot.classList.add('locked');
+    
+    slot.innerHTML = `
+      <svg class="egg-icon" style="opacity:${canAfford ? '1' : '0.3'}">
+        <use href="#${eggType.icon}"/>
+      </svg>
+      <div class="egg-name">${eggType.name}</div>
+      <div class="egg-price">${eggType.price}金币</div>
+    `;
+    
+    if (canAfford) {
+      slot.onclick = () => hatchEgg(eggType.id);
+    }
+    
+    grid.appendChild(slot);
+  });
+}
+
+function updateMonsterGridUI() {
+  const grid = document.getElementById('monster-grid');
+  
+  if (game.monsters.length === 0) {
+    grid.innerHTML = '<p style="color:#666;text-align:center;grid-column:1/-1;padding:20px;">还没有怪兽</p>';
+    return;
+  }
+  
+  grid.innerHTML = '';
+  
+  game.monsters.forEach(m => {
+    const type = getMonsterType(m.typeId);
+    const isActive = m.id === game.activeMonsterId;
+    
+    const card = document.createElement('div');
+    card.className = 'monster-card' + (isActive ? ' active' : '');
+    card.innerHTML = `
+      <svg class="monster-icon">
+        <use href="#${type.icon}"/>
+      </svg>
+      <div class="monster-name">${type.name}</div>
+      <div class="monster-level">Lv.${m.level}</div>
+    `;
+    
+    card.onclick = () => setActiveMonster(m.id);
+    grid.appendChild(card);
+  });
+}
+
+function updateStageGridUI() {
+  const grid = document.getElementById('stage-grid');
+  const m = getActiveMonster();
+  
+  grid.innerHTML = '';
+  
+  STAGES.forEach(stage => {
+    const isLocked = !m || m.level < stage.minLevel;
+    const isCleared = game.stagesCleared.includes(stage.id);
+    
+    const item = document.createElement('div');
+    item.className = 'stage-item';
+    if (isLocked) item.classList.add('locked');
+    if (isCleared) item.classList.add('cleared');
+    
+    item.innerHTML = `
+      <svg class="stage-icon">
+        <use href="#${stage.icon}"/>
+      </svg>
+      <div class="stage-info">
+        <div class="stage-name">${stage.name}</div>
+        <div class="stage-desc">${stage.desc}</div>
+        <div class="stage-req">需要等级 ${stage.minLevel}${isCleared ? ' | 已通关' : ''}</div>
+      </div>
+    `;
+    
+    if (!isLocked) {
+      item.onclick = () => startBattle(stage.id);
+    }
+    
+    grid.appendChild(item);
+  });
+}
+
+function updateShopGridUI() {
+  const grid = document.getElementById('shop-grid');
+  const m = getActiveMonster();
+  
+  grid.innerHTML = '';
+  
+  SHOP_ITEMS.forEach(item => {
+    const canAfford = game.gold >= item.price;
+    const canUse = m && (
+      (item.effect.hp && m.hp < m.maxHp) ||
+      (item.effect.energy && m.energy < m.maxEnergy) ||
+      item.effect.atkMax || item.effect.defMax || item.effect.spdMax
+    );
+    
+    const shopItem = document.createElement('div');
+    shopItem.className = 'shop-item';
+    if (!canAfford || !canUse) shopItem.classList.add('locked');
+    
+    shopItem.innerHTML = `
+      <svg class="shop-icon" style="opacity:${(canAfford && canUse) ? '1' : '0.3'}">
+        <use href="#${item.icon}"/>
+      </svg>
+      <div class="shop-name">${item.name}</div>
+      <div class="shop-desc">${item.desc}</div>
+      <div class="shop-price">${item.price}金币</div>
+    `;
+    
+    if (canAfford && canUse) {
+      shopItem.onclick = () => buyItem(item.id);
+    }
+    
+    grid.appendChild(shopItem);
+  });
+}
+
+// ═══════════════════════════════════════════
+// Tab 切换
+// ═══════════════════════════════════════════
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(section => section.classList.remove('active'));
+  
+  document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+  document.getElementById(`${tabName}-section`).classList.add('active');
+  
+  updateUI();
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    switchTab(tab.dataset.tab);
+  });
+});
+
+// ═══════════════════════════════════════════
+// Toast 通知
+// ═══════════════════════════════════════════
+
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 2000);
+}
+
+// ═══════════════════════════════════════════
+// 初始化
+// ═══════════════════════════════════════════
+
+window.addEventListener('load', () => {
+  loadGame();
+});
+</script>
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> 预言家日报 — The Daily Prophet</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background: #2a1f14;
+  display: flex;
+  justify-content: center;
+  padding: 20px 10px 40px;
+}
+
+/* === LANGUAGE TOGGLE === */
+.lang-toggle {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 10;
+  background: rgba(240, 220, 180, 0.9);
+  border: 1px solid rgba(60, 40, 20, 0.3);
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-family: 'IM Fell English', serif;
+  font-size: 12px;
+  color: #5a4020;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.lang-toggle:hover {
+  background: rgba(240, 220, 180, 1);
+  border-color: rgba(60, 40, 20, 0.5);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+}
+
+/* === NEWSPAPER === */
+.newspaper {
+  width: 100%;
+  max-width: 800px;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 26px, rgba(0,0,0,0.015) 26px, rgba(0,0,0,0.015) 27px),
+    radial-gradient(ellipse at 20% 10%, rgba(160,130,80,0.08), transparent 40%),
+    radial-gradient(ellipse at 80% 90%, rgba(140,110,60,0.06), transparent 40%),
+    linear-gradient(180deg, #f2e6cc, #ede0c0, #e8d8b4, #e3d0a8);
+  padding: 30px 28px 40px;
+  position: relative;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.1);
+}
+
+/* Fold crease */
+.newspaper::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 5%, rgba(0,0,0,0.04) 20%, rgba(0,0,0,0.06) 50%, rgba(0,0,0,0.04) 80%, transparent 95%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* Coffee stain */
+/* === DATE NAV === */
+.date-nav {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(60,40,20,0.15);
+}
+.date-nav-btn {
+  font-family: 'IM Fell English', serif;
+  font-size: 13px;
+  padding: 6px 16px;
+  background: rgba(60,40,20,0.08);
+  border: 1px solid rgba(60,40,20,0.2);
+  border-radius: 4px;
+  color: #5a4020;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.date-nav-btn:hover {
+  background: rgba(60,40,20,0.15);
+  border-color: rgba(60,40,20,0.4);
+}
+.date-nav-today {
+  font-weight: bold;
+  background: rgba(60,40,20,0.12);
+}
+.date-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.coffee-stain {
+  position: absolute;
+  width: 80px;
+  height: 75px;
+  border-radius: 50%;
+  border: 2px solid rgba(120, 80, 30, 0.06);
+  background: radial-gradient(circle, rgba(120,80,30,0.02), transparent 70%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* === MASTHEAD === */
+.masthead {
+  text-align: center;
+  border-bottom: 3px double #3d2b1f;
+  padding-bottom: 12px;
+  margin-bottom: 10px;
+}
+.masthead-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'IM Fell English', serif;
+  font-size: 10px;
+  color: #6a5a40;
+  margin-bottom: 6px;
+}
+.paper-name {
+  font-family: 'UnifrakturMaguntia', serif;
+  font-size: 52px;
+  color: #2a1a0a;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+}
+.paper-name-cn {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  color: #4a3a20;
+  letter-spacing: 8px;
+  margin-top: 2px;
+}
+.masthead-motto {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 11px;
+  color: #8a7050;
+  margin-top: 6px;
+}
+.masthead-info {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'IM Fell English', serif;
+  font-size: 10px;
+  color: #8a7050;
+  margin-top: 8px;
+  border-top: 1px solid #c0a880;
+  padding-top: 5px;
+}
+
+/* === HEADLINE === */
+.headline {
+  text-align: center;
+  margin: 16px 0;
+  padding: 0 10px;
+  cursor: pointer;
+}
+.headline h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+  font-weight: 900;
+  color: #1a0f05;
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+.headline-sub {
+  font-family: 'Crimson Text', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: #5a4a30;
+  margin-top: 6px;
+}
+.headline-byline {
+  font-family: 'IM Fell English', serif;
+  font-size: 11px;
+  color: #8a7050;
+  margin-top: 8px;
+}
+
+.hr-ornament {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: #a08060;
+  font-size: 10px;
+}
+.hr-ornament::before, .hr-ornament::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #a08060;
+}
+
+/* === MAGIC PHOTO === */
+.magic-photo {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #d4c4a0;
+  border: 1px solid #b0a080;
+  margin: 12px 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.magic-photo-content {
+  font-size: 60px;
+  animation: photo-move 4s ease-in-out infinite alternate;
+  position: relative;
+}
+@keyframes photo-move {
+  0% { transform: translateX(-8px) scale(1); }
+  50% { transform: translateX(8px) scale(1.05); }
+  100% { transform: translateX(-5px) scale(1); }
+}
+.magic-photo-overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.03) 0px, transparent 1px, transparent 3px),
+    radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.08));
+  pointer-events: none;
+}
+.magic-photo-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0; right: 0;
+  background: rgba(40, 30, 15, 0.7);
+  padding: 4px 8px;
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 10px;
+  color: #d4c4a0;
+}
+
+/* === COLUMNS === */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 16px 0;
+}
+.column-divider {
+  display: none;
+}
+
+/* Article */
+.article {
+  margin-bottom: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+  padding: 4px;
+  border-radius: 4px;
+}
+.article:hover {
+  background: rgba(0,0,0,0.02);
+}
+.article h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #2a1a0a;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.article h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #2a1a0a;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+.article-byline {
+  font-family: 'IM Fell English', serif;
+  font-size: 10px;
+  color: #8a7050;
+  margin-bottom: 6px;
+}
+.article p {
+  font-family: 'Crimson Text', serif;
+  font-size: 14px;
+  color: #3d2b1f;
+  line-height: 1.6;
+  text-align: justify;
+  hyphens: auto;
+}
+.article p::first-letter {
+  font-size: 1.8em;
+  font-family: 'Playfair Display', serif;
+  font-weight: 900;
+  float: left;
+  line-height: 1;
+  margin-right: 4px;
+  color: #2a1a0a;
+}
+
+.article-tag {
+  display: inline-block;
+  font-family: 'IM Fell English', serif;
+  font-size: 9px;
+  color: #8a7050;
+  border: 1px solid #c0a880;
+  padding: 1px 6px;
+  border-radius: 3px;
+  margin-top: 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* === SIDEBAR BOXES === */
+.sidebar-box {
+  border: 1.5px solid #a08060;
+  padding: 12px;
+  margin-bottom: 14px;
+  background: rgba(255,255,255,0.03);
+}
+.sidebar-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  color: #2a1a0a;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  border-bottom: 1px solid #c0a880;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.sidebar-box p, .sidebar-box li {
+  font-family: 'Crimson Text', serif;
+  font-size: 13px;
+  color: #4a3a20;
+  line-height: 1.5;
+}
+.sidebar-box ul {
+  list-style: none;
+  padding: 0;
+}
+.sidebar-box li {
+  padding: 3px 0;
+  border-bottom: 1px dotted rgba(160,128,96,0.3);
+}
+.sidebar-box li:last-child { border-bottom: none; }
+
+/* Quidditch scores */
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  font-family: 'Crimson Text', serif;
+  font-size: 13px;
+  color: #3d2b1f;
+  border-bottom: 1px dotted rgba(160,128,96,0.3);
+}
+.score-row:last-child { border-bottom: none; }
+.score-team { font-weight: 600; }
+.score-pts { color: #8a6020; font-weight: 600; }
+
+/* Weather */
+.weather-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  font-family: 'Crimson Text', serif;
+  font-size: 13px;
+  color: #4a3a20;
+}
+
+/* Classifieds */
+.classified {
+  padding: 6px 0;
+  border-bottom: 1px dotted rgba(160,128,96,0.3);
+  font-family: 'Crimson Text', serif;
+  font-size: 12px;
+  color: #4a3a20;
+  line-height: 1.4;
+}
+.classified:last-child { border-bottom: none; }
+.classified strong {
+  font-family: 'Playfair Display', serif;
+  color: #2a1a0a;
+}
+
+/* === FOOTER === */
+.paper-footer {
+  border-top: 2px solid #3d2b1f;
+  margin-top: 20px;
+  padding-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paper-footer-text {
+  font-family: 'IM Fell English', serif;
+  font-size: 10px;
+  color: #8a7050;
+  font-style: italic;
+}
+.refresh-btn {
+  font-family: 'IM Fell English', serif;
+  font-size: 12px;
+  background: transparent;
+  border: 1px solid #a08060;
+  color: #6a5a40;
+  padding: 5px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.refresh-btn:hover {
+  background: rgba(0,0,0,0.04);
+  border-color: #6a4a20;
+  color: #3d2b1f;
+}
+
+.back-link {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  color: #6a5a40;
+  text-decoration: none;
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 13px;
+  transition: color 0.2s;
+}
+.back-link:hover { color: #c9a84c; }
+
+/* === EASTER EGG POPUP === */
+.egg-popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: #f2e6cc;
+  border: 2px solid #8a6a30;
+  padding: 25px;
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  z-index: 100;
+  max-width: 400px;
+  width: 90%;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s;
+}
+.egg-popup.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  pointer-events: auto;
+}
+.egg-popup h3 {
+  font-family: 'Playfair Display', serif;
+  color: #2a1a0a;
+  margin-bottom: 8px;
+}
+.egg-popup p {
+  font-family: 'Crimson Text', serif;
+  color: #4a3a20;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.egg-close {
+  margin-top: 12px;
+  padding: 5px 20px;
+  font-family: 'IM Fell English', serif;
+  background: transparent;
+  border: 1px solid #a08060;
+  color: #6a5a40;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.egg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 99;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.egg-overlay.show { opacity: 1; pointer-events: auto; }
+
+/* === MOBILE === */
+@media (max-width: 600px) {
+  .newspaper { padding: 20px 16px 30px; }
+  .paper-name { font-size: 36px; }
+  .paper-name-cn { font-size: 14px; letter-spacing: 5px; }
+  .headline h1 { font-size: 24px; }
+  .columns { grid-template-columns: 1fr; gap: 0; }
+  .magic-photo { aspect-ratio: 4/3; }
+  .masthead-top, .masthead-info { font-size: 9px; }
+  .lang-toggle {
+    top: 10px;
+    left: 10px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="newspaper" id="newspaper">
+  <!-- Language Toggle -->
+  <button class="lang-toggle" id="langToggle">EN</button>
+  
+  <div class="coffee-stain" style="top:8%;right:5%;"></div>
+  <div class="coffee-stain" style="bottom:15%;left:3%;width:60px;height:55px;"></div>
+
+  <!-- Masthead -->
+  <header class="masthead">
+    <div class="masthead-top">
+      <span id="edition"></span>
+      <span id="priceText">每日发行 · 5 纳特</span>
+    </div>
+    <div class="paper-name">The Daily Prophet</div>
+    <div class="paper-name-cn">预 言 家 日 报</div>
+    <div class="masthead-motto" id="mastheadMotto">"为魔法界提供最新、最可靠的新闻报道"</div>
+    <div class="masthead-info">
+      <span id="dateDisplay"></span>
+      <span id="editorInfo">总编辑：巴纳巴斯·库菲 | 伦敦·对角巷</span>
+    </div>
+  </header>
+
+  <!-- Headline -->
+  <div class="headline" id="headlineArea">
+    <h1 id="headlineTitle"></h1>
+    <div class="headline-sub" id="headlineSub"></div>
+    <div class="headline-byline" id="headlineByline"></div>
+  </div>
+
+  <div class="hr-ornament">—</div>
+
+  <!-- Magic Photo -->
+  <div class="magic-photo" id="magicPhoto">
+    <div class="magic-photo-content" id="photoEmoji"></div>
+    <div class="magic-photo-overlay"></div>
+    <div class="magic-photo-caption" id="photoCaption"></div>
+  </div>
+
+  <!-- Headline body -->
+  <div class="article" style="margin:12px 0 16px;">
+    <p id="headlineBody"></p>
+  </div>
+
+  <div class="hr-ornament">—</div>
+
+  <!-- Two columns -->
+  <div class="columns">
+    <div class="col-left">
+      <div class="article" id="article1"></div>
+      <div class="article" id="article2"></div>
+
+      <!-- Weather -->
+      <div class="sidebar-box">
+        <div class="sidebar-title" id="weatherTitle"> 魔法天气预报</div>
+        <div id="weather"></div>
+      </div>
+    </div>
+
+    <div class="col-right">
+      <div class="article" id="article3"></div>
+
+      <!-- Quidditch -->
+      <div class="sidebar-box">
+        <div class="sidebar-title" id="quidditchTitle"> 魁地奇联赛积分</div>
+        <div id="quidditchScores"></div>
+      </div>
+
+      <!-- Classifieds -->
+      <div class="sidebar-box">
+        <div class="sidebar-title" id="classifiedTitle"> 分类广告</div>
+        <div id="classifieds"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Date Navigation -->
+  <div class="date-nav">
+    <button class="date-nav-btn" id="prevDay">← 前一期</button>
+    <button class="date-nav-btn date-nav-today" id="todayBtn">今日</button>
+    <button class="date-nav-btn" id="nextDay">后一期 →</button>
+  </div>
+
+  <!-- Footer -->
+  <div class="paper-footer">
+    <span class="paper-footer-text" id="footerText">© 预言家日报 · 对角巷 247 号 · 猫头鹰订阅请联系发行部</span>
+    <button class="refresh-btn" id="refreshBtn">换一版</button>
+  </div>
+</div>
+
+<a href="../portal/" class="back-link" id="backLink"> 返回霍格沃茨门户</a>
+
+<!-- Easter egg popup -->
+<div class="egg-overlay" id="eggOverlay"></div>
+<div class="egg-popup" id="eggPopup">
+  <h3 id="eggTitle"></h3>
+  <p id="eggText"></p>
+  <button class="egg-close" id="eggClose">知道了</button>
+</div>
+
+<script>
+// === LANGUAGE SYSTEM ===
+let LANG = localStorage.getItem('dp_lang') || 'zh';
+
+const TEXTS = {
+  zh: {
+    priceText: "每日发行 · 5 纳特",
+    mastheadMotto: "\"为魔法界提供最新、最可靠的新闻报道\"",
+    editorInfo: "总编辑：巴纳巴斯·库菲 | 伦敦·对角巷",
+    weatherTitle: " 魔法天气预报",
+    quidditchTitle: " 魁地奇联赛积分",
+    classifiedTitle: " 分类广告",
+    prevDay: "← 前一期",
+    todayBtn: "今日",
+    nextDay: "后一期 →",
+    refreshBtn: "换一版",
+    footerText: "© 预言家日报 · 对角巷 247 号 · 猫头鹰订阅请联系发行部",
+    backLink: " 返回霍格沃茨门户",
+    eggClose: "知道了",
+    reporterPrefix: "记者：",
+    scoreUnit: " 分",
+    editionPrefix: "第 ",
+    editionSuffix: " 期"
+  },
+  en: {
+    priceText: "Daily Publication · 5 Knuts",
+    mastheadMotto: "\"Bringing you the latest and most reliable news from the wizarding world\"",
+    editorInfo: "Editor-in-Chief: Barnabas Cuffe | London · Diagon Alley",
+    weatherTitle: " Magical Weather Forecast",
+    quidditchTitle: " Quidditch League Standings",
+    classifiedTitle: " Classified Advertisements",
+    prevDay: "← Previous Issue",
+    todayBtn: "Today",
+    nextDay: "Next Issue →",
+    refreshBtn: "New Edition",
+    footerText: "© The Daily Prophet · 247 Diagon Alley · Owl Subscriptions: Contact Distribution Dept.",
+    backLink: " Return to Hogwarts Portal",
+    eggClose: "Got it",
+    reporterPrefix: "Reporter: ",
+    scoreUnit: " pts",
+    editionPrefix: "Issue ",
+    editionSuffix: ""
+  }
+};
+
+function updateLanguageToggle() {
+  document.getElementById('langToggle').textContent = LANG === 'zh' ? 'EN' : '中文';
+}
+
+function updateUITexts() {
+  const t = TEXTS[LANG];
+  document.getElementById('priceText').textContent = t.priceText;
+  document.getElementById('mastheadMotto').textContent = t.mastheadMotto;
+  document.getElementById('editorInfo').textContent = t.editorInfo;
+  document.getElementById('weatherTitle').textContent = t.weatherTitle;
+  document.getElementById('quidditchTitle').textContent = t.quidditchTitle;
+  document.getElementById('classifiedTitle').textContent = t.classifiedTitle;
+  document.getElementById('prevDay').textContent = t.prevDay;
+  document.getElementById('todayBtn').textContent = t.todayBtn;
+  document.getElementById('nextDay').textContent = t.nextDay;
+  document.getElementById('refreshBtn').textContent = t.refreshBtn;
+  document.getElementById('footerText').textContent = t.footerText;
+  document.getElementById('backLink').textContent = t.backLink;
+  document.getElementById('eggClose').textContent = t.eggClose;
+}
+
+document.getElementById('langToggle').addEventListener('click', () => {
+  LANG = LANG === 'zh' ? 'en' : 'zh';
+  localStorage.setItem('dp_lang', LANG);
+  updateLanguageToggle();
+  updateUITexts();
+  generate();
+});
+
+// === PROCEDURAL DAILY PROPHET ENGINE ===
+// Combinatorial templates: characters x locations x events x twists x reactions = thousands of unique articles
+
+// Building blocks
+const C = {
+  zh: {
+    // Characters
+    people: [
+      {name:"海格",title:"霍格沃茨猎场看守",quirk:"一边说一边从口袋里掏出一块岩皮饼",home:"小屋"},
+      {name:"麦格教授",title:"霍格沃茨副校长",quirk:"嘴角微微抽搐，这是她极力忍住笑的标志",home:"办公室"},
+      {name:"邓布利多",title:"霍格沃茨校长",quirk:"眼镜后面的眼睛快乐地闪烁着",home:"校长室"},
+      {name:"斯内普教授的画像",title:"前魔药学教授",quirk:"翻了个白眼，假装自己在打盹",home:"校长室墙上"},
+      {name:"弗立维教授",title:"魔咒学教授",quirk:"激动地从书堆上跳了下来",home:"魔咒教室"},
+      {name:"纳威·隆巴顿",title:"草药学教授",quirk:"不小心碰倒了一盆尖叫的曼德拉草",home:"温室"},
+      {name:"卢娜·洛夫古德",title:"《唱唱反调》主编",quirk:"梦幻般地歪着头说",home:"《唱唱反调》编辑部"},
+      {name:"德拉科·马尔福",title:"前食死徒之子",quirk:"扶了扶他那件裁剪完美的长袍",home:"马尔福庄园"},
+      {name:"韦斯莱双胞胎",title:"韦斯莱魔法把戏坊老板",quirk:"交换了一个只有他们懂的眼神",home:"对角巷93号"},
+      {name:"赫敏·格兰杰",title:"魔法法律执行司司长",quirk:"从包里掏出了一份详细的改革方案",home:"魔法部"},
+      {name:"罗恩·韦斯莱",title:"傲罗",quirk:"嘴里塞满了巧克力蛙",home:"陋居"},
+      {name:"金妮·韦斯莱",title:"前圣头鹞魁地奇球员",quirk:"把魔杖在手指间灵活地转了一圈",home:"家中"},
+      {name:"费尔奇",title:"霍格沃茨管理员",quirk:"抱紧了洛丽丝夫人二世",home:"一楼办公室"},
+      {name:"多比的雕像",title:"自由小精灵纪念碑",quirk:"（据目击者称）微微点了点头",home:"霍格沃茨花园"},
+      {name:"皮皮鬼",title:"捣蛋鬼",quirk:"在天花板上翻了个跟头",home:"走廊"},
+      {name:"特里劳妮教授",title:"占卜学教授",quirk:"突然双眼上翻进入了通灵状态",home:"北塔"},
+      {name:"芽菜教授",title:"草药学教授（退休）",quirk:"擦了擦帽子上的泥土",home:"温室"},
+      {name:"尼克（差点没头的尼克）",title:"格兰芬多驻塔幽灵",quirk:"歪着脑袋差点掉下来",home:"格兰芬多塔楼"},
+      {name:"桃金娘",title:"盥洗室幽灵",quirk:"鬼哭狼嚎了一声然后钻进了马桶",home:"二楼女盥洗室"},
+      {name:"弗雷德·韦斯莱的画像",title:"永远的恶作剧之神",quirk:"冲画框外吐了吐舌头",home:"韦斯莱商店"},
+      {name:"斯拉格霍恩",title:"前魔药学教授（退休）",quirk:"摸了摸肚子，回忆起某次晚宴的龙虾",home:"斯拉格俱乐部"},
+      {name:"洛哈特画像",title:"前黑魔法防御术教授",quirk:"对着画框边缘整理了一下并不存在的头发",home:"圣芒戈长期病房"},
+      {name:"穆迪（假）",title:"前黑魔法防御术教授（冒牌）",quirk:"机械眼疯狂地转了一圈",home:"阿兹卡班档案"},
+      {name:"卢平画像",title:"前黑魔法防御术教授",quirk:"温和地笑了笑，画框里隐约传来巧克力的香气",home:"校长室走廊"},
+      {name:"宾斯教授",title:"魔法史教授（幽灵）",quirk:"翻开讲义念了三秒钟，周围的人立刻犯困",home:"魔法史教室"},
+      {name:"西莫·斐尼甘",title:"爆破专家（非官方）",quirk:"眉毛又被自己炸掉了一半",home:"爱尔兰"},
+      {name:"迪安·托马斯",title:"魔法界画家",quirk:"掏出速写本飞快地画了一张现场素描",home:"伦敦画室"},
+      {name:"帕瓦蒂·帕蒂尔",title:"占卜爱好者",quirk:"低头看了一眼茶叶，倒吸一口凉气",home:"伦敦"},
+      {name:"拉文德·布朗",title:"时尚专栏作家",quirk:"捋了捋围巾上精心别好的胸针",home:"对角巷公寓"},
+      {name:"秋·张",title:"魔法部国际合作司职员",quirk:"礼貌地微笑但眼神飘向了窗外",home:"魔法部"},
+      {name:"塞德里克的画像",title:"永远的赫奇帕奇级长",quirk:"画中少年腼腆地摆了摆手",home:"赫奇帕奇公共休息室"},
+      {name:"汉娜·阿博特",title:"破釜酒吧老板娘",quirk:"一边擦杯子一边往杯底多倒了一指黄油啤酒",home:"破釜酒吧"},
+      {name:"李·乔丹",title:"魔法广播网主持人",quirk:"清了清嗓子用播音腔说了句\"各位听众\"",home:"广播塔"},
+      {name:"奥利凡德",title:"魔杖制造大师",quirk:"用苍白的手指轻轻弹了弹手中的魔杖，侧耳倾听它的嗡鸣",home:"对角巷魔杖店"},
+      {name:"弗洛里安·福特斯库",title:"冰淇淋店老板",quirk:"递过来一勺免费的树莓冰淇淋",home:"对角巷冰淇淋店"},
+      {name:"罗斯默塔夫人",title:"三把扫帚酒吧老板",quirk:"把一杯热腾腾的蜂蜜酒推到你面前",home:"三把扫帚"},
+      {name:"汤姆",title:"破釜酒吧前任老板",quirk:"弓着背咧嘴笑，露出所剩无几的牙齿",home:"破釜酒吧后厨"},
+      {name:"阿不福思·邓布利多",title:"猪头酒吧老板",quirk:"用一块脏得看不出颜色的抹布擦着酒杯",home:"猪头酒吧"},
+      {name:"金斯莱·沙克博特",title:"魔法部部长",quirk:"低沉的声音让整个房间安静了下来",home:"魔法部部长办公室"},
+      {name:"亚瑟·韦斯莱",title:"麻瓜制品滥用司前司长",quirk:"眼睛发亮地拿起一个橡皮鸭研究起来",home:"陋居"},
+      {name:"莫莉·韦斯莱",title:"韦斯莱家族大家长",quirk:"挥动魔杖让锅碗瓢盆自己洗了起来",home:"陋居厨房"},
+      {name:"多洛雷斯·乌姆里奇",title:"前霍格沃茨高级调查官（已受审）",quirk:"发出一声甜腻到令人牙酸的干咳",home:"魔法部档案室"},
+      {name:"卢修斯·马尔福",title:"前食死徒",quirk:"用蛇头手杖的尖端敲了敲地面",home:"马尔福庄园书房"},
+      {name:"尼法朵拉·唐克斯画像",title:"前傲罗",quirk:"画中的头发每隔几秒就换一种颜色",home:"格里莫广场十二号"},
+      {name:"弗立德瓦法",title:"魔法教育巡视员（已退休）",quirk:"推了推鼻梁上的厚底眼镜打量着四周",home:"魔法部退休宿舍"},
+      {name:"洛丽丝夫人二世",title:"费尔奇的猫",quirk:"灯笼似的眼睛在黑暗中闪了闪",home:"一楼走廊"},
+      {name:"血人巴罗",title:"斯莱特林驻塔幽灵",quirk:"银色血迹在幽灵长袍上微微发光",home:"斯莱特林地牢"},
+      {name:"胖修士",title:"赫奇帕奇驻塔幽灵",quirk:"透明的大肚子穿过了桌面",home:"赫奇帕奇地下室"},
+      {name:"灰夫人",title:"拉文克劳驻塔幽灵",quirk:"沉默地飘过，只留下一阵冷风",home:"拉文克劳塔楼"},
+      {name:"海莲娜·拉文克劳",title:"拉文克劳创始人之女",quirk:"用冰冷的目光扫了一眼然后穿墙离去",home:"拉文克劳塔楼深处"},
+    ],
+    // Locations
+    places: [
+      {name:"霍格沃茨大礼堂",short:"大礼堂",desc:"悬浮的蜡烛照亮了整个穹顶"},
+      {name:"对角巷",short:"对角巷",desc:"熙熙攘攘的魔法商业街"},
+      {name:"霍格莫德村",short:"霍格莫德",desc:"英国唯一的纯巫师村庄"},
+      {name:"魔法部大厅",short:"魔法部",desc:"地下办公大楼的喷泉广场"},
+      {name:"古灵阁银行",short:"古灵阁",desc:"妖精看守的白色大理石建筑"},
+      {name:"禁林边缘",short:"禁林",desc:"树木密集得几乎不透光"},
+      {name:"魁地奇球场",short:"球场",desc:"高耸的看台在微风中轻轻摇晃"},
+      {name:"圣芒戈魔法伤病医院",short:"圣芒戈",desc:"隐藏在废弃百货公司后面的医院"},
+      {name:"国王十字车站九又四分之三站台",short:"站台",desc:"麻瓜们匆匆走过，对柱子后的魔法世界毫不知情"},
+      {name:"破釜酒吧",short:"破釜",desc:"连接麻瓜世界和对角巷的古老酒吧"},
+      {name:"韦斯莱魔法把戏坊",short:"把戏坊",desc:"招牌每隔十秒变换一种颜色"},
+      {name:"霍格沃茨图书馆禁书区",short:"禁书区",desc:"绳子后面的书架散发着诡异的气息"},
+      {name:"三把扫帚酒吧",short:"三把扫帚",desc:"罗斯默塔夫人正在擦拭酒杯"},
+      {name:"蜂蜜公爵糖果店",short:"蜂蜜公爵",desc:"空气中弥漫着太妃糖和巧克力的甜香"},
+      {name:"有求必应屋",short:"有求必应屋",desc:"这间房间出现了许多人需要的东西"},
+    ],
+    // Events (what happened)
+    events: [
+      {verb:"发现了",obj:"一条此前未知品种的龙",detail:"通体紫色，只有三十厘米长，而且似乎对黄金过敏",tag:"魔法生物"},
+      {verb:"意外释放了",obj:"一群受惊的仙女精",detail:"它们咬坏了所有能找到的圣诞装饰",tag:"魔法生物"},
+      {verb:"酿制出了",obj:"一锅会唱歌的复方汤剂",detail:"这锅汤剂用低沉的男中音唱着《巫师进行曲》",tag:"魔药学"},
+      {verb:"引爆了",obj:"一箱韦斯莱猛火炮",detail:"火花组成了一条巨大的中国火球龙在空中盘旋了三小时",tag:"社会"},
+      {verb:"孵化了",obj:"一颗来历不明的巨蛋",detail:"蛋壳上刻着古老的符文，无人能够辨认",tag:"魔法生物"},
+      {verb:"打翻了",obj:"一整架缩小药水",detail:"所有溅到的家具都缩小到了火柴盒大小",tag:"魔药学"},
+      {verb:"发现了",obj:"一面能预言未来的镜子",detail:"但它只预言午饭吃什么，准确率高达97%",tag:"魔法器物"},
+      {verb:"培育了",obj:"一株会下国际象棋的魔鬼网",detail:"它已经连赢了十七位教授，目前保持全胜",tag:"草药学"},
+      {verb:"召唤了",obj:"一只极其礼貌的博格特",detail:"它不吓人，而是彬彬有礼地问你最怕什么",tag:"黑魔法防御"},
+      {verb:"收到了",obj:"一封来自未来的猫头鹰邮件",detail:"信上写着\"明天不要吃布丁\"但没有署名",tag:"未解之谜"},
+      {verb:"找到了",obj:"一本会自动写日记的羽毛笔",detail:"它偷偷把所有人的秘密都写了下来",tag:"魔法器物"},
+      {verb:"无意中变出了",obj:"一朵会下雨的云",detail:"这朵云固执地跟着费尔奇走了一整天",tag:"魔咒学"},
+      {verb:"发明了",obj:"一双能跳舞的靴子",detail:"穿上后无法停止跳华尔兹，已有十二人中招",tag:"魔咒学"},
+      {verb:"翻出了",obj:"一张据称是梅林本人的购物清单",detail:"上面写着\"牛奶、蛋、蜡烛、征服世界、猫粮\"",tag:"考古"},
+      {verb:"制造了",obj:"一台魔法自动洗碗机",detail:"它不仅洗碗还会评价菜的味道，相当毒舌",tag:"魔法器物"},
+      {verb:"唤醒了",obj:"一幅沉睡了三百年的画像",detail:"画中人醒来后第一句话是\"谁动了我的奶酪\"",tag:"校园"},
+      {verb:"解锁了",obj:"一个藏在城堡墙壁里的秘密房间",detail:"里面全是创始人时代的零食，保存完好但过期一千年了",tag:"考古"},
+      {verb:"培育了",obj:"一种能说话的蘑菇",detail:"它只会说一个词：\"为什么\"，但语气每次都不同",tag:"草药学"},
+      {verb:"触发了",obj:"一个古老的防盗咒语",detail:"所有经过走廊的人都会不由自主地唱起校歌",tag:"魔咒学"},
+      {verb:"发掘了",obj:"一把据传属于格兰芬多的旧靴子",detail:"鉴定结果：只是一只很旧的靴子，但非常舒适",tag:"考古"},
+    ],
+    // Reactions / consequences
+    reactions: [
+      "魔法部已派遣调查小组前往现场。",
+      "邓布利多校长对此只是微笑着说：\"太好了，甜点到了。\"",
+      "麦格教授扣了三个学院各五十分，包括自己的格兰芬多。",
+      "费尔奇已经写了十七份投诉信。",
+      "相关区域已被封锁，但仍有学生试图翻墙偷看。",
+      "斯内普的画像对此冷笑道：\"我早就预料到了。\"",
+      "赫敏已起草了一份相关法规修订草案。",
+      "海格表示他可以帮忙处理，\"绝对没问题\"（这让所有人更担心了）。",
+      "三把扫帚酒吧当晚挤满了来围观的巫师，黄油啤酒售罄。",
+      "《唱唱反调》将此归因于弯角鼾兽的迁徙，卢娜认为这\"完全说得通\"。",
+      "韦斯莱双胞胎已经在开发相关主题的恶作剧产品。",
+      "霍格莫德村的猫头鹰邮局加班加点地递送相关信件。",
+      "圣芒戈医院开设了专门的心理辅导窗口。",
+      "古灵阁的妖精对此不予置评，继续数金币。",
+      "目击者至今仍在三把扫帚酒吧激烈讨论事件经过。",
+      "纳威·隆巴顿的第一反应是检查自己的记忆球有没有变红。",
+      "皮皮鬼为此编了一首新歌，在走廊里唱了一整天。",
+    ],
+    // Bylines
+    bylines: [
+      "头版记者 · 丽塔·斯基特（特约）","政治版记者 · 阿莫斯·普利切特","社会版记者 · 莫莉·普利切特",
+      "教育版记者 · 佩内洛普·克里瓦特","健康版记者 · 希波克拉底·琼斯","商业版记者 · 格洛丽亚·金斯利",
+      "体育版记者 · 奥利弗·托马斯","文化版记者 · 巴希达·巴克沃德","法律版记者 · 贾斯汀·芬列里",
+      "奇兽专栏 · 纽特·斯卡曼德二世","校务通讯员 · 柯林·克里维二世","交通版记者 · 斯坦·桑帕克",
+      "本报实习生 · 丹尼斯·克里维","对角巷驻站 · 弗洛里安·福特斯库","驻霍格莫德记者 · 阿伯福思·专栏",
+    ],
+    // Photo captions style
+    photoCaptions: [
+      p => `（照片中的${p}试图避开记者的闪光灯）`,
+      p => `（${p}在拍照时突然打了个喷嚏，照片因此模糊）`,
+      p => `（注意背景中偷偷溜走的皮皮鬼）`,
+      p => `（照片中的猫头鹰拒绝配合摆姿势）`,
+      p => `（因为魔法曝光过度，照片中的人影一直在闪烁）`,
+      p => `（拍摄者声称照片里有个幽灵，但可能只是镜头上的灰尘）`,
+      p => `（照片中的${p}正在做出\"我不想被拍\"的手势）`,
+      p => `（本报摄影师为拍此照被追了三条街）`,
+    ],
+    // Easter egg templates
+    eggTemplates: [
+      {title:s=>`秘密档案：${s}`, text:s=>`本报记者在${s}的办公桌抽屉里发现了一张纸条，上面写着："今天的密码是'柠檬雪宝'。"我们不确定这意味着什么，但邓布利多可能知道。`},
+      {title:s=>`读者来信`, text:s=>`亲爱的编辑：我强烈抗议贵报关于${s}的报道！事实完全不是这样的！真相是——（此处信件被一只猫头鹰叼走了，剩余部分不知所踪。）`},
+      {title:s=>`记者手记`, text:s=>`采访${s}时，我注意到角落里有一只猫头鹰在用爪子记笔记。它写得比我的实习生还快。我开始怀疑自己的职业生涯。`},
+      {title:s=>`后续报道`, text:s=>`截至发稿时，关于${s}的事件又出现了新进展：有人在现场发现了一只袜子。没有人知道这意味着什么，但每个人都看了一眼自己的脚。`},
+      {title:s=>`编辑部内幕`, text:s=>`为了报道${s}的新闻，本报派出了三名记者。第一个被施了定身咒，第二个迷路了，第三个成功完成采访但回来时发现自己的桌子被分配给了新来的实习生。`},
+      {title:s=>`独家爆料`, text:s=>`知情人士透露，${s}的事件其实早在上个月就有征兆——图书馆里关于此类事件的参考书突然全部被借走了。图书管理员平斯夫人拒绝透露借书人的名字，但她的眼神说明了一切。`},
+      {title:s=>`来自画像的评论`, text:s=>`挂在走廊上的老校长画像们对${s}的事件进行了长达三小时的辩论。最终结论是："以前的霍格沃茨才不会发生这种事。"但大家都知道以前的事情更离谱。`},
+      {title:s=>`皮皮鬼之歌`, text:s=>`皮皮鬼为此事编了首歌：\n"${s}出了大事啦！\n教授们慌得一塌糊涂啦！\n费尔奇气得跳脚啦！\n但是没人在乎他啦！\n嘻嘻嘻哈哈哈！"`},
+      {title:s=>`猫头鹰邮局通告`, text:s=>`由于${s}相关的信件数量激增，霍格莫德猫头鹰邮局宣布临时加班。工会代表（一只严肃的雕鸮）表示将要求加班费以活老鼠的形式支付。`},
+      {title:s=>`隐藏信息`, text:s=>`如果你把这篇关于${s}的文章每段的第一个字连起来读，会得到一句话：\n"编辑让我加班我很不高兴。"\n——本报排版部匿名员工`},
+      {title:s=>`猫头鹰投诉信`, text:s=>`致预言家日报全体人类：我们受够了！关于${s}的特刊重达三磅，我的翅膀还没恢复。从明天起，超重邮件一律空投。sincerely，猫头鹰邮递工会第七分会。`},
+      {title:s=>`费尔奇的日记`, text:s=>`第4383天。今天又有人在走廊施了咒。${s}的事搞得到处都是脚印。我刚拖完的地板。我恨魔法。洛丽丝夫人二世也同意。——阿格斯·费尔奇`},
+      {title:s=>`幽灵的八卦`, text:s=>`差点没头的尼克悄悄告诉本报：关于${s}的事，他在三楼走廊听到了完全不同的版本。但他拒绝透露更多，因为"幽灵也是有职业道德的"。血人巴罗对此冷笑。`},
+      {title:s=>`校长画像辩论摘要`, text:s=>`第217次画像理事会纪要：就${s}事件，菲尼亚斯·奈杰勒斯·布莱克主张严惩，阿曼多·迪佩特建议观望，邓布利多画像表示"来块太妃糖如何"。会议不欢而散。`},
+      {title:s=>`厨房泄密`, text:s=>`霍格沃茨厨房小精灵今日不慎泄露了${s}最爱的甜点配方：三勺月光糖浆、一把星星形状的黄油饼干碎和半杯南瓜汁。小精灵事后用平底锅敲了自己的头以示惩罚。`},
+      {title:s=>`分院帽独白`, text:s=>`又是无聊的一年。他们把我放在架子上积灰，只有九月一日才想起我。${s}的事倒是挺有趣——如果让我分类的话，我会把这整件事分到"荒唐学院"去。——分院帽，口述`},
+      {title:s=>`活点地图的吐槽`, text:s=>`月亮脸先生认为${s}的行为十分可疑。尖头叉子先生建议去现场看热闹。大脚板先生说应该带上隐形衣。虫尾巴先生的意见被一致忽略了。——恶作剧管理者敬上`},
+      {title:s=>`禁书区来信`, text:s=>`我是《高等黑魔法大全》。不，我不邪恶，我只是比较内向。关于${s}的事，第347页第二段有详细记载。但你得先解开锁链才能翻到那页。祝好运。——一本被误解的书`},
+      {title:s=>`厄里斯魔镜日志`, text:s=>`使用记录第98432号：${s}站在镜前看了十五分钟。镜中显示的内容属于隐私，但档案管理员表示"画面非常温馨，还有很多袜子"。`},
+      {title:s=>`冥想盆碎片`, text:s=>`有人在邓布利多的冥想盆里发现了一段关于${s}的记忆残片。画面显示${s}在月光下做了一件让人意想不到的事。具体内容因画质模糊无法辨认。`},
+      {title:s=>`家养小精灵工会公告`, text:s=>`关于${s}一事，家养小精灵自由协会发表声明：我们支持一切追求自由的行为。另外请不要再往捐款箱里塞袜子了，我们的袜子已经够多了。——会长闪闪`},
+      {title:s=>`猫头鹰棚屋公告栏`, text:s=>`失物招领：一封写给${s}的信被棚屋里的猫头鹰们传阅了一圈。内容已被所有猫头鹰知晓。我们对此深表歉意，但也深表好奇。——棚屋管理员`},
+      {title:s=>`移动楼梯投诉`, text:s=>`我是七楼到六楼之间的第三段楼梯。${s}今天在我身上跑了七趟。我的台阶都快磨平了。要求加薪——或者至少上一层油。——编号337号移动楼梯`},
+      {title:s=>`预言球档案`, text:s=>`神秘事务司今日解密了一颗与${s}有关的预言球。内容为："当太阳从西边升起的那天……"剩下的部分因为预言球从架子上滚下来碎了而永久丢失。`},
+      {title:s=>`禁林夜间报告`, text:s=>`禁林巡逻队报告：昨晚在第七区发现了与${s}有关的脚印。脚印旁边还有一串蹄印和半根独角兽毛。半人马费伦泽评价道："星象早已预示了这一切。"但他拒绝解释星象具体说了什么。`},
+    ],
+    // Weather locations
+    weatherLocations: ["霍格沃茨","对角巷","霍格莫德","魔法部","国王十字车站","古灵阁地下","禁林"],
+    weatherConditions: [
+      "晴转巨怪","多云，偶有猫头鹰阵雨","大雾，注意打人柳","阵雨，禁林方向有狼嚎","晴朗，适合骑扫帚",
+      "暴风雪，注意保暖","小雨，建议带防水斗篷","多云，空气中有巧克力蛙的味道","大风，帽子已起飞十二顶",
+      "地下恒温，一如既往","电梯风大，注意帽子","大厅下暴雨（人工魔法天气故障）","微雪，蜂蜜公爵店排长队",
+      "浓雾，小心迷路","暖和，适合喝黄油啤酒","晴朗但有人在施\"乌云咒\"","雷阵雨，闪电形状像分院帽",
+      "彩虹持续整天不消散","下了一阵糖果雨（来源不明）","室内下雪，疑似魔咒失控","温度正常但所有人都觉得冷",
+    ],
+    quidditchTeams: [
+      "普德米尔联队","坎农炮队","温伯恩黄蜂队","巴里巨蝙蝠队","塔特希尔龙卷风队","肯梅尔猎鹰队",
+      "骄傲队","蒙特罗斯喜鹊队","霍利黑德鹞队","切德利炮弹队","阿普尔比飞箭队","威格镇流浪者队",
+      "伊尔弗勒科姆队","秃鹫队","格兰芬多","斯莱特林","拉文克劳","赫奇帕奇"
+    ],
+    // Classifieds (complete, coherent ads)
+    classifieds: [
+      "<strong>出售</strong>：二手火弩箭一把，轻微磨损（被打人柳打过一次）。联系：格兰芬多公共休息室留言板。",
+      "<strong>出售</strong>：会咬人的怪兽书一本。\"几乎全新\"的意思是它只咬了三个人。附赠龙皮手套。联系：对角巷丽痕书店。",
+      "<strong>寻物</strong>：纳威·隆巴顿的记忆球——如果你看到它变红了，请帮他想想他忘了什么。联系：霍格沃茨温室。",
+      "<strong>求购</strong>：状态良好的时间转换器一个。用途：绝对合法。联系方式：请勿追问。",
+      "<strong>出售</strong>：韦斯莱家族牌手工毛衣，字母可定制。温暖度：10/10。时尚度：3/10。联系：陋居。",
+      "<strong>招聘</strong>：黑魔法防御术教授（一年期合同）。注意：过去六任教授均未完成合同期。联系：校长办公室。",
+      "<strong>出租</strong>：尖叫棚屋一间，\"霍格莫德最凶猛的鬼屋\"。实际上非常安静。适合喜欢独处的人。联系：霍格莫德房产中介。",
+      "<strong>警告</strong>：如果你在禁林看到一只名叫阿拉戈克的蜘蛛，请不要——我再说一遍——不要和它打招呼。",
+      "<strong>出售</strong>：隐形衣仿制品一件，只能隐形左脚。适合想体验一半隐形感的人。联系：对角巷公告栏。",
+      "<strong>服务</strong>：专业记忆修改。忘掉前任、忘掉尴尬往事、忘掉你为什么走进这个房间。预约制。联系：圣芒戈四楼。",
+      "<strong>寻猫</strong>：有人看到一只叫克鲁克山的橘猫吗？和它在一起的老鼠不用找了。联系：赫敏·格兰杰。",
+      "<strong>招聘</strong>：魔药课助教。要求：耐心、不怕爆炸、以及能承受斯内普教授画像的嘲讽。联系：地下教室。",
+      "<strong>出售</strong>：会飞的摩托车一辆，曾属于小天狼星·布莱克。轻微锈迹，引擎声比龙吼还大。联系：海格小屋。",
+      "<strong>求购</strong>：凤凰羽毛一根，用于修复魔杖。99%可能是公鸡毛的请不要来。联系：奥利凡德魔杖店。",
+      "<strong>出售</strong>：可延伸帐篷一顶，里面比外面大一百倍。上次使用者在里面迷路了三天。联系：魔法部没收物品拍卖处。",
+      "<strong>启事</strong>：古灵阁空金库一个，含钥匙。适合想体验妖精矿车的冒险爱好者。联系：古灵阁前台（妖精态度差，请自备耐心）。",
+      "<strong>出售</strong>：分院帽周边棒球帽。不会分院，但会吐槽你的发型。联系：韦斯莱魔法把戏坊。",
+      "<strong>服务</strong>：家养小精灵手织自由袜子，每双独一无二。多比纪念基金会出品。收入全部捐赠。联系：猫头鹰邮件。",
+      "<strong>出售</strong>：速效逃课糖一盒，含流鼻血太妃糖和呕吐软糖。效果保证。副作用自负。联系：把戏坊后门。",
+      "<strong>出售</strong>：会说话的镜子一面。过于诚实，前主人因受不了批评退货。联系：对角巷二手魔法用品店。"
+    ],
+    globalEasterEggs: [
+      { title: "记者的秘密", text: "你发现了丽塔·斯基特藏在报纸里的窃听甲虫！它一直在记录你看了哪些文章。别担心，明天见报的只是\"某匿名读者对这条新闻特别感兴趣\"。" },
+      { title: "来自编辑部的消息", text: "亲爱的读者，感谢您订阅《预言家日报》。本报保证所有新闻 100% 真实可靠*。\n\n*此声明本身可能不太可靠。" },
+      { title: "印刷工人的抱怨", text: "你知道每天印这些会动的照片有多累吗？普通报纸只要印黑白字，我们的照片里每只猫头鹰都得单独施咒让它动起来。上周有只照片里的猫头鹰飞出了报纸，到现在还没找到。" }
+    ]
+  },
+  en: {
+    // Characters (English)
+    people: [
+      {name:"Hagrid",title:"Keeper of Keys and Grounds at Hogwarts",quirk:"while pulling a rock cake from his pocket",home:"his hut"},
+      {name:"Professor McGonagall",title:"Deputy Headmistress of Hogwarts",quirk:"with a barely suppressed smile twitching at the corner of her mouth",home:"her office"},
+      {name:"Dumbledore",title:"Headmaster of Hogwarts",quirk:"with his eyes twinkling merrily behind his spectacles",home:"the Headmaster's office"},
+      {name:"Professor Snape's portrait",title:"former Potions Master",quirk:"rolling his painted eyes and pretending to doze",home:"the wall of the Headmaster's office"},
+      {name:"Professor Flitwick",title:"Charms Master",quirk:"excitedly jumping down from a stack of books",home:"the Charms classroom"},
+      {name:"Neville Longbottom",title:"Herbology Professor",quirk:"accidentally knocking over a pot of screaming mandrakes",home:"the greenhouse"},
+      {name:"Luna Lovegood",title:"Editor of The Quibbler",quirk:"tilting her head dreamily",home:"The Quibbler offices"},
+      {name:"Draco Malfoy",title:"former Death Eater's son",quirk:"adjusting his perfectly tailored robes",home:"Malfoy Manor"},
+      {name:"the Weasley twins",title:"proprietors of Weasleys' Wizard Wheezes",quirk:"exchanging a look only they understood",home:"93 Diagon Alley"},
+      {name:"Hermione Granger",title:"Head of Magical Law Enforcement",quirk:"pulling a detailed reform proposal from her bag",home:"the Ministry"},
+      {name:"Ron Weasley",title:"Auror",quirk:"with his mouth full of Chocolate Frogs",home:"the Burrow"},
+      {name:"Ginny Weasley",title:"former Holyhead Harpies Quidditch player",quirk:"spinning her wand deftly between her fingers",home:"at home"},
+      {name:"Filch",title:"Hogwarts caretaker",quirk:"clutching Mrs Norris the Second tightly",home:"his ground-floor office"},
+      {name:"Dobby's statue",title:"memorial to the free house-elf",quirk:"which witnesses claim nodded slightly",home:"Hogwarts gardens"},
+      {name:"Peeves",title:"poltergeist",quirk:"performing a somersault on the ceiling",home:"the corridors"},
+      {name:"Professor Trelawney",title:"Divination teacher",quirk:"suddenly rolling her eyes back in a mystical trance",home:"the North Tower"},
+      {name:"Professor Sprout",title:"retired Herbology teacher",quirk:"brushing dirt from her hat",home:"the greenhouse"},
+      {name:"Nick (Nearly Headless Nick)",title:"Gryffindor house ghost",quirk:"tilting his head so far it nearly fell off",home:"Gryffindor Tower"},
+      {name:"Moaning Myrtle",title:"bathroom ghost",quirk:"letting out a wail before diving into a toilet",home:"the second-floor girls' bathroom"},
+      {name:"Fred Weasley's portrait",title:"eternal god of mischief",quirk:"sticking his painted tongue out at the frame",home:"Weasleys' shop"},
+      {name:"Slughorn",title:"retired former Potions Master",quirk:"patting his belly, reminiscing about lobster at some dinner party",home:"the Slug Club"},
+      {name:"Lockhart's portrait",title:"former Defence Against the Dark Arts teacher",quirk:"smoothing down non-existent hair at the frame's edge",home:"St Mungo's long-term ward"},
+      {name:"Mad-Eye Moody (imposter)",title:"former Defence teacher (fake)",quirk:"with his magical eye spinning wildly",home:"Azkaban files"},
+      {name:"Lupin's portrait",title:"former Defence Against the Dark Arts teacher",quirk:"smiling gently, with the faint scent of chocolate drifting from the frame",home:"Headmaster's office corridor"},
+      {name:"Professor Binns",title:"History of Magic teacher (ghost)",quirk:"opening his lecture notes and reading for three seconds, instantly making everyone drowsy",home:"History of Magic classroom"},
+      {name:"Seamus Finnigan",title:"demolitions expert (unofficial)",quirk:"having singed off half his eyebrows again",home:"Ireland"},
+      {name:"Dean Thomas",title:"wizarding world artist",quirk:"pulling out a sketchpad and rapidly drawing the scene",home:"London studio"},
+      {name:"Parvati Patil",title:"divination enthusiast",quirk:"glancing down at tea leaves and gasping",home:"London"},
+      {name:"Lavender Brown",title:"fashion columnist",quirk:"adjusting the brooch carefully pinned to her scarf",home:"Diagon Alley flat"},
+      {name:"Cho Chang",title:"Ministry International Cooperation Department employee",quirk:"smiling politely but with her gaze drifting to the window",home:"the Ministry"},
+      {name:"Cedric's portrait",title:"eternal Hufflepuff prefect",quirk:"with the painted young man shyly waving his hand",home:"Hufflepuff common room"},
+      {name:"Hannah Abbott",title:"proprietress of the Leaky Cauldron",quirk:"wiping glasses while adding an extra finger of butterbeer to the bottom",home:"the Leaky Cauldron"},
+      {name:"Lee Jordan",title:"Wizarding Wireless Network presenter",quirk:"clearing his throat and saying 'Dear listeners' in his broadcast voice",home:"Broadcasting Tower"},
+      {name:"Ollivander",title:"master wandmaker",quirk:"lightly tapping his wand with pale fingers, listening to its hum",home:"Diagon Alley wand shop"},
+      {name:"Florean Fortescue",title:"ice cream shop owner",quirk:"offering a free scoop of raspberry ice cream",home:"Diagon Alley ice cream parlour"},
+      {name:"Madam Rosmerta",title:"Three Broomsticks landlady",quirk:"pushing a steaming mug of mulled mead towards you",home:"the Three Broomsticks"},
+      {name:"Tom",title:"former Leaky Cauldron landlord",quirk:"hunching over with a toothless grin",home:"Leaky Cauldron back kitchen"},
+      {name:"Aberforth Dumbledore",title:"Hog's Head landlord",quirk:"wiping glasses with a rag too dirty to determine its original colour",home:"the Hog's Head"},
+      {name:"Kingsley Shacklebolt",title:"Minister for Magic",quirk:"with his deep voice silencing the entire room",home:"Minister's office"},
+      {name:"Arthur Weasley",title:"former Head of Misuse of Muggle Artefacts Office",quirk:"eyes lighting up as he picked up a rubber duck for examination",home:"the Burrow"},
+      {name:"Molly Weasley",title:"Weasley family matriarch",quirk:"waving her wand to make the pots and pans wash themselves",home:"Burrow kitchen"},
+      {name:"Dolores Umbridge",title:"former Hogwarts High Inquisitor (tried)",quirk:"giving a sickly sweet cough",home:"Ministry filing room"},
+      {name:"Lucius Malfoy",title:"former Death Eater",quirk:"tapping the floor with the tip of his snake-headed cane",home:"Malfoy Manor study"},
+      {name:"Nymphadora Tonks' portrait",title:"former Auror",quirk:"with her painted hair changing colour every few seconds",home:"Grimmauld Place"},
+      {name:"Grizelda Marchbanks",title:"retired Wizarding Examinations Authority inspector",quirk:"pushing her thick-rimmed glasses up her nose while surveying the scene",home:"Ministry retirement quarters"},
+      {name:"Mrs Norris the Second",title:"Filch's cat",quirk:"with lamp-like eyes gleaming in the darkness",home:"first-floor corridor"},
+      {name:"the Bloody Baron",title:"Slytherin house ghost",quirk:"with silver bloodstains glowing faintly on his ghostly robes",home:"Slytherin dungeons"},
+      {name:"the Fat Friar",title:"Hufflepuff house ghost",quirk:"with his transparent belly passing through the tabletop",home:"Hufflepuff basement"},
+      {name:"the Grey Lady",title:"Ravenclaw house ghost",quirk:"floating past silently, leaving only a cold breeze",home:"Ravenclaw Tower"},
+      {name:"Helena Ravenclaw",title:"daughter of Rowena Ravenclaw",quirk:"sweeping the area with an icy gaze before vanishing through a wall",home:"deep within Ravenclaw Tower"},
+    ],
+    // Locations (English)
+    places: [
+      {name:"Hogwarts Great Hall",short:"the Great Hall",desc:"with floating candles illuminating the enchanted ceiling"},
+      {name:"Diagon Alley",short:"Diagon Alley",desc:"the bustling magical shopping street"},
+      {name:"Hogsmeade village",short:"Hogsmeade",desc:"the only all-wizarding village in Britain"},
+      {name:"Ministry of Magic Atrium",short:"the Ministry",desc:"the fountain square of the underground office building"},
+      {name:"Gringotts Wizarding Bank",short:"Gringotts",desc:"the white marble building guarded by goblins"},
+      {name:"the edge of the Forbidden Forest",short:"the Forest",desc:"where trees grow so thickly that almost no light penetrates"},
+      {name:"the Quidditch pitch",short:"the pitch",desc:"with towering stands swaying gently in the breeze"},
+      {name:"St Mungo's Hospital for Magical Maladies and Injuries",short:"St Mungo's",desc:"the hospital hidden behind an abandoned department store"},
+      {name:"Platform Nine and Three-Quarters at King's Cross",short:"the platform",desc:"where Muggles hurry past, unaware of the magical world behind the pillar"},
+      {name:"the Leaky Cauldron",short:"the Leaky Cauldron",desc:"the ancient pub connecting the Muggle world to Diagon Alley"},
+      {name:"Weasleys' Wizard Wheezes",short:"the joke shop",desc:"with its sign changing colour every ten seconds"},
+      {name:"Hogwarts Library Restricted Section",short:"the Restricted Section",desc:"where the shelves beyond the rope emanate an eerie aura"},
+      {name:"the Three Broomsticks",short:"the Three Broomsticks",desc:"where Madam Rosmerta polishes glasses"},
+      {name:"Honeydukes sweet shop",short:"Honeydukes",desc:"with air filled with the sweet scent of toffee and chocolate"},
+      {name:"the Room of Requirement",short:"the Room of Requirement",desc:"which has manifested many things people needed"},
+    ],
+    // Events (English)
+    events: [
+      {verb:"discovered",obj:"a previously unknown breed of dragon",detail:"bright purple, only thirty centimetres long, and apparently allergic to gold",tag:"Magical Creatures"},
+      {verb:"accidentally released",obj:"a flock of startled pixies",detail:"which proceeded to bite through all the Christmas decorations they could find",tag:"Magical Creatures"},
+      {verb:"brewed",obj:"a cauldron of singing Polyjuice Potion",detail:"which sang 'The Wizard's March' in a deep baritone voice",tag:"Potionmaking"},
+      {verb:"detonated",obj:"a crate of Weasleys' Wildfire Whizbangs",detail:"whose sparks formed a massive Chinese Fireball dragon that circled in the air for three hours",tag:"Society"},
+      {verb:"hatched",obj:"a giant egg of mysterious origin",detail:"with ancient runes carved on the shell that nobody could decipher",tag:"Magical Creatures"},
+      {verb:"knocked over",obj:"an entire shelf of Shrinking Solution",detail:"shrinking all splashed furniture to matchbox size",tag:"Potionmaking"},
+      {verb:"found",obj:"a mirror that could predict the future",detail:"but only what you'll have for lunch, with 97% accuracy",tag:"Magical Objects"},
+      {verb:"cultivated",obj:"a Devil's Snare that could play chess",detail:"which has now defeated seventeen professors and maintains a perfect record",tag:"Herbology"},
+      {verb:"summoned",obj:"an extremely polite boggart",detail:"which doesn't frighten people but asks courteously what you're most afraid of",tag:"Defence Against Dark Arts"},
+      {verb:"received",obj:"an owl post from the future",detail:"reading 'Don't eat the pudding tomorrow' with no signature",tag:"Unsolved Mysteries"},
+      {verb:"located",obj:"a quill that writes its own diary",detail:"which has been secretly recording everyone's secrets",tag:"Magical Objects"},
+      {verb:"conjured by accident",obj:"a rain cloud",detail:"which stubbornly followed Filch around for an entire day",tag:"Charms"},
+      {verb:"invented",obj:"a pair of dancing boots",detail:"which force the wearer to waltz non-stop; twelve people have fallen victim",tag:"Charms"},
+      {verb:"unearthed",obj:"what is allegedly Merlin's shopping list",detail:"reading 'Milk, eggs, candles, world domination, cat food'",tag:"Archaeology"},
+      {verb:"created",obj:"a magical automatic dishwasher",detail:"which not only washes dishes but critiques the food's taste quite harshly",tag:"Magical Objects"},
+      {verb:"awakened",obj:"a portrait that had slept for three hundred years",detail:"whose first words upon waking were 'Who moved my cheese?'",tag:"School Life"},
+      {verb:"unlocked",obj:"a secret room hidden in the castle walls",detail:"filled with Founders-era snacks, perfectly preserved but expired for a thousand years",tag:"Archaeology"},
+      {verb:"cultivated",obj:"a species of talking mushrooms",detail:"which only say one word: 'Why?' but with different intonations each time",tag:"Herbology"},
+      {verb:"triggered",obj:"an ancient anti-theft charm",detail:"causing everyone passing through the corridor to spontaneously burst into the school song",tag:"Charms"},
+      {verb:"excavated",obj:"a boot allegedly belonging to Godric Gryffindor",detail:"Analysis concluded: just a very old boot, but remarkably comfortable",tag:"Archaeology"},
+    ],
+    // Reactions (English)
+    reactions: [
+      "The Ministry has dispatched an investigation team to the scene.",
+      "Headmaster Dumbledore merely smiled and said: 'Excellent, dessert has arrived.'",
+      "Professor McGonagall docked fifty points from three houses, including her own Gryffindor.",
+      "Filch has written seventeen complaint letters.",
+      "The relevant area has been cordoned off, but students still attempt to climb over for a look.",
+      "Snape's portrait sneered and remarked: 'I saw this coming.'",
+      "Hermione has already drafted a relevant regulatory amendment proposal.",
+      "Hagrid offered to help deal with it, 'No problem at all' (which made everyone more worried).",
+      "The Three Broomsticks was packed that evening with wizards coming to gawk; they ran out of butterbeer.",
+      "The Quibbler attributed this to Crumple-Horned Snorkack migration, which Luna found 'perfectly logical'.",
+      "The Weasley twins are already developing prank products themed around the incident.",
+      "Hogsmeade's owl post office worked overtime delivering related correspondence.",
+      "St Mungo's opened a special counselling window.",
+      "Gringotts goblins declined to comment and continued counting coins.",
+      "Witnesses are still hotly debating the events at the Three Broomsticks.",
+      "Neville Longbottom's first reaction was to check if his Remembrall had turned red.",
+      "Peeves composed a new song about it and sang it in the corridors all day.",
+    ],
+    // Bylines (English)
+    bylines: [
+      "Front Page Reporter · Rita Skeeter (Special Correspondent)","Politics Reporter · Amos Diggory","Society Reporter · Molly Diggory",
+      "Education Reporter · Penelope Clearwater","Health Reporter · Hippocrates Jones","Business Reporter · Gloria Kingsley",
+      "Sports Reporter · Oliver Wood","Culture Reporter · Bathilda Bagshot","Legal Reporter · Justin Finch-Fletchley",
+      "Magical Creatures Correspondent · Newt Scamander II","School Affairs Correspondent · Colin Creevey II","Transport Reporter · Stan Shunpike",
+      "Staff Trainee · Dennis Creevey","Diagon Alley Correspondent · Florean Fortescue","Hogsmeade Correspondent · Aberforth Column",
+    ],
+    // Photo captions (English)
+    photoCaptions: [
+      p => `(${p} in the photo attempts to avoid the reporter's camera flash)`,
+      p => `(${p} sneezed while being photographed, blurring the image)`,
+      p => `(Note Peeves sneaking away in the background)`,
+      p => `(The owl in the photo refused to cooperate with posing)`,
+      p => `(Due to magical overexposure, the figures in the photo keep flickering)`,
+      p => `(The photographer claims there's a ghost in the photo, but it might just be dust on the lens)`,
+      p => `(${p} in the photo is making a 'don't photograph me' gesture)`,
+      p => `(Our photographer was chased three streets to take this photo)`,
+    ],
+    // Easter egg templates (English)
+    eggTemplates: [
+      {title:s=>`Classified File: ${s}`, text:s=>`Our reporter found a note in ${s}'s office drawer reading: "Today's password is 'lemon drops'." We're not sure what this means, but Dumbledore might know.`},
+      {title:s=>`Reader's Letter`, text:s=>`Dear Editor: I strongly protest your paper's reporting on ${s}! The facts are completely wrong! The truth is—(At this point the letter was carried away by an owl, the remainder lost forever.)`},
+      {title:s=>`Reporter's Notes`, text:s=>`While interviewing ${s}, I noticed an owl in the corner taking notes with its claws. It wrote faster than my intern. I'm beginning to question my career choices.`},
+      {title:s=>`Follow-up Report`, text:s=>`As we go to print, new developments in the ${s} incident have emerged: someone found a sock at the scene. Nobody knows what this means, but everyone glanced at their feet.`},
+      {title:s=>`Editorial Inside Scoop`, text:s=>`To cover the ${s} story, this paper sent three reporters. The first was petrified, the second got lost, the third completed the interview but returned to find his desk assigned to a new intern.`},
+      {title:s=>`Exclusive Leak`, text:s=>`Sources reveal that the ${s} incident actually showed signs last month—all reference books on such events were suddenly borrowed from the library. Madam Pince refuses to reveal the borrower's name, but her expression says everything.`},
+      {title:s=>`Comments from Portraits`, text:s=>`The old headmaster portraits in the corridors debated the ${s} incident for three hours. Final conclusion: 'Hogwarts in the old days never had such incidents.' But everyone knows the old days were more outrageous.`},
+      {title:s=>`Peeves' Song`, text:s=>`Peeves composed a song about this:\n"${s} caused a big mess!\nThe professors are all stressed!\nFilch is hopping mad!\nBut nobody cares, too bad!\nHee hee hee ha ha ha!"`},
+      {title:s=>`Owl Post Office Notice`, text:s=>`Due to the surge in letters related to ${s}, Hogsmeade owl post office announced temporary overtime. The union representative (a serious great horned owl) demands overtime pay in live mice.`},
+      {title:s=>`Hidden Message`, text:s=>`If you read the first word of each paragraph in this article about ${s}, it spells:\n"Editor makes me work overtime I am unhappy."\n—Anonymous typesetter`},
+      {title:s=>`Owl Complaint Letter`, text:s=>`To all humans at The Daily Prophet: We've had enough! The ${s} special issue weighs three pounds, my wings haven't recovered. From tomorrow, overweight mail will be airdropped. Sincerely, Owl Postal Workers Union Branch 7.`},
+      {title:s=>`Filch's Diary`, text:s=>`Day 4383. Someone cast spells in the corridor again today. The ${s} business left footprints everywhere. My freshly mopped floors. I hate magic. Mrs Norris the Second agrees. —Argus Filch`},
+      {title:s=>`Ghostly Gossip`, text:s=>`Nearly Headless Nick secretly told this paper: Regarding ${s}, he heard a completely different version in the third-floor corridor. But he refuses to reveal more because "ghosts have professional ethics too." The Bloody Baron scoffed at this.`},
+      {title:s=>`Portrait Council Debate Summary`, text:s=>`217th Portrait Council minutes: Regarding the ${s} incident, Phineas Nigellus Black advocated punishment, Armando Dippet suggested waiting, Dumbledore's portrait asked "How about some toffees?" The meeting ended acrimoniously.`},
+      {title:s=>`Kitchen Leak`, text:s=>`Hogwarts house-elves accidentally leaked ${s}'s favourite dessert recipe today: three spoonfuls of moonbeam syrup, a handful of star-shaped butter biscuit crumbs, and half a cup of pumpkin juice. The elf subsequently banged its head with a frying pan as punishment.`},
+      {title:s=>`Sorting Hat's Monologue`, text:s=>`Another boring year. They leave me on a shelf gathering dust, only remembering me on September first. The ${s} business is quite interesting though—if I were to sort it, I'd put the whole affair in "Ridiculous House." —The Sorting Hat, dictated`},
+      {title:s=>`Marauder's Map Complaints`, text:s=>`Mr Moony finds ${s}'s behaviour highly suspicious. Mr Prongs suggests going to watch the excitement. Mr Padfoot says they should bring the Invisibility Cloak. Mr Wormtail's opinion was unanimously ignored. —The Mischief Managers`},
+      {title:s=>`Letter from the Restricted Section`, text:s=>`I am 'Secrets of the Darkest Art'. No, I'm not evil, I'm just introverted. About ${s}, page 347, second paragraph has detailed records. But you'll need to unlock the chains to get to that page first. Good luck. —A Misunderstood Book`},
+      {title:s=>`Mirror of Erised Log`, text:s=>`Usage record #98432: ${s} stood before the mirror for fifteen minutes. The mirror's contents are private, but the archivist noted "very heartwarming scene, lots of socks.""`},
+      {title:s=>`Pensieve Fragment`, text:s=>`Someone found a memory fragment about ${s} in Dumbledore's Pensieve. The scene shows ${s} doing something unexpected in moonlight. Specific details unclear due to poor image quality.`},
+      {title:s=>`House-Elf Union Announcement`, text:s=>`Regarding ${s}, the Society for the Promotion of Elfish Welfare issued a statement: We support all freedom-seeking behaviour. Also please stop putting socks in our donation box, we have enough socks. —President Winky`},
+      {title:s=>`Owlery Notice Board`, text:s=>`Lost and found: A letter addressed to ${s} was passed around by all the owls in the owlery. The contents are now known to every owl. We deeply apologise but are also deeply curious. —Owlery Manager`},
+      {title:s=>`Moving Staircase Complaint`, text:s=>`I am the third staircase between the seventh and sixth floors. ${s} ran on me seven times today. My steps are nearly worn flat. Demanding a raise—or at least some oil. —Moving Staircase #337`},
+      {title:s=>`Prophecy Archive`, text:s=>`The Department of Mysteries today declassified a prophecy orb related to ${s}. Contents: "When the sun rises from the west..." The rest was permanently lost when the orb rolled off its shelf and smashed.`},
+      {title:s=>`Forbidden Forest Night Report`, text:s=>`Forest patrol reports: Last night discovered footprints related to ${s} in Sector Seven. Alongside were hoofprints and half a unicorn hair. Centaur Firenze commented: "The stars foretold all this." But he refused to explain what exactly the stars said.`},
+    ],
+    // Weather locations (English)
+    weatherLocations: ["Hogwarts","Diagon Alley","Hogsmeade","Ministry of Magic","King's Cross Station","Gringotts Underground","Forbidden Forest"],
+    weatherConditions: [
+      "sunny turning to troll","cloudy with occasional owl showers","heavy fog, beware the Whomping Willow","showers with howling from the Forest direction","sunny, perfect for broomstick riding",
+      "blizzard, dress warmly","light rain, recommend waterproof cloaks","cloudy, air smells of Chocolate Frogs","windy, twelve hats already airborne",
+      "underground constant temperature as usual","lifts very windy, mind your hat","Atrium experiencing artificial weather malfunction downpour","light snow, long queue at Honeydukes",
+      "thick fog, easy to get lost","warm, perfect for butterbeer weather","sunny but someone's casting 'Impervius' charms","thunderstorms with Sorting Hat-shaped lightning",
+      "rainbow persisting all day","brief shower of sweets (source unknown)","indoor snow, suspected spell malfunction","normal temperature but everyone feels cold",
+    ],
+    // Quidditch teams (English)
+    quidditchTeams: [
+      "Puddlemere United","Chudley Cannons","Wimbourne Wasps","Ballycastle Bats","Tutshill Tornados","Kenmare Kestrels",
+      "Pride of Portree","Montrose Magpies","Holyhead Harpies","Chudley Cannons","Appleby Arrows","Wigtown Wanderers",
+      "Ilkley Moor","Falmouth Falcons","Gryffindor","Slytherin","Ravenclaw","Hufflepuff"
+    ],
+    // Classifieds (English)
+    classifieds: [
+      "<strong>For Sale</strong>: Second-hand Firebolt, slight wear (hit by Whomping Willow once). Contact: Gryffindor common room message board.",
+      "<strong>For Sale</strong>: One Monster Book of Monsters. 'Nearly new' means it only bit three people. Dragon-hide gloves included. Contact: Diagon Alley bookshop.",
+      "<strong>Lost</strong>: Neville Longbottom's Remembrall—if you see it turn red, please help him remember what he forgot. Contact: Hogwarts greenhouse.",
+      "<strong>Wanted</strong>: One functional Time-Turner. Purpose: absolutely legal. Contact details: please don't ask.",
+      "<strong>For Sale</strong>: Weasley family hand-knitted jumpers, letters customisable. Warmth: 10/10. Fashion: 3/10. Contact: the Burrow.",
+      "<strong>Hiring</strong>: Defence Against the Dark Arts teacher (one-year contract). Note: past six teachers failed to complete term. Contact: Headmaster's office.",
+      "<strong>For Rent</strong>: Shrieking Shack, 'Hogsmeade's most haunted house'. Actually very quiet. Suitable for those who enjoy solitude. Contact: Hogsmeade estate agents.",
+      "<strong>Warning</strong>: If you see a spider named Aragog in the Forbidden Forest, do not—I repeat—do not say hello.",
+      "<strong>For Sale</strong>: Invisibility Cloak replica, only makes left foot invisible. Perfect for those wanting a half-invisible experience. Contact: Diagon Alley notice board.",
+      "<strong>Service</strong>: Professional memory modification. Forget your ex, embarrassing moments, why you entered this room. By appointment. Contact: St Mungo's fourth floor.",
+      "<strong>Missing Cat</strong>: Has anyone seen Crookshanks, a ginger cat? The rat with him doesn't need finding. Contact: Hermione Granger.",
+      "<strong>Hiring</strong>: Potions class assistant. Requirements: patience, explosion-proof, ability to withstand Professor Snape's portrait's mockery. Contact: dungeon classroom.",
+      "<strong>For Sale</strong>: Flying motorcycle, formerly Sirius Black's. Light rust, engine louder than dragon roar. Contact: Hagrid's hut.",
+      "<strong>Wanted</strong>: Phoenix feather for wand repair. 99% likely to be cock feathers need not apply. Contact: Ollivanders.",
+      "<strong>For Sale</strong>: Extension Charm tent, inside one hundred times bigger than outside. Previous user got lost inside for three days. Contact: Ministry Confiscated Goods Auction.",
+      "<strong>Notice</strong>: One empty Gringotts vault, key included. Suitable for adventure enthusiasts wanting goblin cart experience. Contact: Gringotts reception (goblins bad-tempered, bring patience).",
+      "<strong>For Sale</strong>: Sorting Hat-themed baseball cap. Won't sort you but will criticise your hairstyle. Contact: Weasleys' Wizard Wheezes.",
+      "<strong>Service</strong>: House-elf knitted freedom socks, each pair unique. Dobby Memorial Fund production. All proceeds donated. Contact: owl post.",
+      "<strong>For Sale</strong>: Skiving Snackbox including Nosebleed Nougat and Puking Pastilles. Effects guaranteed. Side effects your responsibility. Contact: joke shop back door.",
+      "<strong>For Sale</strong>: Talking mirror, too honest—previous owner returned it unable to handle criticism. Contact: Diagon Alley second-hand magic shop."
+    ],
+    globalEasterEggs: [
+      { title: "Reporter's Secret", text: "You've discovered Rita Skeeter's beetle hidden in the newspaper! It's been recording which articles you read. Don't worry, tomorrow's paper will only report 'Anonymous reader showed particular interest in this story'." },
+      { title: "Message from the Editorial", text: "Dear reader, thank you for subscribing to The Daily Prophet. This paper guarantees all news is 100% truthful and reliable*.\n\n*This statement itself may not be entirely reliable." },
+      { title: "Printer's Complaint", text: "Do you know how exhausting it is to print these moving photos every day? Normal newspapers just print black text, but every owl in our photos needs individual charms to make it move. Last week one photo owl flew right out of the paper and we still haven't found it." }
+    ]
+  }
+};
+
+// ---- Secondary article templates ----
+const SEC_TEMPLATES = {
+  zh: [
+    {gen:(p,pl,e,r)=>`${pl.desc}。然而今天的${pl.short}格外不同——${p.name}${e.verb}${e.obj}。${e.detail}。消息传出后，${r}`},
+    {gen:(p,pl,e,r)=>`据${pl.short}的多位巫师透露，${p.title}${p.name}在今日清晨${e.verb}${e.obj}。"说实话这不在我的计划里，"${p.name}${p.quirk}。${e.detail}。${r}`},
+    {gen:(p,pl,e,r)=>`这或许是${pl.short}今年最不寻常的一天。${p.name}${e.verb}${e.obj}后，消息像飞路粉一样在魔法界扩散。${e.detail}。事发当晚，${r}`},
+    {gen:(p,pl,e,r)=>`${p.name}（${p.title}）今日向本报证实：${e.obj}已在${pl.name}被${e.verb.replace('了','')}。${e.detail}。"别问我为什么，"${p.name}说，${p.quirk}。${r}`},
+    {gen:(p,pl,e,r)=>`本报驻${pl.short}记者发回的报道令编辑部全体起立：${p.name}竟然在光天化日之下${e.verb}${e.obj}。${e.detail}。围观群众中有人鼓掌，有人摇头。${r}`},
+    {gen:(p,pl,e,r)=>`"这绝对不是我干的，"${p.name}面对本报记者时如此表示。但${pl.short}的监控魔法记录显示，${p.title}确实${e.verb}${e.obj}。${e.detail}。${r}`},
+    {gen:(p,pl,e,r)=>`${pl.name}今晨一度陷入混乱——原因是${p.name}${e.verb}${e.obj}。${e.detail}。秩序恢复后，${p.name}${p.quirk}，仿佛什么都没发生过。`},
+    {gen:(p,pl,e,r)=>`就在所有人以为今天会平静无事的时候，${pl.short}传来消息：${p.name}${e.verb}${e.obj}。${e.detail}。"在魔法界，无聊是不存在的，"路过的${pick(C[LANG].bylines).split('·')[1]||'一位巫师'}如此评价。`},
+  ],
+  en: [
+    {gen:(p,pl,e,r)=>`${pl.desc}—but today ${pl.short} was rather different. ${p.name} ${e.verb} ${e.obj}. ${e.detail}. When news broke, ${r}`},
+    {gen:(p,pl,e,r)=>`According to multiple wizards at ${pl.short}, ${p.title} ${p.name} ${e.verb} ${e.obj} early this morning. "Honestly, this wasn't in my plans," said ${p.name}, ${p.quirk}. ${e.detail} ${r}`},
+    {gen:(p,pl,e,r)=>`This may be ${pl.short}'s most unusual day this year. After ${p.name} ${e.verb} ${e.obj}, news spread through the wizarding world like Floo powder. ${e.detail} That evening, ${r}`},
+    {gen:(p,pl,e,r)=>`${p.name} (${p.title}) confirmed to this paper today: ${e.obj} has been ${e.verb} at ${pl.name}. ${e.detail} "Don't ask me why," ${p.name} said ${p.quirk}. ${r}`},
+    {gen:(p,pl,e,r)=>`Our ${pl.short} correspondent's report had the entire editorial staff on their feet: ${p.name} actually ${e.verb} ${e.obj} in broad daylight. ${e.detail} Among the onlookers, some applauded, others shook their heads. ${r}`},
+    {gen:(p,pl,e,r)=>`"I absolutely didn't do this," ${p.name} told our reporter. But ${pl.short}'s magical monitoring records show that the ${p.title} did indeed ${e.verb} ${e.obj}. ${e.detail} ${r}`},
+    {gen:(p,pl,e,r)=>`${pl.name} was briefly thrown into chaos this morning—because ${p.name} ${e.verb} ${e.obj}. ${e.detail} After order was restored, ${p.name} ${p.quirk} as if nothing had happened.`},
+    {gen:(p,pl,e,r)=>`Just when everyone thought today would be quiet, news came from ${pl.short}: ${p.name} had ${e.verb} ${e.obj}. ${e.detail} "In the wizarding world, boredom doesn't exist," commented a passing ${pick(C[LANG].bylines).split('·')[1]||'wizard'}.`},
+  ]
+};
+
+// ---- Headline title/subtitle/body templates ----
+const HEADLINE_TITLES = {
+  zh: [
+    (p,pl,e) => `${p.name}在${pl.short}${e.verb}${e.obj}！`,
+    (p,pl,e) => `突发：${pl.short}惊现${e.obj}`,
+    (p,pl,e) => `${p.name}与${e.obj}——${pl.short}亲历者讲述全过程`,
+    (p,pl,e) => `独家：${p.name}${e.verb}${e.obj}引发轩然大波`,
+    (p,pl,e) => `"这不是我干的"——${p.name}回应${e.obj}事件`,
+    (p,pl,e) => `${pl.short}昨日震动！${e.obj}从天而降`,
+    (p,pl,e) => `${e.obj}惊现${pl.short}，${p.name}：意料之外`,
+  ],
+  en: [
+    (p,pl,e) => `${p.name} ${e.verb} ${e.obj} at ${pl.short}!`,
+    (p,pl,e) => `Breaking: ${e.obj} appears at ${pl.short}`,
+    (p,pl,e) => `${p.name} and ${e.obj} — Witnesses tell all from ${pl.short}`,
+    (p,pl,e) => `Exclusive: ${p.name} ${e.verb} ${e.obj}, causes uproar`,
+    (p,pl,e) => `"It wasn't me" — ${p.name} responds to ${e.obj} incident`,
+    (p,pl,e) => `${pl.short} rocked yesterday! ${e.obj} falls from sky`,
+    (p,pl,e) => `${e.obj} appears at ${pl.short}, ${p.name}: "Unexpected"`,
+  ]
+};
+
+const HEADLINE_SUBS = {
+  zh: [
+    (p,e) => e.detail.slice(0, 35) + (e.detail.length > 35 ? '……' : ''),
+    (p,e) => `${p.title}称"一切都在掌握之中"——但真的吗？`,
+    (p,e) => `本报记者深入现场，还原事件始末`,
+    (p,e) => `魔法部已介入调查，结果尚未公布`,
+    (p,e) => `多名目击者提供了相互矛盾的证词`,
+    (p,e) => `${p.name}拒绝进一步回应`,
+  ],
+  en: [
+    (p,e) => e.detail.slice(0, 35) + (e.detail.length > 35 ? '...' : ''),
+    (p,e) => `${p.title} claims "everything under control" — but is it?`,
+    (p,e) => `Our reporter investigates the scene, reveals full story`,
+    (p,e) => `Ministry intervenes in investigation, results pending`,
+    (p,e) => `Multiple witnesses provide conflicting testimony`,
+    (p,e) => `${p.name} refuses further comment`,
+  ]
+};
+
+const HEADLINE_BODIES = {
+  zh: [
+    (p,pl,e,r) => `${pl.desc}——但今天没人注意这些。所有的目光都集中在${p.name}身上。这位${p.title}在众目睽睽之下${e.verb}${e.obj}。${e.detail}。"我只是做了我该做的事，"${p.name}${p.quirk}。然而事情远没有结束。${r}`,
+    (p,pl,e,r) => `今日凌晨，${pl.name}传出一声巨响。等周围的巫师赶到现场时，${p.name}正站在${e.obj}旁边，表情既骄傲又困惑。${e.detail}。"好吧，我承认这超出了预期，"${p.name}对围观者说。${r}事件的完整调查报告预计将在下周公布。`,
+    (p,pl,e,r) => `"你不会相信的，"目击者安格斯·麦克弗兰在三把扫帚酒吧里对每一个愿意听的人说。今天下午，${p.title}${p.name}在${pl.short}${e.verb}${e.obj}。${e.detail}。${p.name}随后${p.quirk}，拒绝了本报的进一步采访。${r}`,
+    (p,pl,e,r) => `${p.name}再次成为魔法界的焦点。今天在${pl.name}，这位${p.title}${e.verb}${e.obj}。${e.detail}。当本报记者抵达现场时，${p.name}已经${p.quirk}。"每次都这样，"一位熟悉${p.name}的人士叹息道。${r}`,
+    (p,pl,e,r) => `如果你今天路过${pl.short}，你可能会注意到一群巫师围成一圈。圈子中央，${p.name}刚刚${e.verb}${e.obj}。${e.detail}。这件事立刻在魔法界引发热议。${p.name}事后${p.quirk}，只说了一句："我以为这很正常。"${r}`,
+    (p,pl,e,r) => `本报独家——${p.name}（${p.title}）在${pl.name}${e.verb}${e.obj}。知情人士透露事情的经过比想象中更加戏剧化：${e.detail}。${p.name}本人对此只${p.quirk}，不愿多谈。但故事还在继续——${r}`,
+    (p,pl,e,r) => `${pl.short}的平静在今天被彻底打破了。起因？${p.name}${e.verb}${e.obj}。据现场还原：${e.detail}。混乱持续了将近一个小时。"我见过很多事，但这是头一回，"${pl.short}的一位老巫师摇着头说。${r}`,
+    (p,pl,e,r) => `这本该是${pl.short}普通的一天——直到${p.name}出现。${p.title}在毫无预兆的情况下${e.verb}${e.obj}。${e.detail}。有人鼓掌，有人尖叫，还有人默默掏出了猫头鹰开始写信。${p.name}离开时${p.quirk}。${r}`,
+  ],
+  en: [
+    (p,pl,e,r) => `${pl.desc}—but today nobody noticed these details. All eyes were focused on ${p.name}. This ${p.title} ${e.verb} ${e.obj} in full view of everyone. ${e.detail} "I only did what needed doing," ${p.name} said ${p.quirk}. But this was far from over. ${r}`,
+    (p,pl,e,r) => `Early this morning, a tremendous noise echoed from ${pl.name}. When surrounding wizards reached the scene, ${p.name} was standing beside ${e.obj}, looking both proud and puzzled. ${e.detail} "Well, I admit this exceeded expectations," ${p.name} told onlookers. ${r} The full investigation report is expected next week.`,
+    (p,pl,e,r) => `"You won't believe this," witness Angus MacFarlan told anyone who would listen at the Three Broomsticks. This afternoon, ${p.title} ${p.name} ${e.verb} ${e.obj} at ${pl.short}. ${e.detail} ${p.name} then ${p.quirk} and declined further interview with this paper. ${r}`,
+    (p,pl,e,r) => `${p.name} once again becomes the focus of the wizarding world. Today at ${pl.name}, this ${p.title} ${e.verb} ${e.obj}. ${e.detail} When our reporter arrived at the scene, ${p.name} had already ${p.quirk}. "Same as always," sighed someone familiar with ${p.name}. ${r}`,
+    (p,pl,e,r) => `If you passed ${pl.short} today, you might have noticed a group of wizards forming a circle. In the centre, ${p.name} had just ${e.verb} ${e.obj}. ${e.detail} This immediately sparked heated discussion in the wizarding world. ${p.name} afterwards ${p.quirk}, saying only: "I thought this was normal." ${r}`,
+    (p,pl,e,r) => `This paper's exclusive—${p.name} (${p.title}) ${e.verb} ${e.obj} at ${pl.name}. Sources reveal the events were more dramatic than imagined: ${e.detail} ${p.name} personally only ${p.quirk}, unwilling to elaborate. But the story continues—${r}`,
+    (p,pl,e,r) => `${pl.short}'s tranquillity was completely shattered today. The cause? ${p.name} ${e.verb} ${e.obj}. According to scene reconstruction: ${e.detail} The chaos lasted nearly an hour. "I've seen many things, but this is a first," said an elderly wizard from ${pl.short}, shaking his head. ${r}`,
+    (p,pl,e,r) => `This should have been an ordinary day at ${pl.short}—until ${p.name} appeared. The ${p.title} ${e.verb} ${e.obj} without any warning. ${e.detail} Some applauded, some screamed, others quietly took out owls and began writing letters. ${p.name} ${p.quirk} while leaving. ${r}`,
+  ]
+};
+
+// ---- Secondary article titles ----
+const SEC_TITLES = {
+  zh: [
+    (p,e) => `${p.name}与${e.obj.slice(0,8)}事件`,
+    (p,e) => `${e.obj}后续：最新进展`,
+    (p,e) => `从${e.obj}说起：一段不为人知的历史`,
+    (p,e) => `追踪报道：${e.obj}的真相`,
+    (p,e) => `${p.name}的一天：比你想的精彩`,
+    (p,e) => `当${p.name}遇上${e.obj}`,
+    (p,e) => `${e.obj}引发连锁反应`,
+    (p,e) => `${p.name}卷入${e.obj}风波`,
+    (p,e) => `目击者还原${e.obj}始末`,
+    (p,e) => `${e.obj}的幕后故事`,
+    (p,e) => `${p.name}独家专访`,
+    (p,e) => `关于${e.obj}，你需要知道的一切`,
+    (p,e) => `${p.name}："这完全是个误会"`,
+    (p,e) => `本报调查：${e.obj}从何而来？`,
+    (p,e) => `${e.obj}震动魔法界`,
+    (p,e) => `深度解读：${p.name}与${e.obj.slice(0,6)}`,
+    (p,e) => `${p.name}再成焦点`,
+    (p,e) => `围绕${e.obj}的三个疑问`,
+    (p,e) => `读者最关心的问题：${e.obj}安全吗？`,
+    (p,e) => `${p.name}首次公开回应${e.obj.slice(0,6)}事件`,
+  ],
+  en: [
+    (p,e) => `${p.name} and the ${e.obj.slice(0,8)} incident`,
+    (p,e) => `${e.obj} follow-up: latest developments`,
+    (p,e) => `From ${e.obj}: an untold history`,
+    (p,e) => `Investigative report: the truth about ${e.obj}`,
+    (p,e) => `${p.name}'s day: more exciting than you'd think`,
+    (p,e) => `When ${p.name} met ${e.obj}`,
+    (p,e) => `${e.obj} triggers chain reaction`,
+    (p,e) => `${p.name} caught up in ${e.obj} controversy`,
+    (p,e) => `Witnesses reconstruct ${e.obj} events`,
+    (p,e) => `The story behind ${e.obj}`,
+    (p,e) => `${p.name}: exclusive interview`,
+    (p,e) => `About ${e.obj}: everything you need to know`,
+    (p,e) => `${p.name}: "This is completely a misunderstanding"`,
+    (p,e) => `Our investigation: where did ${e.obj} come from?`,
+    (p,e) => `${e.obj} rocks the wizarding world`,
+    (p,e) => `In-depth analysis: ${p.name} and ${e.obj.slice(0,6)}`,
+    (p,e) => `${p.name} becomes focus again`,
+    (p,e) => `Three questions surrounding ${e.obj}`,
+    (p,e) => `Readers' biggest concern: is ${e.obj} safe?`,
+    (p,e) => `${p.name} responds publicly to ${e.obj.slice(0,6)} incident for first time`,
+  ]
+};
+
+// ---- Deduplication pool for each generate() call ----
+let _usedPeople, _usedEvents, _usedPlaces, _usedSecTitles, _usedPrefixes;
+
+function pickUnique(arr, usedSet) {
+  // Try to pick something not yet used; fall back to any if pool exhausted
+  const available = arr.filter(x => !usedSet.has(x));
+  const chosen = available.length > 0 ? pick(available) : pick(arr);
+  usedSet.add(chosen);
+  return chosen;
+}
+
+function generateHeadline() {
+  const person = pickUnique(C[LANG].people, _usedPeople);
+  const place = pickUnique(C[LANG].places, _usedPlaces);
+  const event = pickUnique(C[LANG].events, _usedEvents);
+  const reaction = pick(C[LANG].reactions);
+  const byline = pick(C[LANG].bylines);
+  const capFn = pick(C[LANG].photoCaptions);
+  const eggTpl = pick(C[LANG].eggTemplates);
+  const bodyFn = pick(HEADLINE_BODIES[LANG]);
+  const titleFn = pick(HEADLINE_TITLES[LANG]);
+  const subFn = pick(HEADLINE_SUBS[LANG]);
+
+  return {
+    title: titleFn(person, place, event),
+    sub: subFn(person, event),
+    byline: `${TEXTS[LANG].reporterPrefix}${byline}`,
+    body: bodyFn(person, place, event, reaction),
+    photoCaption: capFn(person.name),
+    egg: { title: eggTpl.title(person.name), text: eggTpl.text(person.name) }
+  };
+}
+
+// ---- Secondary article generator (uses dedup pools) ----
+function generateSecondary() {
+  const p = pickUnique(C[LANG].people, _usedPeople);
+  const pl = pickUnique(C[LANG].places, _usedPlaces);
+  const e = pickUnique(C[LANG].events, _usedEvents);
+  const r = pick(C[LANG].reactions);
+  const tpl = pick(SEC_TEMPLATES[LANG]);
+  const titleFn = pickUnique(SEC_TITLES[LANG], _usedSecTitles);
+  const prefixList = LANG === 'zh' ? 
+    ["速报","快讯","独家","最新","特稿","调查","追踪","深度","现场","评论","纪实","前线","特写","观察","号外","连线","头条","聚焦","直击","内幕","热议","围观","突击","夜访","晨报","专题","深夜","速递","简讯","评述","纵横","侧记","手记","走笔","札记","扫描","锐评","回声","耳语","密报","夜线","晚讯","晨读","纪要","通报","特讯","周刊","插播","警报","档案"] :
+    ["Breaking","Exclusive","Latest","Special","Investigation","In-Depth","Live","Analysis","Report","Frontline","Feature","Update","Bulletin","Focus","Spotlight","Inside","Trending","Coverage","Urgent","Morning","Tonight","Special","Brief","Editorial","Chronicle","Notes","Review","Record","Roundup","Alert","Weekly","Bulletin","Flash","Archive"];
+  const prefix = pickUnique(prefixList, _usedPrefixes);
+  return {
+    title: LANG === 'zh' ? `【${prefix}】${titleFn(p, e)}` : `[${prefix}] ${titleFn(p, e)}`,
+    body: tpl.gen(p, pl, e, r),
+    tag: e.tag,
+    byline: pick(C[LANG].bylines),
+    person: p.name
+  };
+}
+
+function generateClassified() {
+  return pick(C[LANG].classifieds);
+}
+
+// === SEEDED RANDOM (date-based) ===
+// Current viewing date (can navigate)
+let viewDate = new Date();
+
+function dateHashFor(d) {
+  // Spread consecutive dates far apart with multiple rounds of mixing
+  let h = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  h = ((h >>> 16) ^ h) * 0x45d9f3b | 0;
+  h = ((h >>> 16) ^ h) * 0x45d9f3b | 0;
+  h = (h >>> 16) ^ h;
+  return Math.abs(h);
+}
+function dateHash() { return dateHashFor(viewDate); }
+
+let _seed = dateHash();
+function seededRand() {
+  // xorshift32 — much better distribution than LCG
+  _seed ^= _seed << 13;
+  _seed ^= _seed >>> 17;
+  _seed ^= _seed << 5;
+  return ((_seed >>> 0) % 100000) / 100000;
+}
+function pick(arr) { return arr[Math.floor(seededRand() * arr.length)]; }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(seededRand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// === DATE NAVIGATION ===
+function shiftDate(days) {
+  viewDate.setDate(viewDate.getDate() + days);
+  generate();
+  updateNavButtons();
+  window.scrollTo(0, 0);
+}
+function goToday() {
+  viewDate = new Date();
+  generate();
+  updateNavButtons();
+  window.scrollTo(0, 0);
+}
+function updateNavButtons() {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  const vd = new Date(viewDate);
+  vd.setHours(0,0,0,0);
+  // Can't go to future
+  document.getElementById('nextDay').disabled = (vd >= today);
+  // Highlight today button when viewing today
+  document.getElementById('todayBtn').style.opacity = (vd.getTime() === today.getTime()) ? '0.4' : '1';
+}
+
+document.getElementById('prevDay').addEventListener('click', () => shiftDate(-1));
+document.getElementById('nextDay').addEventListener('click', () => shiftDate(1));
+document.getElementById('todayBtn').addEventListener('click', goToday);
+
+// === GENERATE ===
+function generate() {
+  _seed = dateHash();
+
+  // Reset dedup pools for this issue
+  _usedPeople = new Set();
+  _usedEvents = new Set();
+  _usedPlaces = new Set();
+  _usedSecTitles = new Set();
+  _usedPrefixes = new Set();
+
+  // Date display
+  const t = TEXTS[LANG];
+  let dateStr;
+  if (LANG === 'zh') {
+    dateStr = viewDate.toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  } else {
+    dateStr = viewDate.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  }
+  document.getElementById('dateDisplay').textContent = dateStr;
+  
+  const editionNum = Math.floor((viewDate - new Date('1743-01-01')) / 86400000);
+  document.getElementById('edition').textContent = `${t.editionPrefix}${editionNum}${t.editionSuffix}`;
+
+  // Headline (procedurally generated)
+  const headline = generateHeadline();
+  document.getElementById('headlineTitle').textContent = headline.title;
+  document.getElementById('headlineSub').textContent = headline.sub;
+  document.getElementById('headlineByline').textContent = headline.byline;
+  document.getElementById('headlineBody').textContent = headline.body;
+  document.getElementById('photoEmoji').textContent = '';
+  document.getElementById('photoCaption').textContent = headline.photoCaption;
+
+  // Headline easter egg
+  document.getElementById('headlineArea').onclick = () => showEgg(headline.egg.title, headline.egg.text);
+  document.getElementById('magicPhoto').onclick = () => showEgg(headline.egg.title, headline.egg.text);
+
+  // Secondary articles (procedurally generated)
+  for (let i = 1; i <= 3; i++) {
+    const art = generateSecondary();
+    const el = document.getElementById(`article${i}`);
+    const titleTag = i === 1 ? 'h2' : 'h3';
+    el.innerHTML = `
+      <${titleTag}>${art.title}</${titleTag}>
+      <div class="article-byline">${TEXTS[LANG].reporterPrefix}${art.byline}</div>
+      <p>${art.body}</p>
+      <span class="article-tag">${art.tag}</span>
+    `;
+    // Each article has a unique easter egg — uses the article's own character
+    const eggTpl = pick(C[LANG].eggTemplates);
+    const egg = { title: eggTpl.title(art.person), text: eggTpl.text(art.person) };
+    el.onclick = () => showEgg(egg.title, egg.text);
+  }
+
+  // Remove previous match report if any
+  document.querySelectorAll('.match-report-box').forEach(el => el.remove());
+
+  // Quidditch match report (30% chance)
+  if (seededRand() < 0.3) {
+    const qTeams = shuffle(C[LANG].quidditchTeams);
+    const teamA = qTeams[0], teamB = qTeams[1];
+    const scoreA = Math.floor(seededRand() * 25) * 10;
+    const scoreB = Math.floor(seededRand() * 25) * 10;
+    const snitchCatcher = seededRand() < 0.5 ? teamA : teamB;
+    const finalA = snitchCatcher === teamA ? scoreA + 150 : scoreA;
+    const finalB = snitchCatcher === teamB ? scoreB + 150 : scoreB;
+    
+    const highlights = LANG === 'zh' ? [
+      `${teamA}的追球手在开场三分钟内连进两球，气势如虹`,
+      `${teamB}的守门员做出了一次不可思议的单手扑救`,
+      `比赛第二十分钟，一只游走球险些击中裁判的扫帚`,
+      `${teamA}的击球手将游走球精准地打向对方找球手`,
+      `${teamB}的追球手完成了一次漂亮的倒挂金钩传球`,
+      `两队的找球手在看台上空展开了一场惊心动魄的追逐`,
+      `${snitchCatcher}的找球手在暴雨中一个俯冲抓住了金色飞贼`,
+      `比赛中段双方球迷的呐喊声几乎掀翻了看台顶棚`,
+      `${teamA === snitchCatcher ? teamB : teamA}的队长赛后拒绝握手，随即被罚`,
+      `本场最佳球员的扫帚赛后被球迷争相触摸以求好运`,
+    ] : [
+      `${teamA}'s Chasers scored two goals in the opening three minutes with unstoppable momentum`,
+      `${teamB}'s Keeper made an incredible one-handed save`,
+      `Twenty minutes in, a Bludger nearly struck the referee's broom`,
+      `${teamA}'s Beater sent a Bludger accurately towards the opposing Seeker`,
+      `${teamB}'s Chaser completed a brilliant bicycle-kick pass`,
+      `Both Seekers engaged in a heart-stopping chase above the stands`,
+      `${snitchCatcher}'s Seeker caught the Golden Snitch in a diving catch through heavy rain`,
+      `Mid-game, fans' cheers nearly lifted the roof off the stands`,
+      `${teamA === snitchCatcher ? teamB : teamA}'s captain refused to shake hands after the match and was subsequently penalised`,
+      `The match's best player's broom was touched by fans seeking good luck after the game`,
+    ];
+    
+    const h1 = pick(highlights);
+    const h2 = pick(highlights.filter(x => x !== h1));
+    const winner = finalA > finalB ? teamA : (finalB > finalA ? teamB : null);
+    
+    let resultText, reportText;
+    if (LANG === 'zh') {
+      resultText = winner ? `${winner}以${Math.max(finalA,finalB)}比${Math.min(finalA,finalB)}取得胜利` : `双方${finalA}比${finalB}战成平局`;
+      reportText = `今日，${teamA}对阵${teamB}的比赛在万众瞩目中落下帷幕。${resultText}！${snitchCatcher}的找球手成功捕获金色飞贼，为比赛画上句号。精彩瞬间：${h1}；${h2}。本场比赛吸引了大批观众到场，赛后对角巷的酒馆里挤满了庆祝（或借酒浇愁）的球迷。`;
+    } else {
+      resultText = winner ? `${winner} won ${Math.max(finalA,finalB)} to ${Math.min(finalA,finalB)}` : `Both sides drew ${finalA} to ${finalB}`;
+      reportText = `Today, the match between ${teamA} and ${teamB} concluded under intense public attention. ${resultText}! ${snitchCatcher}'s Seeker successfully caught the Golden Snitch, bringing the game to a close. Highlights: ${h1}; ${h2}. The match attracted large crowds, and after the game Diagon Alley's taverns were packed with fans celebrating (or drowning their sorrows).`;
+    }
+    
+    const matchReport = `<div class="sidebar-box match-report-box"><div class="sidebar-title">${LANG === 'zh' ? '魁地奇比赛速报' : 'Quidditch Match Report'}</div><p style="font-family:'Crimson Text',serif;font-size:13px;color:#3d2b1f;line-height:1.6;">${reportText}</p></div>`;
+    // Insert before weather sidebar
+    const weatherBox = document.querySelector('.col-left .sidebar-box');
+    if (weatherBox) weatherBox.insertAdjacentHTML('beforebegin', matchReport);
+  }
+
+  // Weather (procedurally combined)
+  const weatherLocs = shuffle(C[LANG].weatherLocations).slice(0, 4);
+  let weatherHTML = '';
+  weatherLocs.forEach(loc => {
+    weatherHTML += `<div class="weather-row"><span>${loc}</span><span>${pick(C[LANG].weatherConditions)}</span></div>`;
+  });
+  document.getElementById('weather').innerHTML = weatherHTML;
+
+  // Quidditch scores — cumulative, always rising over time
+  // Base date: scores start accumulating from 2026-01-01
+  const seasonStart = new Date('2026-01-01');
+  const daysSinceStart = Math.max(0, Math.floor((viewDate - seasonStart) / 86400000));
+  // Each team gets a stable daily increment based on team index + date seed
+  const savedSeed = _seed;
+  let qHTML = '';
+  // Sort by total points (descending) for a proper league table
+  const teamScores = C[LANG].quidditchTeams.map((team, idx) => {
+    // Each team has a base strength (seeded by team index)
+    _seed = (idx + 1) * 48271;
+    const baseStrength = 5 + Math.floor(seededRand() * 10); // 5-14 pts per day avg
+    // Accumulate day by day for consistency
+    let total = 0;
+    for (let d = 0; d <= daysSinceStart; d++) {
+      _seed = (idx + 1) * 48271 + dateHashFor(new Date(+seasonStart + d * 86400000));
+      total += Math.floor(seededRand() * baseStrength) + 1;
+    }
+    return { team, pts: total };
+  });
+  _seed = savedSeed; // restore seed for rest of generation
+  teamScores.sort((a, b) => b.pts - a.pts);
+  teamScores.slice(0, 8).forEach(({ team, pts }) => {
+    qHTML += `<div class="score-row"><span class="score-team">${team}</span><span class="score-pts">${pts}${t.scoreUnit}</span></div>`;
+  });
+  document.getElementById('quidditchScores').innerHTML = qHTML;
+
+  // Classifieds (procedurally generated)
+  let adsHTML = '';
+  for (let i = 0; i < 4; i++) adsHTML += `<div class="classified">${generateClassified()}</div>`;
+  document.getElementById('classifieds').innerHTML = adsHTML;
+}
+
+// === EASTER EGG POPUP ===
+const $eggPopup = document.getElementById('eggPopup');
+const $eggOverlay = document.getElementById('eggOverlay');
+
+function showEgg(title, text) {
+  document.getElementById('eggTitle').textContent = title;
+  document.getElementById('eggText').textContent = text;
+  $eggPopup.classList.add('show');
+  $eggOverlay.classList.add('show');
+}
+
+document.getElementById('eggClose').onclick = closeEgg;
+$eggOverlay.onclick = closeEgg;
+function closeEgg() {
+  $eggPopup.classList.remove('show');
+  $eggOverlay.classList.remove('show');
+}
+
+// === REFRESH (new random seed for same date) ===
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  _seed = Date.now();
+  generate();
+});
+
+// === INIT ===
+updateLanguageToggle();
+updateUITexts();
+generate();
+updateNavButtons();
+</script>
+</body>
+</html>

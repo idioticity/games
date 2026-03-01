@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>高级魔药制作 — Advanced Potion-Making</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+  min-height:100vh;
+  background:linear-gradient(180deg,#0a0f0a 0%,#0d1a0d 40%,#1a2a1a 100%);
+  font-family:'Crimson Text',serif;
+  color:#c8d8c0;
+  overflow-x:hidden;
+}
+
+/* === AMBIENT === */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.bubble{
+  position:absolute;
+  border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,rgba(100,255,100,0.3),rgba(0,180,60,0.1));
+  animation:bubble-rise linear infinite;
+}
+@keyframes bubble-rise{
+  0%{transform:translateY(100vh) scale(1);opacity:0;}
+  10%{opacity:0.7;}
+  90%{opacity:0.5;}
+  100%{transform:translateY(-20px) scale(0.3);opacity:0;}
+}
+.steam{
+  position:absolute;
+  width:60px;height:60px;
+  background:radial-gradient(circle,rgba(200,200,200,0.08),transparent 70%);
+  border-radius:50%;
+  animation:steam-float ease-in-out infinite;
+}
+@keyframes steam-float{
+  0%,100%{transform:translateY(0) scale(1);opacity:0.3;}
+  50%{transform:translateY(-30px) scale(1.3);opacity:0.1;}
+}
+
+/* === LAYOUT === */
+.container{max-width:700px;margin:0 auto;padding:20px 16px 40px;position:relative;z-index:10;}
+
+/* === HEADER === */
+.header{text-align:center;padding:20px 0 16px;}
+.title{font-family:'Cinzel Decorative',serif;font-size:26px;color:#4aff7a;text-shadow:0 0 20px rgba(74,255,122,0.3);letter-spacing:2px;}
+.subtitle{font-family:'IM Fell English',serif;font-style:italic;color:#5a8a5a;font-size:14px;margin-top:4px;}
+
+/* === TABS === */
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
+.tab{
+  padding:6px 16px;font-family:'Crimson Text',serif;font-size:13px;
+  background:transparent;border:1px solid rgba(74,255,122,0.2);
+  color:#5a8a5a;border-radius:16px;cursor:pointer;transition:all 0.2s;
+}
+.tab:hover,.tab.active{background:rgba(74,255,122,0.1);border-color:#4aff7a;color:#4aff7a;}
+
+/* === SEARCH === */
+.search-bar{
+  display:flex;gap:8px;margin:0 auto 16px;max-width:400px;
+}
+.search-input{
+  flex:1;padding:8px 14px;font-family:'IM Fell English',serif;font-size:15px;
+  background:rgba(10,30,10,0.6);border:1px solid rgba(74,255,122,0.25);
+  border-radius:16px;color:#a0d0a0;outline:none;font-style:italic;
+}
+.search-input::placeholder{color:#3a6a3a;}
+.search-input:focus{border-color:#4aff7a;box-shadow:0 0 10px rgba(74,255,122,0.15);}
+
+/* === POTION LIST === */
+.potion-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;}
+.potion-card{
+  background:linear-gradient(135deg,rgba(15,30,15,0.8),rgba(10,20,10,0.9));
+  border:1.5px solid rgba(74,255,122,0.15);border-radius:14px;
+  padding:18px 16px;cursor:pointer;transition:all 0.3s;position:relative;overflow:hidden;
+}
+.potion-card:hover{transform:translateY(-4px);border-color:#4aff7a;box-shadow:0 8px 24px rgba(0,0,0,0.3),0 0 15px rgba(74,255,122,0.1);}
+.potion-card .emoji{font-size:2.2em;display:block;margin-bottom:8px;}
+.potion-card .name{font-family:'Cinzel Decorative',serif;font-size:15px;color:#4aff7a;margin-bottom:4px;}
+.potion-card .brief{font-size:13px;color:#5a8a5a;line-height:1.5;}
+.potion-card .diff{position:absolute;top:12px;right:12px;font-size:11px;color:#3a6a3a;}
+
+/* === DETAIL MODAL === */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;
+  display:none;align-items:center;justify-content:center;padding:20px;
+  backdrop-filter:blur(4px);
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:linear-gradient(135deg,#0d1a0d,#1a2a1a,#0d1a0d);
+  border:2px solid rgba(74,255,122,0.3);border-radius:20px;
+  max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:30px 24px;
+  position:relative;
+}
+.modal-close{
+  position:absolute;top:12px;right:16px;background:none;border:none;
+  color:#4aff7a;font-size:24px;cursor:pointer;opacity:0.6;transition:opacity 0.2s;
+}
+.modal-close:hover{opacity:1;}
+
+.modal .potion-emoji{font-size:3em;text-align:center;display:block;margin-bottom:12px;}
+.modal .potion-name{font-family:'Cinzel Decorative',serif;font-size:24px;color:#4aff7a;text-align:center;text-shadow:0 0 12px rgba(74,255,122,0.3);margin-bottom:4px;}
+.modal .potion-en{font-family:'IM Fell English',serif;font-style:italic;color:#3a6a3a;text-align:center;font-size:14px;margin-bottom:16px;}
+
+.modal .section-title{
+  font-family:'IM Fell English',serif;font-size:13px;color:#4aff7a;
+  text-transform:uppercase;letter-spacing:2px;margin:18px 0 8px;
+  border-bottom:1px solid rgba(74,255,122,0.15);padding-bottom:4px;
+}
+
+.modal .meta-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+.modal .meta-tag{
+  padding:4px 12px;border-radius:10px;font-size:12px;
+  border:1px solid rgba(74,255,122,0.2);color:#5a8a5a;
+}
+
+.modal .description{font-size:15px;line-height:1.7;color:#a0c8a0;margin-bottom:4px;}
+
+.modal .ingredients{list-style:none;padding:0;}
+.modal .ingredients li{
+  padding:6px 0;border-bottom:1px solid rgba(74,255,122,0.06);
+  font-size:14px;color:#8ab88a;display:flex;align-items:center;gap:8px;
+}
+.modal .ingredients li::before{
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234aff7a'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='%234aff7a' stroke-width='2'/%3E%3Ccircle cx='9' cy='9' r='2' fill='%234aff7a' opacity='0.5'/%3E%3C/svg%3E");
+  background-size: contain;
+}
+
+.modal .steps{list-style:none;padding:0;counter-reset:step;}
+.modal .steps li{
+  padding:8px 0 8px 32px;border-bottom:1px solid rgba(74,255,122,0.06);
+  font-size:14px;color:#8ab88a;line-height:1.6;position:relative;counter-increment:step;
+}
+.modal .steps li::before{
+  content:counter(step);position:absolute;left:0;top:8px;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(74,255,122,0.12);color:#4aff7a;
+  font-size:12px;display:flex;align-items:center;justify-content:center;
+  font-family:'Cinzel Decorative',serif;
+}
+
+.modal .warning{
+  margin-top:14px;padding:10px 14px;background:rgba(120,0,0,0.15);
+  border:1px solid rgba(180,50,50,0.3);border-radius:10px;
+  font-size:13px;color:#cc6666;text-align:center;font-style:italic;
+}
+
+.modal .harry-note{
+  margin-top:14px;padding:12px 14px;background:rgba(74,255,122,0.05);
+  border:1px solid rgba(74,255,122,0.12);border-radius:10px;
+  font-size:13px;color:#7aaa7a;font-style:italic;line-height:1.6;
+}
+.modal .harry-note::before{
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.3em;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%234aff7a'%3E%3Cpath d='M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z'/%3E%3C/svg%3E");
+  background-size: contain;
+}
+.modal .harry-note::after{content:' Harry 的笔记：';color:#4aff7a;font-style:normal;font-weight:600;}
+
+/* === BREW BUTTON === */
+.brew-btn{
+  display:block;margin:18px auto 0;padding:10px 28px;
+  font-family:'Cinzel Decorative',serif;font-size:15px;
+  background:linear-gradient(135deg,rgba(74,255,122,0.2),rgba(0,180,60,0.15));
+  border:1.5px solid #4aff7a;color:#4aff7a;border-radius:20px;cursor:pointer;
+  transition:all 0.3s;
+}
+.brew-btn:hover{background:rgba(74,255,122,0.25);box-shadow:0 0 20px rgba(74,255,122,0.2);transform:scale(1.05);}
+
+/* === BREW GAME OVERLAY === */
+.brew-overlay{
+  position:fixed;inset:0;z-index:200;display:none;
+  flex-direction:column;align-items:center;
+  background:#050a05;
+  overflow-y:auto;padding:20px;
+  min-height:100vh;
+}
+.brew-overlay.active{display:flex;}
+
+.brew-header{
+  font-family:'Cinzel Decorative',serif;font-size:18px;color:#4aff7a;
+  text-align:center;margin-bottom:8px;text-shadow:0 0 12px rgba(74,255,122,0.3);
+}
+.brew-phase-label{
+  font-family:'IM Fell English',serif;font-style:italic;font-size:14px;
+  color:#5a8a5a;text-align:center;margin-bottom:12px;
+}
+
+.cauldron-scene{position:relative;width:220px;height:180px;margin:0 auto 16px;}
+.cauldron-body{
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:150px;height:110px;background:linear-gradient(180deg,#2a2a2a,#1a1a1a);
+  border-radius:0 0 50% 50%;border:3px solid #333;
+}
+.cauldron-rim{
+  position:absolute;bottom:105px;left:50%;transform:translateX(-50%);
+  width:160px;height:16px;background:linear-gradient(180deg,#444,#2a2a2a);
+  border-radius:8px;
+}
+.cauldron-liquid{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:130px;height:80px;border-radius:0 0 50% 50%;
+  transition:background 0.8s, box-shadow 0.8s;
+}
+.cauldron-bubble{
+  position:absolute;border-radius:50%;animation:cauldron-bub 1.5s ease-in-out infinite;
+}
+@keyframes cauldron-bub{
+  0%{transform:translateY(0) scale(1);opacity:0.6;}
+  50%{transform:translateY(-20px) scale(1.2);opacity:0.8;}
+  100%{transform:translateY(-40px) scale(0.5);opacity:0;}
+}
+
+/* Ingredient splash */
+.ingredient-splash{
+  position:absolute;top:20px;left:50%;transform:translateX(-50%);
+  font-size:14px;color:#4aff7a;font-family:'Crimson Text',serif;
+  animation:splash-up 0.8s ease-out forwards;pointer-events:none;
+}
+@keyframes splash-up{
+  0%{opacity:1;transform:translateX(-50%) translateY(0);}
+  100%{opacity:0;transform:translateX(-50%) translateY(-40px);}
+}
+
+/* Phase 1: Ingredient selection */
+.ingredient-tray{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  max-width:360px;margin:0 auto 16px;
+}
+.ingredient-btn{
+  padding:8px 14px;font-family:'Crimson Text',serif;font-size:13px;
+  background:rgba(10,30,10,0.8);border:1.5px solid rgba(74,255,122,0.25);
+  color:#8ab88a;border-radius:12px;cursor:pointer;transition:all 0.2s;
+}
+.ingredient-btn:hover{border-color:#4aff7a;color:#4aff7a;transform:scale(1.05);}
+.ingredient-btn.used{opacity:0.3;pointer-events:none;border-color:#333;color:#444;}
+.ingredient-btn.wrong{border-color:#cc4444;color:#cc4444;animation:shake 0.4s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+/* Phase 2: Stirring */
+.stir-zone{text-align:center;margin:0 auto 16px;}
+.stir-indicator{
+  font-family:'IM Fell English',serif;font-size:16px;color:#a0d0a0;margin-bottom:12px;
+}
+.stir-circle{
+  width:120px;height:120px;border-radius:50%;margin:0 auto;
+  border:3px solid rgba(74,255,122,0.2);position:relative;cursor:pointer;
+  transition:border-color 0.2s;
+}
+.stir-circle:hover{border-color:rgba(74,255,122,0.5);}
+.stir-arrow{
+  position:absolute;top:50%;left:50%;font-size:40px;color:#4aff7a;
+  transform-origin:center;transition:transform 0.15s;
+}
+.stir-progress-ring{
+  position:absolute;inset:-4px;border-radius:50%;
+  background:conic-gradient(#4aff7a var(--progress,0%),transparent var(--progress,0%));
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 6px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 6px));
+}
+.stir-count{
+  font-family:'Cinzel Decorative',serif;font-size:24px;color:#4aff7a;
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+}
+
+/* Phase 3: Temperature */
+.temp-zone{text-align:center;margin:0 auto 16px;max-width:300px;}
+.temp-bar-container{
+  position:relative;width:100%;height:40px;margin:12px 0;
+  background:linear-gradient(90deg,#2244aa,#44aa44,#aa4422);
+  border-radius:8px;overflow:visible;
+}
+.temp-target{
+  position:absolute;top:-2px;bottom:-2px;
+  border:2px solid #4aff7a;border-radius:6px;
+  background:rgba(74,255,122,0.08);
+}
+.temp-needle{
+  position:absolute;top:-6px;bottom:-6px;width:4px;
+  background:#fff;border-radius:2px;transition:left 0.1s;
+  box-shadow:0 0 8px rgba(255,255,255,0.5);
+}
+.temp-btns{display:flex;gap:12px;justify-content:center;margin-top:8px;}
+.temp-btn{
+  width:60px;height:40px;font-size:20px;border-radius:10px;
+  border:1.5px solid rgba(74,255,122,0.3);background:rgba(10,30,10,0.8);
+  color:#4aff7a;cursor:pointer;transition:all 0.15s;
+  font-family:'Cinzel Decorative',serif;
+}
+.temp-btn:hover{background:rgba(74,255,122,0.15);}
+.temp-btn:active{transform:scale(0.95);}
+.temp-timer{
+  font-family:'IM Fell English',serif;font-size:14px;color:#5a8a5a;margin-top:8px;
+}
+
+/* Score / Progress */
+.brew-progress{
+  width:280px;height:6px;background:rgba(74,255,122,0.1);
+  border-radius:3px;margin:12px auto;overflow:hidden;
+}
+.brew-progress-bar{
+  height:100%;width:0;background:linear-gradient(90deg,#4aff7a,#00cc44);
+  border-radius:3px;transition:width 0.5s;
+}
+.brew-score{
+  font-family:'Crimson Text',serif;font-size:13px;color:#5a8a5a;
+  text-align:center;margin-bottom:8px;
+}
+
+/* Result */
+.brew-result{
+  text-align:center;margin-top:16px;opacity:0;transition:opacity 0.5s;
+}
+.brew-result.show{opacity:1;}
+.brew-result .grade{
+  font-family:'Cinzel Decorative',serif;font-size:48px;
+  text-shadow:0 0 30px currentColor;margin-bottom:8px;
+}
+.brew-result .grade-label{
+  font-family:'IM Fell English',serif;font-size:16px;color:#a0d0a0;
+  margin-bottom:4px;
+}
+.brew-result .grade-detail{
+  font-family:'Crimson Text',serif;font-size:13px;color:#5a8a5a;
+  margin-bottom:16px;
+}
+.brew-close-btn{
+  padding:10px 28px;font-family:'Cinzel Decorative',serif;font-size:14px;
+  background:linear-gradient(135deg,rgba(74,255,122,0.15),rgba(0,180,60,0.1));
+  border:1.5px solid #4aff7a;color:#4aff7a;border-radius:20px;cursor:pointer;
+  transition:all 0.3s;
+}
+.brew-close-btn:hover{background:rgba(74,255,122,0.25);box-shadow:0 0 20px rgba(74,255,122,0.2);}
+
+/* Collection badge on cards */
+.potion-card .brewed-badge{
+  position:absolute;top:8px;left:8px;
+  font-size:11px;color:#4aff7a;
+  background:rgba(74,255,122,0.12);border:1px solid rgba(74,255,122,0.3);
+  padding:2px 8px;border-radius:8px;
+  font-family:'IM Fell English',serif;
+}
+
+/* === BACK LINK === */
+.back-link{
+  display:block;text-align:center;margin-top:30px;
+  color:#3a6a3a;text-decoration:none;font-family:'IM Fell English',serif;
+  font-style:italic;font-size:13px;transition:color 0.2s;
+}
+.back-link:hover{color:#4aff7a;}
+
+/* SVG icons */
+.inline-svg {
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  fill: currentColor;
+  display: inline-block;
+}
+
+.title-svg {
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  fill: currentColor;
+  margin-right: 0.3em;
+}
+
+/* mobile */
+@media(max-width:500px){
+  .title{font-size:20px;}
+  .potion-grid{grid-template-columns:1fr 1fr;}
+  .modal{padding:22px 16px;}
+  .modal .potion-name{font-size:20px;}
+}
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+
+<div class="container">
+  <header class="header">
+    <div class="title"><svg class="title-svg" viewBox="0 0 24 24"><path d="M9 2v2h2V2h2v2h1c.55 0 1 .45 1 1v2H8V5c0-.55.45-1 1-1h0zm-1 5h8l2 12c.1 1.1-.8 2-1.9 2H7.9c-1.1 0-2-.9-1.9-2l2-12z" fill="#4aff7a"/><circle cx="12" cy="14" r="2" fill="#ff6b6b"/><circle cx="10" cy="11" r="1" fill="#4ecdc4"/><circle cx="14" cy="16" r="1.5" fill="#ffe66d"/></svg> 高级魔药制作</div>
+    <div class="subtitle">Advanced Potion-Making — by Libatius Borage</div>
+  </header>
+
+  <div class="search-bar">
+    <input type="text" class="search-input" id="searchInput" placeholder="搜索魔药..." autocomplete="off">
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-cat="all">全部</button>
+    <button class="tab" data-cat="healing"><svg class="inline-svg" viewBox="0 0 24 24" fill="#44cc44"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> 治疗</button>
+    <button class="tab" data-cat="transform"><svg class="inline-svg" viewBox="0 0 24 24" fill="#a855f7"><circle cx="12" cy="10" r="6"/><circle cx="10" cy="9" r="0.5" fill="#fbbf24"/></svg> 变形</button>
+    <button class="tab" data-cat="enhance"><svg class="inline-svg" viewBox="0 0 24 24" fill="#ffd700"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z"/></svg> 增强</button>
+    <button class="tab" data-cat="utility"><svg class="inline-svg" viewBox="0 0 24 24" fill="#ffd700"><path d="M12 1l2.4 7.2H22l-6 4.6 2.4 7.2L12 16.4 5.6 20l2.4-7.2L2 8.2h7.6z"/></svg> 实用</button>
+    <button class="tab" data-cat="dark"><svg class="inline-svg" viewBox="0 0 24 24" fill="#8b5cf6"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/><path d="M9 11h6v2H9z" fill="#dc2626"/></svg> 黑暗</button>
+  </div>
+
+  <div class="potion-grid" id="grid"></div>
+
+  <a href="../portal/" class="back-link"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l10 8v12H15v-7h-6v7H2V10l10-8z"/><path d="M10 4h4v3h-4z" fill="#ffd700"/></svg> 返回霍格沃茨门户</a>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<!-- Brew Game -->
+<div class="brew-overlay" id="brewOverlay">
+  <div class="brew-header" id="brewHeader"></div>
+  <div class="brew-phase-label" id="brewPhaseLabel"></div>
+  <div class="cauldron-scene" id="cauldronScene">
+    <div class="cauldron-rim"></div>
+    <div class="cauldron-body">
+      <div class="cauldron-liquid" id="cauldronLiquid"></div>
+    </div>
+  </div>
+  <div class="brew-score" id="brewScore"></div>
+  <div class="brew-progress"><div class="brew-progress-bar" id="brewBar"></div></div>
+  <!-- Phase containers injected dynamically -->
+  <div id="brewPhaseContainer"></div>
+  <div class="brew-result" id="brewResult">
+    <div class="grade" id="brewGrade"></div>
+    <div class="grade-label" id="brewGradeLabel"></div>
+    <div class="grade-detail" id="brewGradeDetail"></div>
+    <button class="brew-close-btn" id="brewClose">返回</button>
+  </div>
+</div>
+
+<script src="../hp-sounds.js"></script>
+<script>
+// === SOUND TOGGLE BUTTON ===
+document.addEventListener('DOMContentLoaded', () => {
+  document.body.appendChild(HPS.createToggleBtn({
+    borderColor: 'rgba(74,255,122,0.3)',
+    color: '#4aff7a'
+  }));
+});
+
+// === POTION DATABASE ===
+const POTIONS = [
+  {
+    id:"polyjuice", emoji:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#6a6a3a"><path d="M8 2v2h2V2h2v2h1c.55 0 1 .45 1 1v2H7V5c0-.55.45-1 1-1zm-1 5h9l1 10c0 2.21-1.79 4-4 4h-3c-2.21 0-4-1.79-4-4l1-10z"/><circle cx="12" cy="15" r="2" fill="#8a8a40"/></svg>', name:"复方汤剂", en:"Polyjuice Potion",
+    cat:"transform", difficulty:"⭐⭐⭐⭐⭐", time:"一个月",
+    color:"#6a6a3a",
+    brief:"变成其他人的样子",
+    desc:"复方汤剂能让饮用者在一小时内变成另一个人的外貌。是最复杂的魔药之一，需要整整一个月的酿制时间。",
+    ingredients:["草蛉","蛇皮碎片","水蛭汁","搅碎的蓖麻子","丝缕草","鸟蓼","目标人物的一部分（头发等）"],
+    steps:["将水蛭汁加入坩埚中，低火加热","加入草蛉和蛇皮碎片，顺时针搅拌三圈","加入蓖麻子，煮沸后转小火","放入丝缕草和鸟蓼，逆时针搅拌七圈","慢炖21天，每天搅拌一次","饮用前加入目标人物的一部分","魔药会变成目标相关的颜色"],
+    warning:"变成动物是极其危险的——赫敏曾因误用猫毛而在医院待了数周。",
+    note:"二年级的时候，赫敏在女生厕所里偷偷酿了这个。说实话，那味道……比格兰芬多公共休息室的旧袜子还难闻。但它确实管用——克拉布和高尔那副蠢相，我至今记忆犹新。",
+    brewColor:"#8a8a40"
+  },
+  {
+    id:"felix", emoji:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#ffd700"><path d="M12 1l2.4 7.2H22l-6 4.6 2.4 7.2L12 16.4 5.6 20l2.4-7.2L2 8.2h7.6z"/></svg>', name:"福灵剂", en:"Felix Felicis",
+    cat:"enhance", difficulty:"⭐⭐⭐⭐⭐", time:"六个月",
+    color:"#ffd700",
+    brief:"液体幸运药水",
+    desc:"饮用者会在一段时间内变得极其幸运。酿制极为困难，且过量饮用会导致鲁莽和过度自信。",
+    ingredients:["阿什温德蛋","松露草","章鱼粉","酊剂","鸣喙鸟羽毛"],
+    steps:["在满月时将阿什温德蛋加入纯金坩埚","低温加热，缓慢加入松露草","顺时针搅拌，直至变成熔金色","加入章鱼粉和酊剂","需要极其精确的温度控制，持续六个月","成功的福灵剂呈现液态黄金色，表面有小液滴跳跃"],
+    warning:"过量饮用有毒。竞赛和考试中禁止使用。",
+    note:"六年级魔药课上我赢了一小瓶。那天晚上用它去找斯拉格霍恩教授套话——感觉像是世界上一切都在为我让路。就连海格小屋前的蛞蝓都在给我指路。不过这东西确实不能依赖，你得靠自己。",
+    brewColor:"#ffd700"
+  },
+  {
+    id:"amortentia", emoji:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#ff69b4"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/><circle cx="9" cy="9" r="1" fill="#ffb3d9"/></svg>', name:"迷情剂", en:"Amortentia",
+    cat:"dark", difficulty:"⭐⭐⭐⭐⭐", time:"两周",
+    color:"#ff69b4",
+    brief:"世界上最强的爱情魔药",
+    desc:"最强力的迷情剂，能让人产生强烈的迷恋。它闻起来因人而异——每个人会闻到自己最被吸引的气味。",
+    ingredients:["珍珠粉","玫瑰花瓣（新鲜）","月亮石碎屑","阿什温德蛋","薄荷叶"],
+    steps:["在银质坩埚中融化月亮石碎屑","加入珍珠粉，搅拌至产生珍珠般光泽","缓慢撒入新鲜玫瑰花瓣","加入阿什温德蛋，控制温度","最后加入薄荷叶，逆时针搅拌","成功时会产生螺旋形蒸汽和独特的珍珠色光泽"],
+    warning:"⚠️ 迷情剂不能创造真正的爱情——只能产生痴迷。使用它操控他人是不道德的。伏地魔的母亲就曾用迷情剂控制他的父亲。",
+    note:"斯拉格霍恩教授第一堂课就给我们展示了。我闻到了……嗯……金妮身上的花香味。当时死也不会承认的。罗恩差点被人用掺了迷情剂的巧克力坑了，那场面简直灾难。",
+    brewColor:"#ff69b4"
+  },
+  {
+    id:"veritaserum", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12 2c-4 6-7 10-7 13a7 7 0 1014 0c0-3-3-7-7-13z' fill='#60a5fa'/></svg>", name:"吐真剂", en:"Veritaserum",
+    cat:"utility", difficulty:"⭐⭐⭐⭐", time:"一个月",
+    color:"#e0e8ff",
+    brief:"让人说出真话的无色无味魔药",
+    desc:"三滴就足以让人吐露最深的秘密。无色无味，几乎无法察觉。魔法部严格管控其使用。",
+    ingredients:["水仙根提取物","无梦睡眠药水精华","月亮石碎屑","蛇牙粉"],
+    steps:["在新月之夜开始酿制","将水仙根提取物慢火熬煮","加入月亮石碎屑，观察变透明","掺入无梦睡眠药水精华","最后加蛇牙粉，搅拌至完全无色","需要整整一个月才能完成"],
+    warning:"魔法部规定：未经许可在审讯外使用吐真剂属于违法行为。",
+    note:"乌姆里奇想在我身上用这个东西。多亏了斯内普——他虽然讨厌我，但至少没让她得逞。说起来，斯内普是个出色的魔药师，这一点我必须承认。",
+    brewColor:"#c0c8e0"
+  },
+  {
+    id:"draught-living-death", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><circle cx='12' cy='10' r='8' fill='#e5e5e5'/><circle cx='9' cy='9' r='2' fill='#1a1a1a'/><circle cx='15' cy='9' r='2' fill='#1a1a1a'/><path d='M9 14h6' stroke='#1a1a1a' stroke-width='1.5'/><path d='M10 14v2M12 14v2M14 14v2' stroke='#1a1a1a' stroke-width='1'/></svg>", name:"活死人水", en:"Draught of Living Death",
+    cat:"dark", difficulty:"⭐⭐⭐⭐⭐", time:"约两小时",
+    color:"#2a0a2a",
+    brief:"使人陷入类似死亡的深度沉睡",
+    desc:"极其强力的安眠魔药。饮用者会陷入几乎无法唤醒的深度睡眠——接近死亡状态。",
+    ingredients:["水仙根粉末","苦艾浸剂","缬草根","眠豆汁"],
+    steps:["将苦艾浸剂倒入坩埚","加入水仙根粉末（用银刀切碎效果最佳）","顺时针搅拌七圈，然后逆时针一圈","重复搅拌步骤直至药水变为淡紫色","加入缬草根和眠豆汁","继续搅拌直到变成清澈如水"],
+    warning:"没有解药的情况下，饮用者可能永远不会醒来。",
+    note:"六年级混血王子的课本里有个秘诀——用银刀的平面碾碎眠豆而不是切碎。这一招让我酿出了完美的活死人水，把斯拉格霍恩教授都惊到了。那本课本……后来才知道是斯内普写的。",
+    brewColor:"#4a1a4a"
+  },
+  {
+    id:"wolfsbane", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M4 4l4 8h8l4-8' fill='#6b7280'/><ellipse cx='12' cy='14' rx='6' ry='5' fill='#9ca3af'/><circle cx='10' cy='12' r='1' fill='#fbbf24'/><circle cx='14' cy='12' r='1' fill='#fbbf24'/><path d='M11 15l1 1 1-1' fill='#1a1a1a'/></svg>", name:"狼毒药剂", en:"Wolfsbane Potion",
+    cat:"healing", difficulty:"⭐⭐⭐⭐⭐", time:"一周",
+    color:"#7a8aaa",
+    brief:"让狼人在满月时保持理智",
+    desc:"极其复杂的魔药，允许狼人在变身时保留人类心智。必须在满月前一周每天饮用。加糖会使其失效。",
+    ingredients:["乌头（附子草）","银粉","月光水","鳗鱼眼","蒿草汁"],
+    steps:["采集新鲜乌头，月光下浸泡一夜","在银质坩埚中煮沸月光水","缓慢加入乌头，注意控制温度","撒入银粉，逆时针搅拌","加入鳗鱼眼和蒿草汁","每天熬制一批，连续七天","注意：绝对不能加糖！"],
+    warning:"乌头本身有剧毒。酿制需要极其精确——稍有偏差就会变成毒药。",
+    note:"斯内普每个月都给卢平教授酿这个。不管斯内普对我怎么样，他在这件事上确实尽了职。卢平教授喝的时候直皱眉头——显然味道非常难喝。但至少它让卢平教授在满月时不会伤害任何人。",
+    brewColor:"#8a9aba"
+  },
+  {
+    id:"pepperup", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12 2c-1 0-2 1-2 2h4c0-1-1-2-2-2z' fill='#22c55e'/><path d='M8 6c0 8 2 14 4 16 2-2 4-8 4-16H8z' fill='#dc2626'/></svg>", name:"胡椒提神汤", en:"Pepperup Potion",
+    cat:"healing", difficulty:"⭐⭐", time:"一小时",
+    color:"#ff4400",
+    brief:"治愈普通感冒",
+    desc:"霍格沃茨校医庞弗雷夫人的常备药方。饮用后能立即治愈感冒，副作用是耳朵会冒蒸汽持续数小时。",
+    ingredients:["曼德拉草叶","碾碎的比哈花","火蜥蜴血","红辣椒粉"],
+    steps:["将曼德拉草叶切碎，加入沸水","煮至变为鲜红色","加入碾碎的比哈花","滴入火蜥蜴血，快速搅拌","撒入红辣椒粉","煮沸后即可饮用——小心烫嘴！"],
+    note:"每到冬天庞弗雷夫人就会大量酿制。耳朵冒蒸汽这个副作用其实挺好玩的——金妮喝了之后看起来像个小火车头。",
+    brewColor:"#ff4400"
+  },
+  {
+    id:"skelegro", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M5 5a2 2 0 014 0L17 13a2 2 0 01-2 4 2 2 0 01-2-2L5 7a2 2 0 010-2z' fill='#f5f5dc'/><circle cx='5' cy='5' r='2' fill='#f5f5dc'/><circle cx='7' cy='3' r='2' fill='#f5f5dc'/><circle cx='17' cy='17' r='2' fill='#f5f5dc'/><circle cx='19' cy='15' r='2' fill='#f5f5dc'/></svg>", name:"生骨灵", en:"Skele-Gro",
+    cat:"healing", difficulty:"⭐⭐⭐", time:"约三小时",
+    color:"#e0d8c0",
+    brief:"重新长出骨骼",
+    desc:"能够让消失的骨头重新生长。过程痛苦且漫长——通常需要一整晚。味道极差。",
+    ingredients:["中国咬龙的牙齿粉末","河豚鱼眼","鸟蓼精华","骨草根"],
+    steps:["将骨草根研磨成粉","加入沸水，煮至冒出白烟","放入中国咬龙牙齿粉末","加入河豚鱼眼，缓慢搅拌","最后掺入鸟蓼精华","持续加热直至变成乳白色"],
+    note:"二年级魁地奇比赛后洛哈特把我手臂的骨头全弄没了。庞弗雷夫人给我喝了生骨灵——那是我人生中最痛苦的一夜。三十三根骨头一根根长回来的感觉……不想回忆了。",
+    brewColor:"#d0c8b0"
+  },
+  {
+    id:"sleeping-draught", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><text x='4' y='10' font-size='8' fill='#818cf8' font-weight='bold'>Z</text><text x='10' y='7' font-size='6' fill='#a5b4fc' font-weight='bold'>z</text><text x='15' y='5' font-size='4' fill='#c7d2fe' font-weight='bold'>z</text><circle cx='12' cy='16' r='6' fill='#fde68a'/><path d='M9 15c0 0 .5-1 1.5-1s1.5 1 1.5 1' stroke='#92400e' fill='none'/><path d='M13 15c0 0 .5-1 1.5-1s1.5 1 1.5 1' stroke='#92400e' fill='none'/></svg>", name:"安眠药水", en:"Sleeping Draught",
+    cat:"utility", difficulty:"⭐⭐", time:"45分钟",
+    color:"#6a5aaa",
+    brief:"让人沉入无梦的深度睡眠",
+    desc:"标准的安眠魔药。四年级课程。效果因剂量而异，从小睡到深度沉睡不等。",
+    ingredients:["薰衣草精华","缬草根","标准配方药水","萤火虫翅膀"],
+    steps:["加热标准配方药水至微沸","滴入薰衣草精华","切碎缬草根并加入","顺时针缓慢搅拌直至变紫","撒入萤火虫翅膀","冷却后变为淡紫色即为成功"],
+    note:"霍格沃茨学生之间流传的'考试周神器'。不过庞弗雷夫人对剂量管得很严——上次有个拉文克劳的学生喝多了，直接睡过了变形课考试。",
+    brewColor:"#7a6aba"
+  },
+  {
+    id:"wiggenweld", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z' fill='#22c55e'/></svg>", name:"活力药水", en:"Wiggenweld Potion",
+    cat:"healing", difficulty:"⭐⭐", time:"一小时",
+    color:"#44cc44",
+    brief:"治愈伤口，唤醒魔法沉睡",
+    desc:"活力药水可以治愈伤口并解除魔法沉睡——它是活死人水的解药。传说中的睡美人故事里，王子嘴唇上就涂了这种药水。",
+    ingredients:["铃兰花","蜂蜜水","蝾螈血","独角兽角粉"],
+    steps:["在铜质坩埚中加热蜂蜜水","放入铃兰花，文火慢炖","滴入蝾螈血，观察变色","撒入独角兽角粉，快速搅拌","煮至翠绿色即可"],
+    note:"活死人水的克星。知道解药永远和知道魔药本身一样重要——这大概是斯内普教给我为数不多我愿意承认的道理。",
+    brewColor:"#44cc44"
+  },
+  {
+    id:"shrinking", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M10 4h4v2h-4z' fill='#6b7280'/><path d='M11 6h2v10h-2z' fill='#9ca3af'/><circle cx='12' cy='18' r='4' fill='#60a5fa' opacity='0.6'/><path d='M6 22h12' stroke='#6b7280' stroke-width='2'/></svg>", name:"缩身药水", en:"Shrinking Solution",
+    cat:"transform", difficulty:"⭐⭐⭐", time:"约一小时",
+    color:"#44aaaa",
+    brief:"使目标缩小到幼年状态",
+    desc:"三年级魔药课内容。酿制正确时呈亮绿色；如果错误地加入了过多的苍蝇翅，则会变成橙色并具有毒性。",
+    ingredients:["切碎的雏菊根","去皮的恐树果","毛毛虫切片","大鼠脾脏","蛆虫汁"],
+    steps:["将切碎的雏菊根加入坩埚","倒入蛆虫汁，搅拌均匀","加入去皮的恐树果","放入毛毛虫切片","加入大鼠脾脏","搅拌至变为亮绿色"],
+    note:"纳威的缩身药水如果溅到他身上，会把他缩成婴儿。斯内普当然对此幸灾乐祸。可怜的纳威……不过他后来成了草药学教授，这才是真正的逆袭。",
+    brewColor:"#44aaaa"
+  },
+  {
+    id:"ageing", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><circle cx='12' cy='10' r='6' fill='#fde68a'/><path d='M6 8c0-4 3-7 6-7s6 3 6 7' fill='#e5e5e5'/><circle cx='10' cy='10' r='1' fill='#1a1a1a'/><circle cx='14' cy='10' r='1' fill='#1a1a1a'/><path d='M10 13c1 1 3 1 4 0' stroke='#92400e' fill='none'/><path d='M8 14c-2 2-2 6 0 8h8c2-2 2-6 0-8' fill='#8b5cf6'/></svg>", name:"增龄剂", en:"Ageing Potion",
+    cat:"transform", difficulty:"⭐⭐⭐", time:"约两小时",
+    color:"#aa8844",
+    brief:"使饮用者暂时变老",
+    desc:"使饮用者外表和身体暂时衰老。效果取决于剂量——几滴只会老几个月，整杯会老几十年。",
+    ingredients:["仙人掌汁","蜥蜴腿","荨麻叶","老橡树皮"],
+    steps:["在铁锅中煮沸仙人掌汁","放入蜥蜴腿和荨麻叶","慢炖一小时","加入老橡树皮","搅拌至变为土黄色","根据需要的年龄调整剂量"],
+    note:"弗雷德和乔治以为喝了增龄剂就能骗过年龄线，把名字投进火焰杯。结果邓布利多的年龄线比他们想象的聪明多了——两个人瞬间长出了白胡子，看起来像一对老爷爷在地上打架。那画面我笑了一整天。",
+    brewColor:"#aa8844"
+  },
+  {
+    id:"invisibility", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12 2C8 2 4 6 4 10v10l2-2 2 2 2-2 2 2 2-2 2 2 2-2V10c0-4-4-8-8-8z' fill='#e5e5e5' opacity='0.7'/><circle cx='10' cy='10' r='1.5' fill='#1a1a1a'/><circle cx='14' cy='10' r='1.5' fill='#1a1a1a'/><ellipse cx='12' cy='14' rx='2' ry='1.5' fill='#1a1a1a'/></svg>", name:"隐身药水", en:"Invisibility Potion",
+    cat:"utility", difficulty:"⭐⭐⭐⭐", time:"约三小时",
+    color:"#c0c0c0",
+    brief:"使饮用者完全隐形",
+    desc:"效果类似于隐形斗篷但持续时间有限。酿制复杂，需要极为稀有的材料。",
+    ingredients:["隐形兽毛发","蝎粉","双角兽角粉","月光露","幽灵草"],
+    steps:["在水晶坩埚中加热月光露","加入隐形兽毛发，等待溶解","撒入蝎粉和双角兽角粉","加入幽灵草","持续搅拌直至药水变得完全透明","成功时你将无法看到坩埚里的药水"],
+    note:"我有隐形斗篷所以其实不太需要这个。不过对于没有斗篷的巫师来说，这可是个救命的东西。就是材料太难找了——隐形兽毛发？你先试试抓住一只隐形兽再说吧。",
+    brewColor:"#e0e0e0"
+  },
+  {
+    id:"antidote", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><rect x='2' y='8' width='20' height='8' rx='2' fill='#fca5a5'/><rect x='8' y='2' width='8' height='20' rx='2' fill='#fca5a5'/><rect x='9' y='9' width='6' height='6' rx='1' fill='#fef3c7'/><circle cx='11' cy='11' r='0.5' fill='#d1d5db'/><circle cx='13' cy='13' r='0.5' fill='#d1d5db'/></svg>", name:"通用解毒剂", en:"Antidote to Common Poisons",
+    cat:"healing", difficulty:"⭐⭐", time:"30分钟",
+    color:"#88bb44",
+    brief:"解除大多数常见毒素",
+    desc:"最基础也是最重要的治疗类魔药之一。二年级课程。每个巫师都应该会酿制。",
+    ingredients:["牛黄","独角兽角粉","蛇石","曼陀罗叶"],
+    steps:["研磨牛黄至粉末状","在温水中溶解独角兽角粉","加入牛黄粉","放入蛇石","最后加入曼陀罗叶","搅拌至变为清澈的绿色"],
+    note:"基础但救命。每个D.A.成员的急救包里都应该有一瓶——我当年真该准备些的。",
+    brewColor:"#88bb44"
+  },
+  {
+    id:"girding", emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M5 14c0-3 2-6 4-7l2-3c1-1 3 0 3 1v4l3-2c1-1 3 0 2 2l-3 6c-1 2-3 4-6 4H7c-1 0-2-1-2-2v-3z' fill='#fbbf24'/></svg>", name:"腰带药水", en:"Girding Potion",
+    cat:"enhance", difficulty:"⭐⭐⭐", time:"约一小时",
+    color:"#dd8833",
+    brief:"增强耐力和体力",
+    desc:"饮用后能大幅增强体力和耐力，效果持续数小时。魁地奇球员中非常受欢迎（虽然正式比赛禁止使用）。",
+    ingredients:["仙女翅膀","飞蛾翅膀","龙肝","龟壳粉"],
+    steps:["在坩埚中加热龙肝汁","加入仙女翅膀和飞蛾翅膀","搅拌至变为橙色","撒入龟壳粉","持续搅拌直至药水开始发光"],
+    note:"三强争霸赛的时候真该喝点这个。在湖底待一个小时找人……体力确实是个问题。",
+    brewColor:"#dd8833"
+  },
+  {
+    id:"beautifying", emoji:"✨", name:"美容药水", en:"Beautifying Potion",
+    cat:"utility", difficulty:"⭐⭐", time:"45分钟",
+    color:"#ffaacc",
+    brief:"暂时增强外貌吸引力",
+    desc:"效果温和的美容魔药。不像复方汤剂那样改变整个外貌，而是在原有基础上增强吸引力。在霍格沃茨舞会前特别受欢迎。",
+    ingredients:["仙女翅膀","玫瑰露","月亮石粉","莲花精华"],
+    steps:["将玫瑰露加热至微温","撒入月亮石粉","加入仙女翅膀","滴入莲花精华","轻轻搅拌至变为粉色"],
+    note:"圣诞舞会之前帕瓦蒂和拉文德大量酿制。说真的，我觉得金妮根本不需要这种东西。",
+    brewColor:"#ffaacc"
+  }
+];
+
+// === STATE ===
+let currentCat = 'all';
+let currentSearch = '';
+
+// === DOM ===
+const $grid = document.getElementById('grid');
+const $overlay = document.getElementById('modalOverlay');
+const $modal = document.getElementById('modal');
+const $searchInput = document.getElementById('searchInput');
+
+// === AMBIENT ===
+(function initAmbient(){
+  const c = document.getElementById('ambient');
+  for(let i=0;i<12;i++){
+    const b = document.createElement('div');
+    b.className='bubble';
+    b.style.width=b.style.height=(4+Math.random()*8)+'px';
+    b.style.left=Math.random()*100+'%';
+    b.style.animationDuration=(6+Math.random()*10)+'s';
+    b.style.animationDelay=Math.random()*8+'s';
+    c.appendChild(b);
+  }
+  for(let i=0;i<6;i++){
+    const s=document.createElement('div');
+    s.className='steam';
+    s.style.left=(20+Math.random()*60)+'%';
+    s.style.top=(10+Math.random()*80)+'%';
+    s.style.animationDuration=(4+Math.random()*4)+'s';
+    s.style.animationDelay=Math.random()*3+'s';
+    c.appendChild(s);
+  }
+})();
+
+// === RENDER GRID ===
+function renderGrid(){
+  let list = POTIONS;
+  if(currentCat!=='all') list = list.filter(p=>p.cat===currentCat);
+  if(currentSearch){
+    const q=currentSearch.toLowerCase();
+    list=list.filter(p=>p.name.includes(q)||p.en.toLowerCase().includes(q)||p.brief.includes(q)||p.desc.includes(q));
+  }
+  const col=getCollection();
+  $grid.innerHTML = list.map(p=>{
+    const brewed=col[p.id];
+    return `
+    <div class="potion-card" data-id="${p.id}" onclick="openPotion('${p.id}')">
+      ${brewed?`<div class="brewed-badge">${brewed.grade} 已酿制</div>`:''}
+      <span class="emoji">${p.emoji}</span>
+      <div class="name">${p.name}</div>
+      <div class="brief">${p.brief}</div>
+      <div class="diff">${p.difficulty}</div>
+    </div>
+  `;}).join('');
+  if(!list.length){
+    $grid.innerHTML='<div style="grid-column:1/-1;text-align:center;color:#3a6a3a;font-style:italic;padding:40px;">没有找到匹配的魔药...</div>';
+  }
+}
+
+// === TABS ===
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    t.classList.add('active');
+    currentCat=t.dataset.cat;
+    renderGrid();
+  });
+});
+
+// === SEARCH ===
+$searchInput.addEventListener('input',()=>{
+  currentSearch=$searchInput.value.trim();
+  renderGrid();
+});
+
+// === OPEN POTION DETAIL ===
+window.openPotion = function(id){
+  const p = POTIONS.find(x=>x.id===id);
+  if(!p) return;
+  HPS.play('page');
+
+  $modal.innerHTML=`
+    <button class="modal-close" onclick="closeModal()"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    <span class="potion-emoji">${p.emoji}</span>
+    <div class="potion-name">${p.name}</div>
+    <div class="potion-en">${p.en}</div>
+    <div class="meta-row">
+      <span class="meta-tag">难度 ${p.difficulty}</span>
+      <span class="meta-tag"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4" stroke="white" stroke-width="2" fill="none"/></svg> ${p.time}</span>
+      <span class="meta-tag">${{healing:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#44cc44"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg> 治疗',transform:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#a855f7"><circle cx="12" cy="10" r="6"/></svg> 变形',enhance:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#ffd700"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z"/></svg> 增强',utility:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#ffd700"><path d="M12 1l2.4 7.2H22l-6 4.6 2.4 7.2L12 16.4 5.6 20l2.4-7.2L2 8.2h7.6z"/></svg> 实用',dark:'<svg class="inline-svg" viewBox="0 0 24 24" fill="#8b5cf6"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/></svg> 黑暗'}[p.cat]}</span>
+    </div>
+    <div class="description">${p.desc}</div>
+    <div class="section-title"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12c1.1 0 2 .9 2 2v16c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2z"/><path d="M8 6h8M8 9h6M8 12h8" stroke="white" stroke-width="1"/></svg> 材料清单</div>
+    <ul class="ingredients">${p.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul>
+    <div class="section-title"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg> 酿制步骤</div>
+    <ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+    ${p.warning?`<div class="warning">${p.warning}</div>`:''}
+    ${p.note?`<div class="harry-note">${p.note}</div>`:''}
+    <button class="brew-btn" onclick="startBrew('${p.id}')"><svg class="inline-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2v2h2V2h2v2h1c.55 0 1 .45 1 1v2H8V5c0-.55.45-1 1-1zm-1 5h8l2 12c.1 1.1-.8 2-1.9 2H7.9c-1.1 0-2-.9-1.9-2l2-12z"/><circle cx="12" cy="14" r="2" fill="#4aff7a"/></svg> 开始酿制</button>
+  `;
+
+  $overlay.classList.add('open');
+  document.body.style.overflow='hidden';
+};
+
+window.closeModal = function(){
+  $overlay.classList.remove('open');
+  document.body.style.overflow='';
+};
+$overlay.addEventListener('click',(e)=>{if(e.target===$overlay)closeModal();});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){closeModal();closeBrew();}});
+
+// === INTERACTIVE BREW GAME ===
+const $brewOverlay=document.getElementById('brewOverlay');
+const $brewHeader=document.getElementById('brewHeader');
+const $brewPhaseLabel=document.getElementById('brewPhaseLabel');
+const $brewBar=document.getElementById('brewBar');
+const $brewScore=document.getElementById('brewScore');
+const $brewResult=document.getElementById('brewResult');
+const $brewGrade=document.getElementById('brewGrade');
+const $brewGradeLabel=document.getElementById('brewGradeLabel');
+const $brewGradeDetail=document.getElementById('brewGradeDetail');
+const $brewClose=document.getElementById('brewClose');
+const $brewPhaseContainer=document.getElementById('brewPhaseContainer');
+const $cauldronLiquid=document.getElementById('cauldronLiquid');
+const $cauldronScene=document.getElementById('cauldronScene');
+
+// Collection (localStorage)
+function getCollection(){ try{return JSON.parse(localStorage.getItem('hp_potions_collection')||'{}');}catch(e){return {};} }
+function saveCollection(c){ localStorage.setItem('hp_potions_collection',JSON.stringify(c)); }
+
+function hexToRgb(hex){
+  const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return r?{r:parseInt(r[1],16),g:parseInt(r[2],16),b:parseInt(r[3],16)}:{r:74,g:255,b:122};
+}
+
+function lerpColor(progress, brewColor){
+  const s={r:42,g:74,b:42};
+  const e=hexToRgb(brewColor||'#4aff7a');
+  return `rgb(${Math.round(s.r+(e.r-s.r)*progress)},${Math.round(s.g+(e.g-s.g)*progress)},${Math.round(s.b+(e.b-s.b)*progress)})`;
+}
+
+function addBubbles(){
+  $cauldronScene.querySelectorAll('.cauldron-bubble').forEach(b=>b.remove());
+  for(let i=0;i<5;i++){
+    const bub=document.createElement('div');
+    bub.className='cauldron-bubble';
+    const sz=4+Math.random()*8;
+    bub.style.width=bub.style.height=sz+'px';
+    bub.style.left=(30+Math.random()*90)+'px';
+    bub.style.bottom='30px';
+    bub.style.background=`rgba(${100+Math.random()*155},${200+Math.random()*55},${100+Math.random()*100},0.5)`;
+    bub.style.animationDuration=(1+Math.random()*2)+'s';
+    bub.style.animationDelay=(Math.random()*2)+'s';
+    $cauldronScene.appendChild(bub);
+  }
+}
+
+function splashText(text){
+  const el=document.createElement('div');
+  el.className='ingredient-splash';
+  el.textContent=text;
+  $cauldronScene.appendChild(el);
+  setTimeout(()=>el.remove(),900);
+}
+
+let brewCleanup=null; // cleanup function for current phase timers
+
+window.startBrew = function(id){
+  const p = POTIONS.find(x=>x.id===id);
+  if(!p) return;
+  closeModal();
+  HPS.play('whoosh');
+
+  // Reset
+  $brewOverlay.classList.add('active');
+  $brewResult.classList.remove('show');
+  $brewPhaseContainer.innerHTML='';
+  $brewBar.style.width='0';
+  $cauldronLiquid.style.background='#2a4a2a';
+  $cauldronLiquid.style.boxShadow='none';
+  $brewHeader.textContent=p.name;
+  $brewScore.textContent='';
+  addBubbles();
+  document.body.style.overflow='hidden';
+
+  let totalScore=0;
+  let maxScore=0;
+
+  // === PHASE 1: Ingredients ===
+  function phase1(){
+    $brewPhaseLabel.textContent='第一步：按正确顺序加入材料';
+    $brewBar.style.width='0%';
+    const ingredients=[...p.ingredients];
+    const shuffled=[...ingredients].sort(()=>Math.random()-0.5);
+    let nextIdx=0;
+    let mistakes=0;
+    maxScore+=ingredients.length*10;
+
+    const tray=document.createElement('div');
+    tray.className='ingredient-tray';
+    shuffled.forEach((ing,i)=>{
+      const btn=document.createElement('button');
+      btn.className='ingredient-btn';
+      btn.textContent=ing;
+      btn.addEventListener('click',()=>{
+        if(ing===ingredients[nextIdx]){
+          // Correct!
+          btn.classList.add('used');
+          splashText('+ '+ing);
+          HPS.play('brew');
+          nextIdx++;
+          totalScore+=10-Math.min(mistakes,5)*2;
+          $brewBar.style.width=(nextIdx/ingredients.length*33)+'%';
+          $cauldronLiquid.style.background=lerpColor(nextIdx/ingredients.length*0.33, p.brewColor);
+          if(nextIdx>=ingredients.length){
+            setTimeout(phase2,600);
+          }
+        } else {
+          // Wrong
+          mistakes++;
+          HPS.play('error');
+          btn.classList.add('wrong');
+          setTimeout(()=>btn.classList.remove('wrong'),400);
+        }
+      });
+      tray.appendChild(btn);
+    });
+    $brewPhaseContainer.innerHTML='';
+    $brewPhaseContainer.appendChild(tray);
+  }
+
+  // === PHASE 2: Stirring ===
+  function phase2(){
+    $brewPhaseLabel.textContent='第二步：搅拌坩埚';
+    $brewPhaseContainer.innerHTML='';
+
+    // Parse stir hints from steps
+    const stirs=[];
+    p.steps.forEach(s=>{
+      if(s.includes('顺时针')) stirs.push({dir:'cw',label:'顺时针'});
+      if(s.includes('逆时针')) stirs.push({dir:'ccw',label:'逆时针'});
+    });
+    if(stirs.length===0) stirs.push({dir:'cw',label:'顺时针'},{dir:'ccw',label:'逆时针'});
+    // total stir actions
+    const totalStirs=stirs.length*3;
+    let currentStirGroup=0;
+    let stirsInGroup=0;
+    let stirScore=0;
+    maxScore+=totalStirs*10;
+
+    const zone=document.createElement('div');
+    zone.className='stir-zone';
+
+    const indicator=document.createElement('div');
+    indicator.className='stir-indicator';
+    indicator.textContent=stirs[0].label+'搅拌 3 次';
+
+    const circle=document.createElement('div');
+    circle.className='stir-circle';
+
+    const ring=document.createElement('div');
+    ring.className='stir-progress-ring';
+    circle.appendChild(ring);
+
+    const arrow=document.createElement('div');
+    arrow.className='stir-arrow';
+    arrow.textContent=stirs[0].dir==='cw'?'↻':'↺';
+
+    const count=document.createElement('div');
+    count.className='stir-count';
+    count.textContent='0';
+
+    circle.appendChild(arrow);
+    circle.appendChild(count);
+    zone.appendChild(indicator);
+    zone.appendChild(circle);
+    $brewPhaseContainer.appendChild(zone);
+
+    let angle=0;
+    circle.addEventListener('click',()=>{
+      stirsInGroup++;
+      const done=currentStirGroup*3+stirsInGroup;
+      angle+=stirs[currentStirGroup].dir==='cw'?120:-120;
+      arrow.style.transform=`translate(-50%,-50%) rotate(${angle}deg)`;
+      count.textContent=stirsInGroup;
+      ring.style.setProperty('--progress',(done/totalStirs*100)+'%');
+      totalScore+=10;
+      stirScore++;
+      HPS.play('stir');
+      const overallProgress=33+(done/totalStirs*33);
+      $brewBar.style.width=overallProgress+'%';
+      $cauldronLiquid.style.background=lerpColor(overallProgress/100,p.brewColor);
+      splashText(stirs[currentStirGroup].dir==='cw'?'↻':'↺');
+
+      if(stirsInGroup>=3){
+        currentStirGroup++;
+        stirsInGroup=0;
+        if(currentStirGroup>=stirs.length){
+          setTimeout(phase3,600);
+        } else {
+          count.textContent='0';
+          arrow.textContent=stirs[currentStirGroup].dir==='cw'?'↻':'↺';
+          indicator.textContent=stirs[currentStirGroup].label+'搅拌 3 次';
+        }
+      }
+    });
+  }
+
+  // === PHASE 3: Temperature Control ===
+  function phase3(){
+    $brewPhaseLabel.textContent='第三步：控制温度';
+    $brewPhaseContainer.innerHTML='';
+
+    const zone=document.createElement('div');
+    zone.className='temp-zone';
+
+    const hint=document.createElement('div');
+    hint.style.cssText='font-family:IM Fell English,serif;font-size:14px;color:#a0d0a0;margin-bottom:8px;font-style:italic;';
+    hint.textContent='将温度保持在绿色区域内 8 秒';
+
+    const barContainer=document.createElement('div');
+    barContainer.className='temp-bar-container';
+
+    // Target zone (35-65%)
+    const target=document.createElement('div');
+    target.className='temp-target';
+    target.style.left='35%';target.style.width='30%';
+    barContainer.appendChild(target);
+
+    const needle=document.createElement('div');
+    needle.className='temp-needle';
+    needle.style.left='50%';
+    barContainer.appendChild(needle);
+
+    const btns=document.createElement('div');
+    btns.className='temp-btns';
+    const btnDown=document.createElement('button');
+    btnDown.className='temp-btn';btnDown.textContent='❄';
+    const btnUp=document.createElement('button');
+    btnUp.className='temp-btn';btnUp.textContent='🔥';
+    btns.appendChild(btnDown);btns.appendChild(btnUp);
+
+    const timer=document.createElement('div');
+    timer.className='temp-timer';
+    timer.textContent='在目标区域内: 0.0s / 8.0s';
+
+    zone.appendChild(hint);
+    zone.appendChild(barContainer);
+    zone.appendChild(btns);
+    zone.appendChild(timer);
+    $brewPhaseContainer.appendChild(zone);
+
+    let temp=50; // 0-100
+    let inZoneTime=0;
+    const targetTime=8;
+    let drift=0.3; // auto drift speed
+    let driftDir=1;
+    maxScore+=80; // max temp score
+
+    // Drift changes randomly
+    const driftInterval=setInterval(()=>{
+      if(Math.random()<0.3) driftDir*=-1;
+      drift=0.2+Math.random()*0.5;
+    },2000);
+
+    const gameLoop=setInterval(()=>{
+      temp+=driftDir*drift;
+      temp=Math.max(0,Math.min(100,temp));
+      needle.style.left=temp+'%';
+
+      const inZone=temp>=35&&temp<=65;
+      if(inZone) inZoneTime+=0.05;
+      timer.textContent=`在目标区域内: ${inZoneTime.toFixed(1)}s / ${targetTime}.0s`;
+      timer.style.color=inZone?'#4aff7a':'#cc6666';
+
+      const overallProgress=66+(inZoneTime/targetTime*34);
+      $brewBar.style.width=Math.min(overallProgress,100)+'%';
+      $cauldronLiquid.style.background=lerpColor(Math.min(overallProgress/100,1),p.brewColor);
+
+      if(inZoneTime>=targetTime){
+        clearInterval(gameLoop);
+        clearInterval(driftInterval);
+        totalScore+=80;
+        setTimeout(()=>finishBrew(p),500);
+      }
+    },50);
+
+    btnUp.addEventListener('click',()=>{temp=Math.min(100,temp+5);HPS.play('click');});
+    btnDown.addEventListener('click',()=>{temp=Math.max(0,temp-5);HPS.play('click');});
+    // Touch hold support
+    let holdTimer=null;
+    [btnUp,btnDown].forEach((btn,idx)=>{
+      const delta=idx===0?-3:3;
+      btn.addEventListener('touchstart',(e)=>{e.preventDefault();holdTimer=setInterval(()=>{temp=Math.max(0,Math.min(100,temp+delta));},80);});
+      btn.addEventListener('touchend',()=>{clearInterval(holdTimer);});
+      btn.addEventListener('touchcancel',()=>{clearInterval(holdTimer);});
+    });
+
+    brewCleanup=()=>{clearInterval(gameLoop);clearInterval(driftInterval);clearInterval(holdTimer);};
+  }
+
+  // === FINISH ===
+  function finishBrew(p){
+    $brewPhaseLabel.textContent='';
+    $brewPhaseContainer.innerHTML='';
+
+    const pct=maxScore>0?Math.round(totalScore/maxScore*100):100;
+    // OWL grading
+    let grade,label,color;
+    if(pct>=95){grade='O';label='杰出 Outstanding';color='#ffd700';}
+    else if(pct>=85){grade='E';label='超乎预期 Exceeds Expectations';color='#4aff7a';}
+    else if(pct>=70){grade='A';label='合格 Acceptable';color='#60a060';}
+    else if(pct>=55){grade='P';label='差 Poor';color='#aa8844';}
+    else if(pct>=40){grade='D';label='糟糕 Dreadful';color='#aa4444';}
+    else{grade='T';label='巨怪 Troll';color='#cc2222';}
+
+    $brewGrade.textContent=grade;
+    $brewGrade.style.color=color;
+    $brewGradeLabel.textContent=label;
+    $brewGradeDetail.textContent=`得分 ${totalScore}/${maxScore} (${pct}%)`;
+    $brewResult.classList.add('show');
+    // Play grade-appropriate sound
+    HPS.play('complete');
+    setTimeout(() => {
+      if(pct>=95) HPS.play('grade_o');
+      else if(pct>=85) HPS.play('grade_e');
+      else if(pct>=70) HPS.play('grade_a');
+      else HPS.play('grade_fail');
+    }, 800);
+    $cauldronLiquid.style.boxShadow=`0 0 30px ${p.brewColor||'#4aff7a'}`;
+    $brewBar.style.width='100%';
+
+    // Save to collection
+    const col=getCollection();
+    if(!col[p.id]||pct>(col[p.id].best||0)){
+      col[p.id]={best:pct,grade:grade,date:Date.now()};
+      saveCollection(col);
+    }
+  }
+
+  // Start!
+  phase1();
+};
+
+window.closeBrew = function(){
+  if(brewCleanup){brewCleanup();brewCleanup=null;}
+  HPS.play('page');
+  $brewOverlay.classList.remove('active');
+  document.body.style.overflow='';
+  renderGrid(); // refresh badges
+};
+$brewClose.addEventListener('click',closeBrew);
+
+// === INIT ===
+renderGrid();
+</script>
+</body>
+</html>

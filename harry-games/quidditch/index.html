@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>⚡ 魁地奇接金探 — Quidditch Snitch Catcher</title>
+<script src="../hp-sounds.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Georgia', serif;
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  background: #0a1628;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* === SKY / PITCH BACKGROUND === */
+.pitch {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg,
+    #0a1628 0%,
+    #162d50 30%,
+    #1a3a5c 50%,
+    #1e4a3a 75%,
+    #2d5a3a 100%
+  );
+  z-index: 0;
+}
+
+/* Stars */
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.star {
+  position: absolute;
+  background: #fff;
+  border-radius: 50%;
+  animation: twinkle 2s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  0% { opacity: 0.3; }
+  100% { opacity: 1; }
+}
+
+/* Goal posts */
+.goalpost {
+  position: fixed;
+  bottom: 15%;
+  width: 6px;
+  height: 120px;
+  background: linear-gradient(180deg, #c0a060, #8a7040);
+  z-index: 2;
+  border-radius: 3px;
+}
+.goalpost::after {
+  content: '';
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 30px;
+  border: 4px solid #c0a060;
+  border-radius: 50%;
+  background: transparent;
+}
+.goalpost.left { left: 12%; }
+.goalpost.center { left: 18%; height: 150px; }
+.goalpost.right { left: 24%; }
+.goalpost.left2 { right: 12%; }
+.goalpost.center2 { right: 18%; height: 150px; }
+.goalpost.right2 { right: 24%; }
+
+/* === SNITCH === */
+.snitch {
+  position: fixed;
+  width: 40px;
+  height: 40px;
+  z-index: 10;
+  cursor: pointer;
+  transition: none;
+  filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.8));
+}
+.snitch-body {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle at 35% 35%, #ffe066, #ffd700, #b8960f);
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.9), inset 0 -3px 6px rgba(0,0,0,0.2);
+}
+.wing {
+  position: absolute;
+  top: 50%;
+  width: 20px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 50% 50% 20% 20%;
+  transform-origin: center;
+  animation: flap 0.15s ease-in-out infinite alternate;
+}
+.wing.left {
+  right: 55%;
+  transform: translateY(-50%) rotate(25deg);
+}
+.wing.right {
+  left: 55%;
+  transform: translateY(-50%) rotate(-25deg);
+}
+@keyframes flap {
+  0% { transform: translateY(-50%) rotate(25deg) scaleY(1); }
+  100% { transform: translateY(-50%) rotate(45deg) scaleY(0.6); }
+}
+.wing.right {
+  animation-name: flap-r;
+}
+@keyframes flap-r {
+  0% { transform: translateY(-50%) rotate(-25deg) scaleY(1); }
+  100% { transform: translateY(-50%) rotate(-45deg) scaleY(0.6); }
+}
+
+/* Catch burst */
+.catch-burst {
+  position: fixed;
+  width: 80px;
+  height: 80px;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,215,0,0.8), transparent 70%);
+  animation: burst 0.5s ease-out forwards;
+}
+@keyframes burst {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(3); opacity: 0; }
+}
+
+/* Spark particles on catch */
+.spark {
+  position: fixed;
+  width: 4px;
+  height: 4px;
+  background: #ffd700;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 21;
+  animation: sparkFly 0.6s ease-out forwards;
+}
+@keyframes sparkFly {
+  0% { opacity: 1; transform: translate(0, 0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--sx), var(--sy)) scale(0); }
+}
+
+/* Trail */
+.trail {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  background: rgba(255, 215, 0, 0.5);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 5;
+  animation: fade-trail 0.4s ease-out forwards;
+}
+@keyframes fade-trail {
+  0% { opacity: 0.6; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.2); }
+}
+
+/* === HUD === */
+.hud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.6), transparent);
+  color: #ffd700;
+  font-size: 18px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+.hud-score {
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+.hud-level {
+  font-size: 14px;
+  color: #c0a060;
+}
+.hud-time {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.hud-combo {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 16px;
+  color: #ff6b35;
+  text-shadow: 0 0 10px rgba(255, 107, 53, 0.6);
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hud-combo.active { opacity: 1; }
+
+/* === SCREENS === */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 22, 40, 0.95);
+  color: #ffd700;
+  text-align: center;
+  padding: 20px;
+}
+.screen.hidden { display: none; }
+
+.screen h1 {
+  font-size: 42px;
+  margin-bottom: 8px;
+  text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+}
+.screen h2 {
+  font-size: 24px;
+  color: #c0a060;
+  margin-bottom: 30px;
+  font-weight: normal;
+}
+.screen p {
+  font-size: 16px;
+  color: #a0b0c0;
+  max-width: 400px;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+
+.btn {
+  margin-top: 25px;
+  padding: 14px 40px;
+  font-size: 20px;
+  font-family: 'Georgia', serif;
+  background: linear-gradient(135deg, #ffd700, #b8960f);
+  color: #1a1a2e;
+  border: none;
+  border-radius: 30px;
+  cursor: pointer;
+  font-weight: bold;
+  letter-spacing: 1px;
+  box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+}
+.btn:active {
+  transform: scale(0.97);
+}
+
+.final-score {
+  font-size: 64px;
+  font-weight: bold;
+  color: #ffd700;
+  text-shadow: 0 0 30px rgba(255, 215, 0, 0.6);
+  margin: 15px 0;
+}
+.rank {
+  font-size: 22px;
+  color: #ff6b35;
+  margin-bottom: 5px;
+}
+.stats {
+  display: flex;
+  gap: 30px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.stat {
+  text-align: center;
+}
+.stat-val {
+  font-size: 28px;
+  color: #ffd700;
+}
+.stat-label {
+  font-size: 12px;
+  color: #8899aa;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.back-link {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #8899aa;
+  text-decoration: none;
+  font-size: 14px;
+  z-index: 60;
+  transition: color 0.2s;
+}
+.back-link:hover { color: #ffd700; }
+
+/* Difficulty selector */
+.difficulty {
+  display: flex;
+  gap: 12px;
+  margin: 15px 0;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.diff-btn {
+  padding: 8px 20px;
+  font-family: 'Georgia', serif;
+  font-size: 15px;
+  border: 2px solid #ffd700;
+  background: transparent;
+  color: #ffd700;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.diff-btn:hover, .diff-btn.selected {
+  background: #ffd700;
+  color: #1a1a2e;
+}
+
+/* Mobile adjustments */
+@media (max-width: 600px) {
+  .screen h1 { font-size: 30px; }
+  .screen h2 { font-size: 18px; }
+  .hud { padding: 10px 14px; font-size: 15px; }
+  .hud-score { font-size: 22px; }
+  .hud-time { font-size: 18px; }
+  .goalpost { height: 80px; }
+  .goalpost.center, .goalpost.center2 { height: 100px; }
+  .final-score { font-size: 48px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="pitch"></div>
+<div class="stars" id="stars"></div>
+<div class="goalpost left"></div>
+<div class="goalpost center"></div>
+<div class="goalpost right"></div>
+<div class="goalpost left2"></div>
+<div class="goalpost center2"></div>
+<div class="goalpost right2"></div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none;">
+  <div>
+    <div class="hud-score" id="score">0</div>
+    <div class="hud-level" id="level">第 1 波</div>
+  </div>
+  <div>
+    <div class="hud-time" id="timer">1:00</div>
+  </div>
+</div>
+<div class="hud-combo" id="combo"></div>
+
+<!-- Snitch -->
+<div class="snitch" id="snitch" style="display:none;">
+  <div class="wing left"></div>
+  <div class="snitch-body"></div>
+  <div class="wing right"></div>
+</div>
+
+<!-- Start Screen -->
+<div class="screen" id="startScreen">
+  <h1>⚡ 魁地奇接金探</h1>
+  <h2>Quidditch Snitch Catcher</h2>
+  <p>金色飞贼在球场上空飞舞。<br>点击或触碰抓住它！<br>速度会越来越快，准备好了吗？</p>
+  <div class="difficulty" id="diffSelect">
+    <button class="diff-btn" data-diff="easy">🧹 新手</button>
+    <button class="diff-btn selected" data-diff="normal">⚡ 普通</button>
+    <button class="diff-btn" data-diff="hard">🐉 大师</button>
+  </div>
+  <button class="btn" id="startBtn">开始比赛！</button>
+</div>
+
+<!-- End Screen -->
+<div class="screen hidden" id="endScreen">
+  <h1 id="endTitle">比赛结束！</h1>
+  <div class="rank" id="endRank"></div>
+  <div class="final-score" id="finalScore">0</div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-val" id="statCatches">0</div>
+      <div class="stat-label">抓获</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statBest">0</div>
+      <div class="stat-label">最高连击</div>
+    </div>
+    <div class="stat">
+      <div class="stat-val" id="statWave">1</div>
+      <div class="stat-label">最高波次</div>
+    </div>
+  </div>
+  <p id="endMsg"></p>
+  <button class="btn" id="retryBtn">再来一局</button>
+</div>
+
+<a href="../portal/" class="back-link" id="backLink">🏰 返回霍格沃茨门户</a>
+
+<script>
+// === CONFIG ===
+const DIFFICULTIES = {
+  easy:   { time: 75, baseSpeed: 1.2, speedGain: 0.12, snitchSize: 48, pauseMax: 1200 },
+  normal: { time: 60, baseSpeed: 2.0, speedGain: 0.20, snitchSize: 40, pauseMax: 800 },
+  hard:   { time: 45, baseSpeed: 3.0, speedGain: 0.30, snitchSize: 32, pauseMax: 400 }
+};
+
+let difficulty = 'normal';
+let config = DIFFICULTIES[difficulty];
+
+// === STATE ===
+let score = 0;
+let catches = 0;
+let wave = 1;
+let combo = 0;
+let bestCombo = 0;
+let timeLeft = 60;
+let gameRunning = false;
+let gameTimer = null;
+let animFrame = null;
+
+// Snitch physics
+let sx, sy, svx, svy;
+let targetX, targetY;
+let speed;
+let pauseTimer = 0;
+let dodgeCooldown = 0;
+let lastTrailTime = 0;
+
+// === DOM ===
+const $snitch = document.getElementById('snitch');
+const $score = document.getElementById('score');
+const $level = document.getElementById('level');
+const $timer = document.getElementById('timer');
+const $combo = document.getElementById('combo');
+const $hud = document.getElementById('hud');
+const $startScreen = document.getElementById('startScreen');
+const $endScreen = document.getElementById('endScreen');
+
+// === STARS ===
+(function makeStars() {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%; top:${Math.random()*55}%;
+      animation-delay:${Math.random()*3}s;
+      animation-duration:${1.5+Math.random()*2}s;
+    `;
+    c.appendChild(s);
+  }
+})();
+
+// === DIFFICULTY SELECTOR ===
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    difficulty = btn.dataset.diff;
+    config = DIFFICULTIES[difficulty];
+  });
+});
+
+// === START / RETRY ===
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('retryBtn').addEventListener('click', () => {
+  $endScreen.classList.add('hidden');
+  startGame();
+});
+
+function startGame() {
+  HPS.play('whoosh');
+  config = DIFFICULTIES[difficulty];
+  score = 0; catches = 0; wave = 1; combo = 0; bestCombo = 0;
+  timeLeft = config.time;
+  speed = config.baseSpeed;
+
+  $score.textContent = '0';
+  $level.textContent = '第 1 波';
+  updateTimer();
+
+  $startScreen.classList.add('hidden');
+  $endScreen.classList.add('hidden');
+  $hud.style.display = '';
+  $snitch.style.display = '';
+  $snitch.style.width = config.snitchSize + 'px';
+  $snitch.style.height = config.snitchSize + 'px';
+
+  // Init position
+  const W = window.innerWidth, H = window.innerHeight;
+  sx = W / 2; sy = H / 2;
+  pickNewTarget();
+  svx = 0; svy = 0;
+  pauseTimer = 0;
+  dodgeCooldown = 0;
+
+  gameRunning = true;
+
+  // Timer countdown
+  if (gameTimer) clearInterval(gameTimer);
+  gameTimer = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+
+  // Animation loop
+  if (animFrame) cancelAnimationFrame(animFrame);
+  let lastTime = performance.now();
+  function loop(now) {
+    if (!gameRunning) return;
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    updateSnitch(dt);
+    animFrame = requestAnimationFrame(loop);
+  }
+  animFrame = requestAnimationFrame(loop);
+}
+
+// === SNITCH MOVEMENT ===
+function pickNewTarget() {
+  const pad = 60;
+  const W = window.innerWidth, H = window.innerHeight;
+  targetX = pad + Math.random() * (W - pad * 2);
+  targetY = pad + Math.random() * (H - pad * 2);
+}
+
+function updateSnitch(dt) {
+  const W = window.innerWidth, H = window.innerHeight;
+
+  // Pause behavior (hover in place briefly)
+  if (pauseTimer > 0) {
+    pauseTimer -= dt;
+    // Slight wobble
+    sx += Math.sin(performance.now() / 80) * 0.3;
+    sy += Math.cos(performance.now() / 100) * 0.3;
+    placeSnitch();
+    return;
+  }
+
+  // Steer toward target
+  const dx = targetX - sx;
+  const dy = targetY - sy;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+
+  if (dist < 30) {
+    // Reached target — maybe pause, then pick new one
+    if (Math.random() < 0.3) {
+      pauseTimer = Math.random() * config.pauseMax / 1000;
+    }
+    pickNewTarget();
+    return;
+  }
+
+  // Acceleration toward target with some randomness
+  const ax = (dx / dist) * speed * 3 + (Math.random() - 0.5) * speed * 2;
+  const ay = (dy / dist) * speed * 3 + (Math.random() - 0.5) * speed * 2;
+
+  svx += ax * dt;
+  svy += ay * dt;
+
+  // Speed cap
+  const v = Math.sqrt(svx * svx + svy * svy);
+  const maxV = speed * 4;
+  if (v > maxV) {
+    svx = (svx / v) * maxV;
+    svy = (svy / v) * maxV;
+  }
+
+  // Friction
+  svx *= 0.97;
+  svy *= 0.97;
+
+  sx += svx * dt * 60;
+  sy += svy * dt * 60;
+
+  // Bounce off walls
+  const pad = 20;
+  if (sx < pad) { sx = pad; svx = Math.abs(svx) * 0.8; pickNewTarget(); }
+  if (sx > W - pad) { sx = W - pad; svx = -Math.abs(svx) * 0.8; pickNewTarget(); }
+  if (sy < pad + 50) { sy = pad + 50; svy = Math.abs(svy) * 0.8; pickNewTarget(); }
+  if (sy > H - pad) { sy = H - pad; svy = -Math.abs(svy) * 0.8; pickNewTarget(); }
+
+  // Dodge cooldown
+  if (dodgeCooldown > 0) dodgeCooldown -= dt;
+
+  // Leave trail
+  const now = performance.now();
+  if (now - lastTrailTime > 40) {
+    lastTrailTime = now;
+    spawnTrail(sx, sy);
+  }
+
+  placeSnitch();
+}
+
+function placeSnitch() {
+  const half = config.snitchSize / 2;
+  $snitch.style.left = (sx - half) + 'px';
+  $snitch.style.top = (sy - half) + 'px';
+}
+
+function spawnTrail(x, y) {
+  const t = document.createElement('div');
+  t.className = 'trail';
+  t.style.left = (x - 3) + 'px';
+  t.style.top = (y - 3) + 'px';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 400);
+}
+
+// === DODGE (when cursor/finger approaches) ===
+document.addEventListener('mousemove', (e) => {
+  if (!gameRunning || dodgeCooldown > 0) return;
+  const dx = e.clientX - sx;
+  const dy = e.clientY - sy;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist < 100) {
+    dodge(dx, dy, dist);
+  }
+});
+
+function dodge(dx, dy, dist) {
+  if (dist === 0) return;
+  dodgeCooldown = 0.3;
+  // Flee away from cursor
+  const flee = speed * 2.5;
+  svx -= (dx / dist) * flee;
+  svy -= (dy / dist) * flee;
+  // Also pick a new target away from cursor
+  pickNewTarget();
+}
+
+// === CATCH ===
+$snitch.addEventListener('pointerdown', (e) => {
+  if (!gameRunning) return;
+  e.preventDefault();
+  catchSnitch(e.clientX, e.clientY);
+});
+
+function catchSnitch(cx, cy) {
+  HPS.play('snitch');
+  catches++;
+  combo++;
+  if (combo > bestCombo) bestCombo = combo;
+
+  // Score: base 100 + combo bonus + wave bonus
+  const pts = 100 + (combo - 1) * 25 + (wave - 1) * 50;
+  score += pts;
+  $score.textContent = score;
+
+  // Combo display
+  if (combo >= 2) {
+    $combo.textContent = `🔥 连击 x${combo}！ +${pts}`;
+    $combo.classList.add('active');
+  }
+
+  // Wave progression
+  const newWave = Math.floor(catches / 5) + 1;
+  if (newWave > wave) {
+    wave = newWave;
+    speed = config.baseSpeed + (wave - 1) * config.speedGain;
+    $level.textContent = `第 ${wave} 波`;
+    HPS.play('success');
+    // Bonus time on wave up
+    timeLeft = Math.min(timeLeft + 3, config.time);
+    updateTimer();
+  }
+
+  // Effects
+  spawnBurst(cx, cy);
+  spawnSparks(cx, cy);
+
+  // Reposition snitch
+  const W = window.innerWidth, H = window.innerHeight;
+  // Teleport to a random spot far from click
+  let nx, ny, attempts = 0;
+  do {
+    nx = 60 + Math.random() * (W - 120);
+    ny = 80 + Math.random() * (H - 140);
+    attempts++;
+  } while (Math.sqrt((nx-cx)**2 + (ny-cy)**2) < 200 && attempts < 20);
+
+  sx = nx; sy = ny;
+  svx = (Math.random() - 0.5) * speed * 3;
+  svy = (Math.random() - 0.5) * speed * 3;
+  pickNewTarget();
+  placeSnitch();
+}
+
+function spawnBurst(x, y) {
+  const b = document.createElement('div');
+  b.className = 'catch-burst';
+  b.style.left = (x - 40) + 'px';
+  b.style.top = (y - 40) + 'px';
+  document.body.appendChild(b);
+  setTimeout(() => b.remove(), 500);
+}
+
+function spawnSparks(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 40 + Math.random() * 60;
+    s.style.cssText = `
+      left:${x}px; top:${y}px;
+      --sx:${Math.cos(angle)*dist}px;
+      --sy:${Math.sin(angle)*dist}px;
+      animation-duration:${0.3+Math.random()*0.4}s;
+    `;
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 700);
+  }
+}
+
+// Missed click — reset combo
+document.addEventListener('pointerdown', (e) => {
+  if (!gameRunning) return;
+  if (e.target === $snitch || $snitch.contains(e.target)) return;
+  if (combo > 0) {
+    combo = 0;
+    HPS.play('error');
+    $combo.textContent = '连击中断！';
+    $combo.classList.add('active');
+    setTimeout(() => $combo.classList.remove('active'), 1000);
+  }
+});
+
+// === TIMER ===
+function updateTimer() {
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  $timer.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+  if (timeLeft <= 10) {
+    $timer.style.color = '#ff4444';
+    if (timeLeft > 0 && gameRunning) HPS.play('tick');
+  } else {
+    $timer.style.color = '';
+  }
+}
+
+// === END GAME ===
+function endGame() {
+  gameRunning = false;
+  clearInterval(gameTimer);
+  cancelAnimationFrame(animFrame);
+
+  $hud.style.display = 'none';
+  $snitch.style.display = 'none';
+  $combo.classList.remove('active');
+
+  // Save high score
+  const prev = parseInt(localStorage.getItem('hp_quidditch_best') || '0');
+  if (score > prev) localStorage.setItem('hp_quidditch_best', score);
+  localStorage.setItem('hp_quidditch_last', score);
+  localStorage.setItem('hp_quidditch_catches', catches);
+  localStorage.setItem('hp_quidditch_wave', wave);
+
+  // Rank
+  let rank, msg;
+  if (score >= 3000) {
+    rank = '🏆 传奇找球手';
+    msg = '比维克多·克鲁姆还厉害！你天生就是找球手！';
+  } else if (score >= 2000) {
+    rank = '⚡ 学院之星';
+    msg = '精彩的表现！麦格教授一定会为你骄傲！';
+  } else if (score >= 1000) {
+    rank = '🧹 合格飞手';
+    msg = '不错的开始！多练习，你会更出色的！';
+  } else if (score >= 500) {
+    rank = '🌱 新手学员';
+    msg = '飞天扫帚骑稳了吗？继续加油！';
+  } else {
+    rank = '🐌 麻瓜级别';
+    msg = '呃...也许你更适合国际象棋？试试再来一局！';
+  }
+
+  document.getElementById('endTitle').textContent = '比赛结束！';
+  document.getElementById('endRank').textContent = rank;
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('statCatches').textContent = catches;
+  document.getElementById('statBest').textContent = bestCombo;
+  document.getElementById('statWave').textContent = wave;
+  document.getElementById('endMsg').textContent = msg;
+
+  $endScreen.classList.remove('hidden');
+  // Play grade sound based on score
+  if (score >= 2000) HPS.play('grade_o');
+  else if (score >= 1000) HPS.play('grade_e');
+  else if (score >= 500) HPS.play('grade_a');
+  else HPS.play('grade_fail');
+}
+
+// Sound toggle button
+document.body.appendChild(HPS.createToggleBtn());
+</script>
+</body>
+</html>

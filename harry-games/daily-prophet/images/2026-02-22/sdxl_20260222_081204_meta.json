@@ -1,0 +1,12 @@
+{
+  "prompt": "Cinematic movie still from Harry Potter film. Nearly Headless Nick, a translucent silvery-white ghost wearing elaborate Elizabethan era clothing with a large ruff collar, his head tilted at an unnatural angle barely attached to his neck. He is raising his translucent hand directly toward the camera to block the photographer, like a celebrity avoiding paparazzi. The ghost is semi-transparent, you can see the candy shop shelves through his body. Behind him in Honeydukes candy shop, spectacular fireworks from Weasley products are exploding in the shape of a Chinese Fireball dragon made of golden sparks. Vintage magical photograph aesthetic with slight sepia tone. The ghost glows with an ethereal silvery-blue light. Photorealistic, cinematic lighting like Harry Potter movies directed by Alfonso Cuaron, shallow depth of field",
+  "negative_prompt": "blurry, watermark, text, low quality, deformed",
+  "model": "sdxl",
+  "size": "1024x1024",
+  "steps": 30,
+  "seed": null,
+  "files": [
+    "/Users/agent/claws/harry-potter/games/daily-prophet/images/2026-02-22/sdxl_20260222_081204_gen_00002_.png"
+  ],
+  "timestamp": "2026-02-22T08:12:04"
+}

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>数字华容道</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+ font-family: 'Segoe UI', system-ui, sans-serif;
+ background: linear-gradient(135deg, #667eea, #764ba2);
+ min-height: 100vh;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ padding: 15px;
+ color: #fff;
+}
+.container { text-align: center; max-width: 400px; width: 100%; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* Menu */
+#menu h1 { font-size: 2.5em; margin-bottom: 20px; }
+.diff-btn {
+ display: block; width: 200px; margin: 10px auto; padding: 14px;
+ background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.3);
+ border-radius: 14px; color: #fff; font-size: 1.1em; font-weight: bold;
+ cursor: pointer; transition: all 0.2s;
+}
+.diff-btn:hover { background: rgba(255,255,255,0.25); transform: translateY(-2px); }
+.diff-desc { font-size: 0.8em; font-weight: normal; opacity: 0.8; margin-top: 3px; }
+
+/* Game */
+.game-bar {
+ display: flex; justify-content: space-between; margin-bottom: 12px;
+ font-size: 0.9em; opacity: 0.9;
+}
+.puzzle-grid {
+ display: grid; gap: 4px; margin: 0 auto;
+ max-width: 360px;
+}
+.puzzle-grid.size-3 { grid-template-columns: repeat(3, 1fr); }
+.puzzle-grid.size-4 { grid-template-columns: repeat(4, 1fr); }
+
+.tile-cell {
+ aspect-ratio: 1;
+ background: rgba(255,255,255,0.9);
+ border-radius: 10px;
+ display: flex; align-items: center; justify-content: center;
+ font-size: 1.8em; font-weight: bold; color: #333;
+ cursor: pointer; transition: all 0.15s;
+ box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+ user-select: none;
+}
+.tile-cell:hover:not(.empty) { transform: scale(1.05); }
+.tile-cell:active:not(.empty) { transform: scale(0.95); }
+.tile-cell.empty {
+ background: rgba(255,255,255,0.1);
+ box-shadow: none; cursor: default;
+}
+.size-4 .tile-cell { font-size: 1.4em; }
+
+.game-btns { margin-top: 15px; display: flex; gap: 8px; justify-content: center; }
+.ctrl-btn {
+ padding: 8px 16px; border: 2px solid rgba(255,255,255,0.3);
+ border-radius: 10px; background: rgba(255,255,255,0.1);
+ color: #fff; font-size: 0.85em; cursor: pointer; transition: all 0.2s;
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.2); }
+
+/* Win */
+#win h2 { font-size: 2em; margin-bottom: 10px; }
+.win-score { font-size: 2.5em; font-weight: bold; margin: 15px 0; }
+
+/* High scores */
+.hs-box {
+ background: rgba(255,255,255,0.1); border-radius: 12px;
+ padding: 15px; margin-top: 20px; font-size: 0.85em;
+}
+.hs-row { display: flex; justify-content: space-between; margin: 4px 0; opacity: 0.8; }
+</style>
+</head>
+<body>
+
+<div class="container">
+ <!-- Menu -->
+ <div id="menu" class="screen active">
+ <h1>数字华容道</h1>
+ <button class="diff-btn" id="btn-easy">
+ 简单 3x3
+ <div class="diff-desc">8个数字，入门级</div>
+ </button>
+ <button class="diff-btn" id="btn-normal">
+ 普通 4x4
+ <div class="diff-desc">15个数字，经典挑战</div>
+ </button>
+ <div class="hs-box" id="highScores"></div>
+ </div>
+
+ <!-- Game -->
+ <div id="game" class="screen">
+ <div class="game-bar">
+ <span id="movesDisplay">步数: 0</span>
+ <span id="timeDisplay">时间: 0:00</span>
+ </div>
+ <div class="puzzle-grid" id="grid"></div>
+ <div class="game-btns">
+ <button class="ctrl-btn" id="btn-shuffle">重排</button>
+ <button class="ctrl-btn" id="btn-back">返回</button>
+ </div>
+ </div>
+
+ <!-- Win -->
+ <div id="win" class="screen">
+ <h2>通关!</h2>
+ <div class="win-score" id="winMoves">0 步</div>
+ <div id="winTime" style="opacity:0.8;margin-bottom:15px"></div>
+ <div id="winRecord" style="color:#ffd700;font-weight:bold;margin-bottom:15px;display:none">新纪录!</div>
+ <button class="diff-btn" id="btn-again">再来一局</button>
+ <button class="diff-btn" id="btn-menu" style="margin-top:5px;background:rgba(255,255,255,0.08)">返回菜单</button>
+ </div>
+</div>
+
+<script>
+let size = 3;
+let grid = [];
+let emptyR = 0, emptyC = 0;
+let moves = 0;
+let startTime = 0;
+let timer = null;
+let playing = false;
+
+// Screens
+function show(id) {
+ document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+}
+
+// High scores
+function getHS() {
+ try { return JSON.parse(localStorage.getItem('npuzzle_hs') || '{}'); } catch { return {}; }
+}
+function saveHS(key, m, t) {
+ const hs = getHS();
+ if (!hs[key] || m < hs[key].moves || (m === hs[key].moves && t < hs[key].time)) {
+ hs[key] = { moves: m, time: t };
+ localStorage.setItem('npuzzle_hs', JSON.stringify(hs));
+ return true;
+ }
+ return false;
+}
+function showHS() {
+ const hs = getHS();
+ const el = document.getElementById('highScores');
+ let html = '<strong>最佳成绩</strong>';
+ ['3','4'].forEach(s => {
+ const label = s === '3' ? '3x3' : '4x4';
+ const d = hs[s];
+ if (d) {
+ html += `<div class="hs-row"><span>${label}</span><span>${d.moves}步 / ${fmtTime(d.time)}</span></div>`;
+ } else {
+ html += `<div class="hs-row"><span>${label}</span><span>--</span></div>`;
+ }
+ });
+ el.innerHTML = html;
+}
+
+function fmtTime(s) {
+ return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+// Init game
+function startGame(s) {
+ size = s;
+ moves = 0;
+ playing = true;
+ startTime = Date.now();
+ if (timer) clearInterval(timer);
+ timer = setInterval(updateTime, 1000);
+
+ // Create solved grid
+ grid = [];
+ let n = 1;
+ for (let r = 0; r < size; r++) {
+ grid[r] = [];
+ for (let c = 0; c < size; c++) {
+ if (r === size-1 && c === size-1) grid[r][c] = 0;
+ else grid[r][c] = n++;
+ }
+ }
+ emptyR = size-1;
+ emptyC = size-1;
+
+ // Shuffle by making random valid moves (guarantees solvable)
+ const numMoves = size === 3 ? 200 : 500;
+ let lastDir = -1;
+ for (let i = 0; i < numMoves; i++) {
+ const dirs = [];
+ if (emptyR > 0 && lastDir !== 2) dirs.push(0); // up
+ if (emptyR < size-1 && lastDir !== 0) dirs.push(2); // down
+ if (emptyC > 0 && lastDir !== 3) dirs.push(1); // left
+ if (emptyC < size-1 && lastDir !== 1) dirs.push(3); // right
+ const d = dirs[Math.floor(Math.random() * dirs.length)];
+ const dr = [-1,0,1,0][d];
+ const dc = [0,-1,0,1][d];
+ grid[emptyR][emptyC] = grid[emptyR+dr][emptyC+dc];
+ grid[emptyR+dr][emptyC+dc] = 0;
+ emptyR += dr;
+ emptyC += dc;
+ lastDir = d;
+ }
+
+ // Make sure it's not already solved
+ if (isSolved()) {
+ // Swap two non-empty adjacent tiles
+ if (grid[0][0] !== 0 && grid[0][1] !== 0) {
+ [grid[0][0], grid[0][1]] = [grid[0][1], grid[0][0]];
+ }
+ }
+
+ render();
+ updateHUD();
+ show('game');
+}
+
+function isSolved() {
+ let n = 1;
+ for (let r = 0; r < size; r++) {
+ for (let c = 0; c < size; c++) {
+ if (r === size-1 && c === size-1) { if (grid[r][c] !== 0) return false; }
+ else if (grid[r][c] !== n++) return false;
+ }
+ }
+ return true;
+}
+
+function render() {
+ const el = document.getElementById('grid');
+ el.className = 'puzzle-grid size-' + size;
+ el.innerHTML = '';
+ for (let r = 0; r < size; r++) {
+ for (let c = 0; c < size; c++) {
+ const cell = document.createElement('div');
+ cell.className = 'tile-cell' + (grid[r][c] === 0 ? ' empty' : '');
+ cell.textContent = grid[r][c] || '';
+ if (grid[r][c] !== 0) {
+ cell.onclick = () => tryMove(r, c);
+ }
+ el.appendChild(cell);
+ }
+ }
+}
+
+function tryMove(r, c) {
+ if (!playing) return;
+ const dr = Math.abs(r - emptyR);
+ const dc = Math.abs(c - emptyC);
+ if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+ grid[emptyR][emptyC] = grid[r][c];
+ grid[r][c] = 0;
+ emptyR = r;
+ emptyC = c;
+ moves++;
+ render();
+ updateHUD();
+ if (isSolved()) win();
+ }
+}
+
+function win() {
+ playing = false;
+ clearInterval(timer);
+ const elapsed = Math.floor((Date.now() - startTime) / 1000);
+ const isNew = saveHS(String(size), moves, elapsed);
+ document.getElementById('winMoves').textContent = moves + ' 步';
+ document.getElementById('winTime').textContent = '用时 ' + fmtTime(elapsed);
+ document.getElementById('winRecord').style.display = isNew ? 'block' : 'none';
+ setTimeout(() => show('win'), 300);
+}
+
+function updateHUD() {
+ document.getElementById('movesDisplay').textContent = '步数: ' + moves;
+}
+function updateTime() {
+ if (!playing) return;
+ const s = Math.floor((Date.now() - startTime) / 1000);
+ document.getElementById('timeDisplay').textContent = '时间: ' + fmtTime(s);
+}
+
+// Keyboard
+document.addEventListener('keydown', e => {
+ if (!playing) return;
+ let r = emptyR, c = emptyC;
+ switch(e.key) {
+ case 'ArrowUp': r++; break;
+ case 'ArrowDown': r--; break;
+ case 'ArrowLeft': c++; break;
+ case 'ArrowRight': c--; break;
+ default: return;
+ }
+ if (r >= 0 && r < size && c >= 0 && c < size) {
+ e.preventDefault();
+ tryMove(r, c);
+ }
+});
+
+// Touch swipe on grid
+let tx, ty;
+document.getElementById('grid').addEventListener('touchstart', e => {
+ tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+});
+document.getElementById('grid').addEventListener('touchend', e => {
+ if (!tx) return;
+ const dx = e.changedTouches[0].clientX - tx;
+ const dy = e.changedTouches[0].clientY - ty;
+ if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+ let r = emptyR, c = emptyC;
+ if (Math.abs(dx) > Math.abs(dy)) {
+ if (dx > 0) c--; else c++;
+ } else {
+ if (dy > 0) r--; else r++;
+ }
+ if (r >= 0 && r < size && c >= 0 && c < size) tryMove(r, c);
+ tx = ty = null;
+});
+
+// Buttons
+document.getElementById('btn-easy').onclick = () => startGame(3);
+document.getElementById('btn-normal').onclick = () => startGame(4);
+document.getElementById('btn-shuffle').onclick = () => startGame(size);
+document.getElementById('btn-back').onclick = () => { playing = false; clearInterval(timer); showHS(); show('menu'); };
+document.getElementById('btn-again').onclick = () => startGame(size);
+document.getElementById('btn-menu').onclick = () => { showHS(); show('menu'); };
+
+showHS();
+</script>
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

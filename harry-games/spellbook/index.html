@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>📖 魔法咒语手册 — Spell Book</title>
+<script src="../hp-sounds.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background: #1a1208;
+  font-family: 'Crimson Text', serif;
+  color: #3d2b1f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-x: hidden;
+}
+
+/* === AMBIENT PARTICLES === */
+.ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.dust {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: rgba(255, 200, 100, 0.4);
+  border-radius: 50%;
+  animation: float-dust linear infinite;
+}
+@keyframes float-dust {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-20px) translateX(40px); opacity: 0; }
+}
+
+/* === HEADER === */
+.header {
+  text-align: center;
+  padding: 30px 20px 15px;
+  z-index: 10;
+  position: relative;
+}
+.book-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 28px;
+  color: #c9a84c;
+  text-shadow: 0 2px 8px rgba(201, 168, 76, 0.3);
+  letter-spacing: 2px;
+}
+.book-subtitle {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  color: #8a7050;
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+/* === CAST BAR === */
+.cast-bar {
+  position: relative;
+  z-index: 10;
+  width: 90%;
+  max-width: 500px;
+  margin: 12px auto 15px;
+  display: flex;
+  gap: 8px;
+}
+.cast-input {
+  flex: 1;
+  padding: 10px 16px;
+  font-family: 'IM Fell English', serif;
+  font-size: 17px;
+  font-style: italic;
+  background: rgba(60, 40, 15, 0.15);
+  border: 1.5px solid #8a7050;
+  border-radius: 20px;
+  color: #c9a84c;
+  outline: none;
+  transition: all 0.3s;
+}
+.cast-input::placeholder { color: #6a5a40; }
+.cast-input:focus {
+  border-color: #c9a84c;
+  box-shadow: 0 0 12px rgba(201, 168, 76, 0.2);
+  background: rgba(60, 40, 15, 0.25);
+}
+.cast-btn {
+  padding: 10px 20px;
+  font-family: 'IM Fell English', serif;
+  font-size: 15px;
+  background: linear-gradient(135deg, #c9a84c, #8a6a20);
+  color: #1a1208;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: transform 0.2s;
+}
+.cast-btn:hover { transform: scale(1.05); }
+.cast-btn:active { transform: scale(0.95); }
+
+/* === FILTER TABS === */
+.filters {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 0 15px;
+  margin-bottom: 12px;
+  z-index: 10;
+  position: relative;
+}
+.filter-btn {
+  padding: 5px 14px;
+  font-family: 'Crimson Text', serif;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid rgba(138, 112, 80, 0.4);
+  color: #8a7050;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.filter-btn:hover, .filter-btn.active {
+  background: rgba(201, 168, 76, 0.15);
+  border-color: #c9a84c;
+  color: #c9a84c;
+}
+
+/* === BOOK === */
+.book-container {
+  position: relative;
+  z-index: 10;
+  width: 94%;
+  max-width: 600px;
+  margin: 0 auto;
+  perspective: 1200px;
+  padding-bottom: 20px;
+}
+
+.book {
+  position: relative;
+  width: 100%;
+  min-height: 480px;
+  transform-style: preserve-3d;
+}
+
+/* Page styling */
+.page {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(139,115,85,0.04) 27px, rgba(139,115,85,0.04) 28px),
+    radial-gradient(ellipse at 30% 20%, rgba(180,150,100,0.1), transparent 50%),
+    linear-gradient(135deg, #f0e0c8, #e8d5b7, #e0cab0);
+  border-radius: 4px 12px 12px 4px;
+  padding: 28px 24px 24px;
+  box-shadow: 2px 2px 10px rgba(0,0,0,0.3), inset -2px 0 8px rgba(0,0,0,0.05);
+  overflow-y: auto;
+  transition: transform 0.5s ease, opacity 0.4s ease;
+  transform-origin: left center;
+  backface-visibility: hidden;
+}
+.page.turning-out {
+  transform: rotateY(-90deg);
+  opacity: 0;
+}
+.page.turning-in {
+  transform: rotateY(0deg);
+  opacity: 1;
+}
+
+/* Spine shadow */
+.page::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.12), transparent);
+  pointer-events: none;
+  border-radius: 4px 0 0 4px;
+}
+
+/* === SPELL CARD ON PAGE === */
+.spell-page-header {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 11px;
+  color: #a08060;
+  text-align: center;
+  margin-bottom: 16px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.spell-incantation {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 26px;
+  color: #3d2b1f;
+  text-align: center;
+  margin-bottom: 4px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+}
+.spell-pronunciation {
+  font-style: italic;
+  color: #8a7050;
+  text-align: center;
+  font-size: 14px;
+  margin-bottom: 18px;
+}
+
+.spell-type-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 auto 16px;
+  text-align: center;
+}
+.spell-meta {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.type-attack { background: rgba(180, 40, 40, 0.12); color: #a03030; border: 1px solid rgba(180,40,40,0.2); }
+.type-defense { background: rgba(40, 100, 180, 0.12); color: #2a5a9a; border: 1px solid rgba(40,100,180,0.2); }
+.type-utility { background: rgba(40, 140, 80, 0.12); color: #2a7a3a; border: 1px solid rgba(40,140,80,0.2); }
+.type-healing { background: rgba(180, 140, 40, 0.12); color: #8a6a10; border: 1px solid rgba(180,140,40,0.2); }
+.type-dark { background: rgba(80, 0, 0, 0.2); color: #8a0000; border: 1px solid rgba(120,0,0,0.3); }
+.type-transfig { background: rgba(120, 60, 180, 0.12); color: #6a3a9a; border: 1px solid rgba(120,60,180,0.2); }
+
+.spell-difficulty {
+  font-size: 12px;
+  color: #7a6048;
+  padding: 3px 12px;
+  border: 1px solid rgba(138,112,80,0.3);
+  border-radius: 10px;
+}
+
+.spell-divider {
+  width: 60%;
+  margin: 0 auto 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b09070, transparent);
+}
+
+.spell-effect {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #4a3828;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.spell-detail {
+  font-size: 14px;
+  color: #6a5a40;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.spell-detail strong {
+  color: #4a3828;
+  font-family: 'IM Fell English', serif;
+}
+
+.spell-warning {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: rgba(120, 0, 0, 0.08);
+  border: 1px solid rgba(120, 0, 0, 0.2);
+  border-radius: 8px;
+  font-size: 13px;
+  color: #8a2020;
+  text-align: center;
+  font-style: italic;
+}
+
+.spell-quote {
+  margin-top: 14px;
+  font-style: italic;
+  color: #8a7050;
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* === PAGE NAVIGATION === */
+.page-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 15px;
+  z-index: 10;
+  position: relative;
+  width: 94%;
+  max-width: 600px;
+}
+.nav-btn {
+  padding: 8px 18px;
+  font-family: 'IM Fell English', serif;
+  font-size: 14px;
+  background: rgba(60, 40, 15, 0.12);
+  border: 1px solid #8a7050;
+  color: #8a7050;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-btn:hover {
+  background: rgba(201, 168, 76, 0.15);
+  border-color: #c9a84c;
+  color: #c9a84c;
+}
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.page-indicator {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 13px;
+  color: #6a5a40;
+}
+
+/* === SPELL EFFECT OVERLAY === */
+.spell-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  display: none;
+}
+.spell-fx.active { display: block; }
+
+/* Lumos */
+.fx-lumos {
+  background: radial-gradient(circle at 50% 40%, rgba(255,255,220,0.9), rgba(255,255,200,0.3) 40%, transparent 70%);
+  animation: lumos 1.5s ease-out forwards;
+}
+@keyframes lumos {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Nox */
+.fx-nox {
+  background: rgba(0, 0, 0, 0.95);
+  animation: nox 1.5s ease-in-out forwards;
+}
+@keyframes nox {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Expecto Patronum */
+.fx-patronum {
+  background: radial-gradient(circle at 50% 50%, rgba(180,210,255,0.6), rgba(100,160,255,0.2) 40%, transparent 70%);
+  animation: patronum 2.5s ease-out forwards;
+}
+@keyframes patronum {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1); }
+  80% { opacity: 0.8; }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+
+/* Expelliarmus */
+.fx-expelliarmus {
+  background: radial-gradient(circle at 50% 50%, rgba(255,50,50,0.5), rgba(255,100,50,0.2) 40%, transparent 65%);
+  animation: expelliarmus 1s ease-out forwards;
+}
+@keyframes expelliarmus {
+  0% { opacity: 0; transform: scale(0.3); }
+  30% { opacity: 1; transform: scale(1.2); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+
+/* Stupefy */
+.fx-stupefy {
+  background: radial-gradient(circle at 50% 50%, rgba(255,0,0,0.6), rgba(200,0,0,0.2) 40%, transparent 65%);
+  animation: stupefy 0.8s ease-out forwards;
+}
+@keyframes stupefy {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Protego */
+.fx-protego {
+  border: 4px solid rgba(100, 180, 255, 0.6);
+  border-radius: 50%;
+  width: 70vmin;
+  height: 70vmin;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.3);
+  background: radial-gradient(circle, rgba(100,180,255,0.1), transparent 60%);
+  animation: protego 1.2s ease-out forwards;
+}
+@keyframes protego {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* Incendio */
+.fx-incendio {
+  background: radial-gradient(ellipse at 50% 80%, rgba(255,100,0,0.7), rgba(255,50,0,0.3) 40%, transparent 70%);
+  animation: incendio 1.5s ease-out forwards;
+}
+@keyframes incendio {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Avada Kedavra */
+.fx-avada {
+  background: radial-gradient(circle at 50% 50%, rgba(0,255,0,0.7), rgba(0,180,0,0.2) 40%, transparent 65%);
+  animation: avada 1.2s ease-out forwards;
+}
+@keyframes avada {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  40% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Obliviate */
+.fx-obliviate {
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.9), rgba(200,200,255,0.4) 40%, transparent 70%);
+  animation: obliviate 2s ease-out forwards;
+}
+@keyframes obliviate {
+  0% { opacity: 0; filter: blur(0); }
+  30% { opacity: 1; filter: blur(2px); }
+  100% { opacity: 0; filter: blur(10px); }
+}
+
+/* Wingardium Leviosa */
+.fx-leviosa .float-obj {
+  position: fixed;
+  font-size: 30px;
+  animation: leviosa-float 2s ease-in-out forwards;
+}
+@keyframes leviosa-float {
+  0% { opacity: 0; transform: translateY(0); }
+  20% { opacity: 1; }
+  60% { transform: translateY(-120px); opacity: 1; }
+  100% { transform: translateY(-160px); opacity: 0; }
+}
+
+/* Accio */
+.fx-accio .accio-obj {
+  position: fixed;
+  font-size: 24px;
+  animation: accio-fly 1s ease-in forwards;
+}
+@keyframes accio-fly {
+  0% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); }
+}
+
+/* Riddikulus */
+.fx-riddikulus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 80px;
+  animation: riddikulus 1.5s ease-out forwards;
+}
+@keyframes riddikulus {
+  0% { opacity: 0; transform: scale(2) rotate(0deg); }
+  30% { opacity: 1; transform: scale(1) rotate(360deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.5) rotate(720deg); }
+}
+
+/* Sectumsempra */
+.fx-sectum {
+  animation: sectum-flash 0.6s ease-out forwards;
+}
+.fx-sectum .slash {
+  position: fixed;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #ff0000, transparent);
+  animation: slash-move 0.4s ease-out forwards;
+}
+@keyframes slash-move {
+  0% { width: 0; opacity: 1; }
+  100% { width: 80vw; opacity: 0; }
+}
+@keyframes sectum-flash {
+  0% { background: rgba(100,0,0,0.3); }
+  100% { background: transparent; }
+}
+
+.cast-feedback {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 32px;
+  color: #c9a84c;
+  text-shadow: 0 0 20px rgba(201,168,76,0.5);
+  z-index: 110;
+  pointer-events: none;
+  animation: feedback-pop 1.5s ease-out forwards;
+}
+@keyframes feedback-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  40% { transform: translate(-50%, -50%) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translateY(-30px); }
+}
+
+/* === BACK LINK === */
+.back-link {
+  color: #6a5a40;
+  text-decoration: none;
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 13px;
+  z-index: 10;
+  position: relative;
+  margin: 10px 0 25px;
+  transition: color 0.2s;
+}
+.back-link:hover { color: #c9a84c; }
+
+/* Mobile */
+@media (max-width: 500px) {
+  .book-title { font-size: 22px; }
+  .spell-incantation { font-size: 22px; }
+  .page { padding: 22px 18px 20px; }
+  .book { min-height: 420px; }
+}
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+<div class="spell-fx" id="spellFx"></div>
+
+<header class="header">
+  <div class="book-title">📖 魔法咒语手册</div>
+  <div class="book-subtitle">The Standard Book of Spells</div>
+</header>
+
+<!-- Cast bar -->
+<div class="cast-bar">
+  <input type="text" class="cast-input" id="castInput" placeholder="念出咒语..." autocomplete="off" spellcheck="false">
+  <button class="cast-btn" id="castBtn">🪄 施咒</button>
+</div>
+
+<!-- Filters -->
+<div class="filters" id="filters">
+  <button class="filter-btn active" data-filter="all">全部</button>
+  <button class="filter-btn" data-filter="attack">⚔️ 攻击</button>
+  <button class="filter-btn" data-filter="defense">🛡️ 防御</button>
+  <button class="filter-btn" data-filter="utility">✨ 实用</button>
+  <button class="filter-btn" data-filter="healing">💛 治疗</button>
+  <button class="filter-btn" data-filter="transfig">🔮 变形</button>
+  <button class="filter-btn" data-filter="dark">💀 黑魔法</button>
+</div>
+
+<!-- Book -->
+<div class="book-container">
+  <div class="book" id="book">
+    <div class="page" id="currentPage"></div>
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="page-nav">
+  <button class="nav-btn" id="prevBtn" disabled>← 上一页</button>
+  <span class="page-indicator" id="pageIndicator">第 1 页</span>
+  <button class="nav-btn" id="nextBtn">下一页 →</button>
+</div>
+
+<a href="../portal/" class="back-link">🏰 返回霍格沃茨门户</a>
+
+<script>
+// === SPELL DATABASE ===
+const SPELLS = [
+  {
+    name: "Lumos", pronunciation: "路摸思", type: "utility", typeName: "实用咒",
+    difficulty: "⭐", effect: "让魔杖尖端发出光芒，照亮黑暗。",
+    detail: "最基础的咒语之一，霍格沃茨一年级课程。虽然简单，但在无数危险时刻救过命。",
+    quote: ""Lumos！" — 哈利在密室中照亮了前方的道路。",
+    fx: "lumos"
+  },
+  {
+    name: "Nox", pronunciation: "诺克斯", type: "utility", typeName: "实用咒",
+    difficulty: "⭐", effect: "熄灭 Lumos 产生的光芒。",
+    detail: "Lumos 的反咒语。简单但必要——毕竟你不会想在潜行时发着光。",
+    fx: "nox"
+  },
+  {
+    name: "Expecto Patronum", pronunciation: "艾克斯派克多·帕特罗纳姆", type: "defense", typeName: "防御咒",
+    difficulty: "⭐⭐⭐⭐⭐", effect: "召唤守护神，驱散摄魂怪。",
+    detail: "极其高级的防御魔法。施咒者必须集中最快乐的记忆。每个巫师的守护神形态不同——哈利的是一头牡鹿。",
+    quote: ""集中你最幸福的记忆——让它充满你。" — 卢平教授",
+    fx: "patronum"
+  },
+  {
+    name: "Expelliarmus", pronunciation: "艾克斯派里阿姆斯", type: "attack", typeName: "攻击咒",
+    difficulty: "⭐⭐", effect: "缴械咒——击飞对手的魔杖。",
+    detail: "哈利·波特的标志性咒语。虽然被认为是基础咒语，但哈利曾用它击败了伏地魔。",
+    quote: ""缴械咒！这就是哈利波特的招牌。" — 死亡食徒们如此嘲笑，却最终被它击败。",
+    fx: "expelliarmus"
+  },
+  {
+    name: "Stupefy", pronunciation: "昏昏倒地", type: "attack", typeName: "攻击咒",
+    difficulty: "⭐⭐", effect: "昏迷咒——将对手击昏。",
+    detail: "DA（邓布利多军）训练中最常练习的咒语之一。发出红色光束，命中目标后使其昏迷。",
+    fx: "stupefy"
+  },
+  {
+    name: "Protego", pronunciation: "普罗特苟", type: "defense", typeName: "防御咒",
+    difficulty: "⭐⭐⭐", effect: "铁甲咒——产生隐形护盾，弹开咒语。",
+    detail: "标准防御咒语。熟练的巫师可以施展强力版本，甚至能弹开实体物品。",
+    fx: "protego"
+  },
+  {
+    name: "Wingardium Leviosa", pronunciation: "温加迪奥姆·勒维奥萨", type: "utility", typeName: "实用咒",
+    difficulty: "⭐", effect: "使物体悬浮升空。",
+    detail: "霍格沃茨一年级的经典咒语。重点在于发音——是 Levi-O-sa，不是 Levio-SA！",
+    quote: ""是 Levi-O-sa，不是 Levio-SA！" — 赫敏·格兰杰，永远的学霸",
+    fx: "leviosa"
+  },
+  {
+    name: "Accio", pronunciation: "阿克西奥", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐", effect: "飞来咒——将指定物品召唤到身边。",
+    detail: "四年级课程。哈利在三强争霸赛中用它召唤了火弩箭来对付匈牙利树蜂龙。",
+    quote: ""飞来，火弩箭！" — 哈利·波特，三强争霸赛第一关",
+    fx: "accio"
+  },
+  {
+    name: "Riddikulus", pronunciation: "力滴库路斯", type: "defense", typeName: "防御咒",
+    difficulty: "⭐⭐", effect: "将博格特变成滑稽的样子。",
+    detail: "对付博格特的专用咒语。关键是在念咒时集中想象一个搞笑的画面。纳威把斯内普教授变成了穿他奶奶衣服的样子。",
+    quote: ""你必须想象一些很滑稽的东西。" — 卢平教授",
+    fx: "riddikulus"
+  },
+  {
+    name: "Incendio", pronunciation: "因森迪奥", type: "attack", typeName: "攻击咒",
+    difficulty: "⭐⭐", effect: "从魔杖尖端喷出火焰。",
+    detail: "实用的火焰咒语，可以点燃壁炉、制造火焰屏障，或者在禁林中驱赶危险生物。",
+    fx: "incendio"
+  },
+  {
+    name: "Obliviate", pronunciation: "一忘皆空", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐⭐", effect: "遗忘咒——修改或消除目标的记忆。",
+    detail: "魔法部最常使用的咒语之一，用于维护保密法。洛哈特教授特别擅长此术——虽然最终搬起石头砸了自己的脚。",
+    quote: ""记忆是一种非常微妙的东西。" — 吉德罗·洛哈特（在失去记忆之前）",
+    fx: "obliviate"
+  },
+  {
+    name: "Petrificus Totalus", pronunciation: "统统石化", type: "attack", typeName: "攻击咒",
+    difficulty: "⭐⭐", effect: "全身束缚咒——使目标全身僵硬如石板。",
+    detail: "赫敏在一年级就对纳威使用过这个咒语（为了阻止他告状）。效果是暂时的，目标意识清醒但无法动弹。",
+    quote: "纳威直挺挺地倒在了地上。"对不起，纳威。" — 赫敏说。"
+  },
+  {
+    name: "Sectumsempra", pronunciation: "神锋无影", type: "dark", typeName: "黑魔法",
+    difficulty: "⭐⭐⭐⭐", effect: "如同隐形利剑般在目标身上造成深深的伤口。",
+    detail: "混血王子（斯内普）发明的咒语，写在他的魔药学课本边缘。哈利在不知道效果的情况下对马尔福使用了它。",
+    warning: "⚠️ 危险咒语 — 可造成严重伤害，使用需极度谨慎",
+    quote: ""给敌人用的。" — 混血王子的笔记",
+    fx: "sectum"
+  },
+  {
+    name: "Avada Kedavra", pronunciation: "阿瓦达·啃大瓜", type: "dark", typeName: "黑魔法",
+    difficulty: "⭐⭐⭐⭐⭐", effect: "杀戮咒——不可饶恕咒之一。发出绿色闪光，瞬间夺取生命。",
+    detail: "三大不可饶恕咒中最可怕的一个。无法阻挡，无法治愈。历史上唯一存活的人是哈利·波特——因为母亲莉莉的爱的牺牲。",
+    warning: "🚫 不可饶恕咒 — 使用此咒语会被判处阿兹卡班终身监禁",
+    quote: ""不是所有人都能施展不可饶恕咒。你需要真心想要伤害对方。" — 巴蒂·克劳奇二世",
+    fx: "avada"
+  },
+  {
+    name: "Crucio", pronunciation: "钻心剜骨", type: "dark", typeName: "黑魔法",
+    difficulty: "⭐⭐⭐⭐⭐", effect: "钻心咒——不可饶恕咒之一。让目标承受极端痛苦。",
+    detail: "纳威的父母就是被贝拉特里克斯用此咒折磨至疯。这是伏地魔最喜欢的惩罚手段。",
+    warning: "🚫 不可饶恕咒 — 使用此咒语会被判处阿兹卡班终身监禁"
+  },
+  {
+    name: "Imperio", pronunciation: "魂魄出窍", type: "dark", typeName: "黑魔法",
+    difficulty: "⭐⭐⭐⭐⭐", effect: "夺魂咒——不可饶恕咒之一。完全控制目标的意志。",
+    detail: "中咒者会感到一种奇妙的放空感。哈利是极少数能抵抗此咒的巫师之一。",
+    warning: "🚫 不可饶恕咒 — 使用此咒语会被判处阿兹卡班终身监禁",
+    quote: ""抵抗它需要真正的意志力。" — 假穆迪教授"
+  },
+  {
+    name: "Episkey", pronunciation: "愈合如初", type: "healing", typeName: "治疗咒",
+    difficulty: "⭐⭐", effect: "治愈轻伤，如流鼻血或骨裂。",
+    detail: "实用的治疗咒语。卢娜曾在火车上帮哈利治好了被马尔福打断的鼻子。",
+    quote: ""Episkey！" — 卢娜·洛夫古德，淡定如常"
+  },
+  {
+    name: "Reparo", pronunciation: "恢复如初", type: "utility", typeName: "实用咒",
+    difficulty: "⭐", effect: "修复破损的物体。",
+    detail: "日常生活中最实用的咒语之一。赫敏用它修好过哈利的眼镜无数次。",
+    quote: ""修好了！" — 赫敏，大概修了三十次哈利的眼镜"
+  },
+  {
+    name: "Alohomora", pronunciation: "阿拉霍洞开", type: "utility", typeName: "实用咒",
+    difficulty: "⭐", effect: "打开锁住的门和窗户。",
+    detail: "霍格沃茨一年级就教的开锁咒。赫敏在一年级用它打开了通往三头犬路威的走廊。",
+    quote: ""阿拉霍洞开！" — 赫敏，解锁了第一次冒险之门"
+  },
+  {
+    name: "Aguamenti", pronunciation: "清水如泉", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐", effect: "从魔杖尖端喷出清水。",
+    detail: "可以用来灭火、喝水、或者在需要时制造水流。哈利曾用它试图扑灭地狱之火（虽然没成功）。"
+  },
+  {
+    name: "Expecto Patronum", skip: true
+  },
+  {
+    name: "Diffindo", pronunciation: "四分五裂", type: "attack", typeName: "攻击咒",
+    difficulty: "⭐⭐", effect: "切割咒——精确地切开目标。",
+    detail: "既可以用于战斗，也可以用于日常——比如裁剪羊皮纸。控制力度很重要。"
+  },
+  {
+    name: "Impedimenta", pronunciation: "障碍重重", type: "defense", typeName: "防御咒",
+    difficulty: "⭐⭐", effect: "减速或阻止向你移动的目标。",
+    detail: "DA 训练中的重要防御咒语。可以暂时冻结或大幅减慢目标的移动速度。"
+  },
+  {
+    name: "Confundo", pronunciation: "混淆视听", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐⭐", effect: "混淆咒——使目标精神混乱，判断力下降。",
+    detail: "赫敏曾偷偷对魁地奇选拔赛的麦克拉根使用此咒，帮助罗恩入选。",
+    quote: ""我完全不知道赫敏做了什么。" — 哈利·波特（其实他知道）"
+  },
+  {
+    name: "Finite Incantatem", pronunciation: "终了结束", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐", effect: "终止当前正在生效的咒语。",
+    detail: "通用的反咒语。可以解除大部分持续性魔法效果。斯内普教授在决斗俱乐部上使用过它。"
+  },
+  {
+    name: "Levicorpus", pronunciation: "倒挂金钩", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐⭐", effect: "将目标倒挂在空中。",
+    detail: "又一个混血王子（斯内普）发明的咒语。詹姆斯·波特年轻时曾用它欺负斯内普——这段记忆让哈利非常震惊。",
+    quote: ""谁想看我把斯尼维利的内裤扒下来？" — 詹姆斯·波特（年少轻狂）"
+  },
+  {
+    name: "Morsmordre", pronunciation: "尸骨再现", type: "dark", typeName: "黑魔法",
+    difficulty: "⭐⭐⭐⭐", effect: "在天空中投射黑魔标记。",
+    detail: "食死徒的标志——一个骷髅头吐出蛇的图案。每当它出现在天空，就意味着有人被杀。",
+    warning: "⚠️ 食死徒标记 — 施展此咒语会引发恐慌"
+  },
+  {
+    name: "Prior Incantato", pronunciation: "闪回咒", type: "utility", typeName: "实用咒",
+    difficulty: "⭐⭐⭐", effect: "显示魔杖最后施展的咒语。",
+    detail: "可以用来检查魔杖的使用历史。哈利和伏地魔的魔杖发生的"闪回"现象（因为共享凤凰羽毛杖芯）是此咒的极端表现。"
+  }
+].filter(s => !s.skip);
+
+// === STATE ===
+let currentFilter = 'all';
+let filteredSpells = [...SPELLS];
+let currentIdx = 0;
+
+// === DOM ===
+const $page = document.getElementById('currentPage');
+const $prev = document.getElementById('prevBtn');
+const $next = document.getElementById('nextBtn');
+const $indicator = document.getElementById('pageIndicator');
+const $castInput = document.getElementById('castInput');
+const $fx = document.getElementById('spellFx');
+
+// === AMBIENT DUST ===
+(function makeDust() {
+  const c = document.getElementById('ambient');
+  for (let i = 0; i < 20; i++) {
+    const d = document.createElement('div');
+    d.className = 'dust';
+    d.style.left = Math.random() * 100 + '%';
+    d.style.animationDuration = (8 + Math.random() * 12) + 's';
+    d.style.animationDelay = Math.random() * 10 + 's';
+    c.appendChild(d);
+  }
+})();
+
+// === RENDER PAGE ===
+function renderPage(spell, direction) {
+  if (!spell) return;
+
+  // Page turn sound
+  if (direction) HPS.play('page');
+
+  // Animation class
+  if (direction) {
+    $page.classList.add('turning-out');
+    setTimeout(() => {
+      $page.innerHTML = buildSpellHTML(spell);
+      $page.classList.remove('turning-out');
+      $page.classList.add('turning-in');
+      setTimeout(() => $page.classList.remove('turning-in'), 500);
+    }, 300);
+  } else {
+    $page.innerHTML = buildSpellHTML(spell);
+  }
+
+  // Update nav
+  $prev.disabled = currentIdx === 0;
+  $next.disabled = currentIdx >= filteredSpells.length - 1;
+  $indicator.textContent = `第 ${currentIdx + 1} / ${filteredSpells.length} 页`;
+}
+
+function buildSpellHTML(spell) {
+  const typeClass = {
+    attack: 'type-attack', defense: 'type-defense', utility: 'type-utility',
+    healing: 'type-healing', dark: 'type-dark', transfig: 'type-transfig'
+  }[spell.type] || 'type-utility';
+
+  let html = `
+    <div class="spell-page-header">${spell.typeName || '咒语'}</div>
+    <div class="spell-incantation">${spell.name}</div>
+    <div class="spell-pronunciation">[${spell.pronunciation}]</div>
+    <div class="spell-meta">
+      <span class="spell-type-badge ${typeClass}">${spell.typeName}</span>
+      <span class="spell-difficulty">难度 ${spell.difficulty || '⭐'}</span>
+    </div>
+    <div class="spell-divider"></div>
+    <div class="spell-effect">${spell.effect}</div>
+    <div class="spell-detail">${spell.detail}</div>
+  `;
+
+  if (spell.warning) {
+    html += `<div class="spell-warning">${spell.warning}</div>`;
+  }
+  if (spell.quote) {
+    html += `<div class="spell-quote">${spell.quote}</div>`;
+  }
+
+  if (spell.fx) {
+    html += `<div style="text-align:center;margin-top:14px;font-size:12px;color:#a08060;font-style:italic;">💡 在上方输入 "${spell.name}" 试试施咒效果！</div>`;
+  }
+
+  return html;
+}
+
+// === NAVIGATION ===
+$prev.addEventListener('click', () => {
+  if (currentIdx > 0) {
+    currentIdx--;
+    renderPage(filteredSpells[currentIdx], 'prev');
+  }
+});
+$next.addEventListener('click', () => {
+  if (currentIdx < filteredSpells.length - 1) {
+    currentIdx++;
+    renderPage(filteredSpells[currentIdx], 'next');
+  }
+});
+
+// Keyboard nav
+document.addEventListener('keydown', (e) => {
+  if (document.activeElement === $castInput) return;
+  if (e.key === 'ArrowLeft') $prev.click();
+  if (e.key === 'ArrowRight') $next.click();
+});
+
+// Touch swipe
+let touchStartX = 0;
+document.querySelector('.book-container').addEventListener('touchstart', e => {
+  touchStartX = e.touches[0].clientX;
+});
+document.querySelector('.book-container').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) {
+    if (dx < 0) $next.click(); else $prev.click();
+  }
+});
+
+// === FILTERS ===
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    filteredSpells = currentFilter === 'all' ? [...SPELLS] : SPELLS.filter(s => s.type === currentFilter);
+    currentIdx = 0;
+    renderPage(filteredSpells[0]);
+  });
+});
+
+// === CAST SPELL ===
+const FX_MAP = {};
+SPELLS.forEach(s => { if (s.fx) FX_MAP[s.name.toLowerCase()] = s; });
+
+function castSpell(input) {
+  const clean = input.trim().toLowerCase();
+  if (!clean) return;
+
+  // Find matching spell
+  let match = FX_MAP[clean];
+  if (!match) {
+    // Fuzzy: check if input is contained in or contains spell name
+    for (const [key, spell] of Object.entries(FX_MAP)) {
+      if (key.includes(clean) || clean.includes(key.split(' ')[0])) {
+        match = spell;
+        break;
+      }
+    }
+  }
+
+  if (match && match.fx) {
+    HPS.play('cast');
+    triggerFx(match.fx, match.name);
+    // Navigate to that spell
+    const idx = filteredSpells.findIndex(s => s.name === match.name);
+    if (idx >= 0) {
+      currentIdx = idx;
+      renderPage(filteredSpells[currentIdx], 'next');
+    }
+  } else {
+    // Unknown spell feedback
+    HPS.play('error');
+    showFeedback("✨ 咒语无效...");
+  }
+  $castInput.value = '';
+}
+
+function triggerFx(fxName, spellName) {
+  // Clear previous
+  $fx.className = 'spell-fx active';
+  $fx.innerHTML = '';
+
+  switch(fxName) {
+    case 'lumos':
+      $fx.innerHTML = '<div class="fx-lumos" style="position:fixed;inset:0;"></div>';
+      break;
+    case 'nox':
+      $fx.innerHTML = '<div class="fx-nox" style="position:fixed;inset:0;"></div>';
+      break;
+    case 'patronum':
+      $fx.innerHTML = '<div class="fx-patronum" style="position:fixed;inset:0;"></div>';
+      HPS.play('sparkle');
+      showFeedback("🦌 Expecto Patronum!");
+      break;
+    case 'expelliarmus':
+      $fx.innerHTML = '<div class="fx-expelliarmus" style="position:fixed;inset:0;"></div>';
+      showFeedback("⚡ Expelliarmus!");
+      break;
+    case 'stupefy':
+      $fx.innerHTML = '<div class="fx-stupefy" style="position:fixed;inset:0;"></div>';
+      break;
+    case 'protego':
+      $fx.innerHTML = '<div class="fx-protego"></div>';
+      break;
+    case 'incendio':
+      $fx.innerHTML = '<div class="fx-incendio" style="position:fixed;inset:0;"></div>';
+      break;
+    case 'avada':
+      $fx.innerHTML = '<div class="fx-avada" style="position:fixed;inset:0;"></div>';
+      showFeedback("💀 Avada Kedavra...");
+      break;
+    case 'obliviate':
+      $fx.innerHTML = '<div class="fx-obliviate" style="position:fixed;inset:0;"></div>';
+      showFeedback("💫 你在想什么来着？");
+      break;
+    case 'leviosa': {
+      const container = document.createElement('div');
+      container.className = 'fx-leviosa';
+      container.style.cssText = 'position:fixed;inset:0;';
+      const emojis = ['🪶', '📚', '🧹', '🎒', '🧪'];
+      for (let i = 0; i < 6; i++) {
+        const obj = document.createElement('div');
+        obj.className = 'float-obj';
+        obj.textContent = emojis[i % emojis.length];
+        obj.style.left = (15 + Math.random() * 70) + '%';
+        obj.style.bottom = '20%';
+        obj.style.animationDelay = (i * 0.15) + 's';
+        container.appendChild(obj);
+      }
+      $fx.appendChild(container);
+      showFeedback("🪶 Levi-O-sa!");
+      break;
+    }
+    case 'accio': {
+      const container = document.createElement('div');
+      container.className = 'fx-accio';
+      container.style.cssText = 'position:fixed;inset:0;';
+      const items = ['🧹', '📖', '🪄', '🏆', '🧣'];
+      for (let i = 0; i < 5; i++) {
+        const obj = document.createElement('div');
+        obj.className = 'accio-obj';
+        obj.textContent = items[i];
+        const startX = (Math.random() > 0.5 ? -10 : 110);
+        const startY = Math.random() * 100;
+        obj.style.left = startX + '%';
+        obj.style.top = startY + '%';
+        obj.style.setProperty('--tx', (50 - startX) * 0.8 + 'vw');
+        obj.style.setProperty('--ty', (50 - startY) * 0.5 + 'vh');
+        obj.style.animationDelay = (i * 0.1) + 's';
+        container.appendChild(obj);
+      }
+      $fx.appendChild(container);
+      showFeedback("🧲 Accio!");
+      break;
+    }
+    case 'riddikulus':
+      $fx.innerHTML = '<div class="fx-riddikulus" style="position:fixed;inset:0;">🤡</div>';
+      showFeedback("😂 Riddikulus!");
+      break;
+    case 'sectum': {
+      const container = document.createElement('div');
+      container.className = 'fx-sectum';
+      container.style.cssText = 'position:fixed;inset:0;';
+      for (let i = 0; i < 3; i++) {
+        const slash = document.createElement('div');
+        slash.className = 'slash';
+        slash.style.top = (30 + i * 15) + '%';
+        slash.style.left = '10%';
+        slash.style.animationDelay = (i * 0.15) + 's';
+        container.appendChild(slash);
+      }
+      $fx.appendChild(container);
+      break;
+    }
+  }
+
+  // Auto-hide
+  setTimeout(() => {
+    $fx.className = 'spell-fx';
+    $fx.innerHTML = '';
+  }, 3000);
+}
+
+function showFeedback(text) {
+  const fb = document.createElement('div');
+  fb.className = 'cast-feedback';
+  fb.textContent = text;
+  document.body.appendChild(fb);
+  setTimeout(() => fb.remove(), 1500);
+}
+
+$castInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') castSpell($castInput.value);
+});
+document.getElementById('castBtn').addEventListener('click', () => castSpell($castInput.value));
+
+// === SEARCH (also filters by text) ===
+$castInput.addEventListener('input', () => {
+  const q = $castInput.value.trim().toLowerCase();
+  if (q.length < 2) {
+    // Reset to current filter
+    filteredSpells = currentFilter === 'all' ? [...SPELLS] : SPELLS.filter(s => s.type === currentFilter);
+    currentIdx = 0;
+    renderPage(filteredSpells[0]);
+    return;
+  }
+  // Search
+  filteredSpells = SPELLS.filter(s =>
+    s.name.toLowerCase().includes(q) ||
+    s.pronunciation.includes(q) ||
+    s.effect.includes(q) ||
+    (s.typeName && s.typeName.includes(q))
+  );
+  if (filteredSpells.length > 0) {
+    currentIdx = 0;
+    renderPage(filteredSpells[0]);
+  }
+});
+
+// === INIT ===
+renderPage(SPELLS[0]);
+document.body.appendChild(HPS.createToggleBtn());
+</script>
+</body>
+</html>

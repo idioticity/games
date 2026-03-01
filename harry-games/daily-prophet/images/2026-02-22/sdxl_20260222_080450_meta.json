@@ -1,0 +1,12 @@
+{
+  "prompt": "A dramatic wizarding newspaper photograph, vintage sepia tone with magical shimmer. A translucent silvery ghost of a medieval nobleman wearing an Elizabethan ruff collar, his head barely attached and tilting to one side, floating inside a colorful candy shop filled with shelves of magical sweets and chocolates. Behind him, spectacular fireworks shaped like a massive Chinese Fireball dragon made of golden and crimson sparks spiral through the air. The ghost is making a dismissive go away gesture at the camera. Warm candlelight illumination mixed with dramatic firework glow. Photorealistic, cinematic lighting, Harry Potter universe aesthetic, magical newspaper photo style",
+  "negative_prompt": "blurry, watermark, text, low quality, deformed",
+  "model": "sdxl",
+  "size": "1024x1024",
+  "steps": 25,
+  "seed": null,
+  "files": [
+    "/Users/agent/claws/harry-potter/games/daily-prophet/images/2026-02-22/sdxl_20260222_080450_gen_00001_.png"
+  ],
+  "timestamp": "2026-02-22T08:04:50"
+}

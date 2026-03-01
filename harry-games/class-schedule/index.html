@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📜 霍格沃茨课程表 | Hogwarts Class Schedule</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&family=MedievalSharp&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Crimson Text', Georgia, serif;
+            min-height: 100vh;
+            background: #2a1810;
+            color: #3a2a1a;
+            overflow-x: hidden;
+        }
+
+        /* Parchment background */
+        .parchment-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 50%, rgba(255,248,230,0.03) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(255,248,230,0.02) 0%, transparent 50%),
+                linear-gradient(180deg, #3a2515 0%, #2a1810 50%, #1a0f08 100%);
+            z-index: 0;
+        }
+
+        .container {
+            position: relative; z-index: 1;
+            max-width: 1100px; margin: 0 auto; padding: 20px;
+        }
+
+        /* Header - wax seal style */
+        .header {
+            text-align: center; padding: 30px 20px 20px;
+        }
+        .header .crest {
+            font-size: 60px; margin-bottom: 10px;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .header h1 {
+            font-family: 'Cinzel', serif; font-weight: 900;
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            color: #f0d890; text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+            letter-spacing: 3px; margin-bottom: 6px;
+        }
+        .header .subtitle {
+            font-family: 'MedievalSharp', cursive;
+            color: #c8a86e; font-size: 1.05rem; font-style: italic;
+        }
+
+        /* Year selector */
+        .year-selector {
+            display: flex; justify-content: center; gap: 8px;
+            margin: 18px 0 22px; flex-wrap: wrap;
+        }
+        .year-btn {
+            background: linear-gradient(135deg, #4a3525, #3a2515);
+            border: 1px solid #6a5535; color: #d4b878;
+            padding: 7px 16px; border-radius: 20px; cursor: pointer;
+            font-family: 'Cinzel', serif; font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+        .year-btn:hover, .year-btn.active {
+            background: linear-gradient(135deg, #8b6914, #a07828);
+            color: #fff; border-color: #d4a030;
+            box-shadow: 0 0 12px rgba(212,160,48,0.4);
+        }
+
+        /* Day tabs */
+        .day-tabs {
+            display: flex; justify-content: center; gap: 4px;
+            margin-bottom: 18px; flex-wrap: wrap;
+        }
+        .day-tab {
+            background: linear-gradient(180deg, #e8d5b0, #d4c098);
+            border: 1px solid #b8a070; color: #5a4530;
+            padding: 8px 14px; border-radius: 8px 8px 0 0; cursor: pointer;
+            font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 700;
+            transition: all 0.3s; position: relative;
+        }
+        .day-tab:hover { background: linear-gradient(180deg, #f0ddb8, #e0c8a0); }
+        .day-tab.active {
+            background: linear-gradient(180deg, #f5e6c8, #f0ddb8);
+            border-bottom-color: #f5e6c8; color: #3a2010;
+            box-shadow: 0 -2px 8px rgba(180,140,60,0.3);
+            transform: translateY(-2px);
+        }
+
+        /* Schedule parchment */
+        .schedule-parchment {
+            background: linear-gradient(135deg, #f5e6c8 0%, #eddcb4 30%, #e8d5a8 60%, #f0dbb0 100%);
+            border-radius: 12px; padding: 24px;
+            box-shadow: 
+                0 4px 20px rgba(0,0,0,0.4),
+                inset 0 0 60px rgba(139,109,66,0.15);
+            border: 2px solid #c8a870;
+            position: relative; overflow: hidden;
+            min-height: 400px;
+        }
+        .schedule-parchment::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+        /* Wax seal decoration */
+        .schedule-parchment::after {
+            content: '🔮'; position: absolute; top: -8px; right: 20px;
+            font-size: 32px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        /* Day title in parchment */
+        .day-title {
+            font-family: 'Cinzel', serif; font-weight: 900;
+            font-size: 1.3rem; color: #5a3a18;
+            text-align: center; margin-bottom: 18px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #c8a870;
+            text-shadow: 1px 1px 0 rgba(255,255,255,0.3);
+        }
+
+        /* Time slots */
+        .time-slot {
+            display: flex; align-items: stretch; margin-bottom: 10px;
+            min-height: 70px;
+        }
+        .time-label {
+            width: 75px; min-width: 75px;
+            font-family: 'MedievalSharp', cursive; font-size: 0.85rem;
+            color: #7a6040; display: flex; align-items: center;
+            justify-content: center; text-align: center;
+            border-right: 2px dashed #c8a870; padding-right: 10px;
+        }
+        .class-card {
+            flex: 1; margin-left: 12px; padding: 12px 16px;
+            border-radius: 8px; cursor: pointer;
+            transition: all 0.3s; position: relative;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .class-card:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        .class-card .class-icon { font-size: 1.4rem; margin-right: 8px; float: left; }
+        .class-card .class-name {
+            font-family: 'Cinzel', serif; font-weight: 700;
+            font-size: 1rem; color: #2a1a0a; margin-bottom: 3px;
+        }
+        .class-card .class-info {
+            font-size: 0.82rem; color: #6a5a40; font-style: italic;
+        }
+        .class-card .house-badge {
+            position: absolute; top: 8px; right: 10px;
+            font-size: 0.7rem; opacity: 0.7;
+        }
+
+        /* Free period */
+        .free-period {
+            flex: 1; margin-left: 12px; padding: 12px 16px;
+            display: flex; align-items: center;
+            color: #a0906a; font-style: italic;
+            font-family: 'MedievalSharp', cursive;
+            border: 1px dashed #c8b890; border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Class colors */
+        .class-transfiguration { background: linear-gradient(135deg, #e8d0d0, #f0dada); border-left: 4px solid #a04040; }
+        .class-potions { background: linear-gradient(135deg, #d0e0d0, #daf0da); border-left: 4px solid #408040; }
+        .class-dada { background: linear-gradient(135deg, #d0d0e8, #dadaf0); border-left: 4px solid #4040a0; }
+        .class-charms { background: linear-gradient(135deg, #e8e0d0, #f0e8da); border-left: 4px solid #a08040; }
+        .class-herbology { background: linear-gradient(135deg, #d8e8d0, #e0f0d8); border-left: 4px solid #60a040; }
+        .class-history { background: linear-gradient(135deg, #e0d8d0, #e8e0d8); border-left: 4px solid #8a7a60; }
+        .class-astronomy { background: linear-gradient(135deg, #d0d8e8, #d8e0f0); border-left: 4px solid #4060a0; }
+        .class-flying { background: linear-gradient(135deg, #e0e8f0, #e8f0f8); border-left: 4px solid #5080b0; }
+        .class-divination { background: linear-gradient(135deg, #e8d8e8, #f0e0f0); border-left: 4px solid #8040a0; }
+        .class-care { background: linear-gradient(135deg, #e0d8c8, #e8e0d0); border-left: 4px solid #a08030; }
+        .class-muggle { background: linear-gradient(135deg, #d8d8d8, #e0e0e0); border-left: 4px solid #707070; }
+        .class-runes { background: linear-gradient(135deg, #e0d0c0, #e8d8c8); border-left: 4px solid #906030; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10,5,0,0.75); z-index: 100;
+            display: none; align-items: center; justify-content: center;
+            padding: 20px; backdrop-filter: blur(3px);
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: linear-gradient(135deg, #f5e6c8, #eddcb4, #f0dbb0);
+            border-radius: 16px; padding: 30px; max-width: 480px; width: 100%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border: 3px solid #c8a870; position: relative;
+            animation: modalIn 0.3s ease-out;
+        }
+        @keyframes modalIn {
+            from { transform: scale(0.85) translateY(20px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .modal-close {
+            position: absolute; top: 12px; right: 16px;
+            background: none; border: none; font-size: 1.5rem;
+            cursor: pointer; color: #8a6a40; transition: color 0.2s;
+        }
+        .modal-close:hover { color: #a04040; }
+        .modal-icon { font-size: 3rem; text-align: center; margin-bottom: 12px; }
+        .modal h2 {
+            font-family: 'Cinzel', serif; font-weight: 900;
+            color: #3a2010; text-align: center; margin-bottom: 4px;
+            font-size: 1.4rem;
+        }
+        .modal .modal-teacher {
+            text-align: center; color: #7a6040;
+            font-family: 'MedievalSharp', cursive; margin-bottom: 14px;
+        }
+        .modal-details {
+            background: rgba(255,255,255,0.3); border-radius: 8px;
+            padding: 14px; margin-bottom: 12px;
+        }
+        .modal-details p {
+            margin-bottom: 6px; font-size: 0.95rem; color: #4a3a20;
+        }
+        .modal-details p strong { color: #3a2010; }
+        .modal-desc {
+            font-style: italic; color: #5a4a30; line-height: 1.6;
+            border-top: 1px solid #c8a870; padding-top: 12px;
+            font-size: 0.95rem;
+        }
+        .modal-warning {
+            margin-top: 10px; padding: 8px 12px;
+            background: rgba(160,60,60,0.1); border-radius: 6px;
+            border-left: 3px solid #a04040;
+            font-size: 0.85rem; color: #804030;
+        }
+
+        /* Back link */
+        .back-link {
+            display: inline-block; margin-bottom: 16px;
+            color: #c8a86e; text-decoration: none;
+            font-family: 'MedievalSharp', cursive; font-size: 0.95rem;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: #f0d890; }
+
+        /* Footer */
+        .footer {
+            text-align: center; margin-top: 30px; padding: 16px;
+            color: #6a5a40; font-size: 0.8rem;
+            font-family: 'MedievalSharp', cursive;
+        }
+        .footer a { color: #c8a86e; text-decoration: none; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .container { padding: 10px; }
+            .schedule-parchment { padding: 14px; }
+            .time-slot { flex-direction: column; }
+            .time-label {
+                width: 100%; border-right: none;
+                border-bottom: 1px dashed #c8a870;
+                padding: 6px 0; margin-bottom: 6px; justify-content: flex-start;
+            }
+            .class-card, .free-period { margin-left: 0; }
+            .day-tab { padding: 6px 10px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="parchment-bg"></div>
+    <div class="container">
+        <a href="../portal/" class="back-link">← 返回霍格沃茨门户</a>
+        <div class="header">
+            <div class="crest">🏰</div>
+            <h1>霍格沃茨课程表</h1>
+            <div class="subtitle">Hogwarts School of Witchcraft and Wizardry — Class Schedule</div>
+        </div>
+        <div class="year-selector" id="yearSelector"></div>
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="schedule-parchment" id="scheduleParchment">
+            <div class="day-title" id="dayTitle"></div>
+            <div id="scheduleContent"></div>
+        </div>
+        <div class="footer">
+            📜 由霍格沃茨教务处发布 · 副校长 米勒娃·麦格 签发<br>
+            <a href="../portal/">🏰 霍格沃茨门户</a>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+        <div class="modal">
+            <button class="modal-close" onclick="closeModal()">✕</button>
+            <div class="modal-icon" id="modalIcon"></div>
+            <h2 id="modalTitle"></h2>
+            <div class="modal-teacher" id="modalTeacher"></div>
+            <div class="modal-details" id="modalDetails"></div>
+            <div class="modal-desc" id="modalDesc"></div>
+            <div class="modal-warning" id="modalWarning" style="display:none"></div>
+        </div>
+    </div>
+
+    <script>
+    const CLASSES = {
+        transfiguration: {
+            name: '变形术', nameEn: 'Transfiguration', icon: '🦊',
+            teacher: '米勒娃·麦格 教授', teacherEn: 'Prof. McGonagall',
+            classroom: '变形术教室 · 一楼', cssClass: 'class-transfiguration',
+            desc: '学习将物体从一种形态变为另一种形态的高深魔法。需要极强的专注力与精确的咒语发音。',
+            years: [1,2,3,4,5,6,7],
+            warning: '严禁在课堂上将同学变成动物！（韦斯莱兄弟，说的就是你们。）'
+        },
+        potions: {
+            name: '魔药学', nameEn: 'Potions', icon: '🧪',
+            teacher: '西弗勒斯·斯内普 教授', teacherEn: 'Prof. Snape',
+            classroom: '地下教室 · 地牢', cssClass: 'class-potions',
+            desc: '在阴暗的地牢中学习调配各种魔药——从治愈药水到福灵剂。注意温度和搅拌方向！',
+            years: [1,2,3,4,5,6],
+            warning: '斯内普教授不接受迟到。扣分是最轻的惩罚。'
+        },
+        dada: {
+            name: '黑魔法防御术', nameEn: 'Defence Against the Dark Arts', icon: '⚔️',
+            teacher: '莱姆斯·卢平 教授', teacherEn: 'Prof. Lupin',
+            classroom: '三楼走廊 · 3C教室', cssClass: 'class-dada',
+            desc: '学习抵御黑魔法生物和咒语，包括博格特、摄魂怪防御术等实战技能。',
+            years: [1,2,3,4,5,6,7],
+            warning: '本课程教师每年更换，请以学期初公告为准。'
+        },
+        charms: {
+            name: '魔咒学', nameEn: 'Charms', icon: '✨',
+            teacher: '费力维 教授', teacherEn: 'Prof. Flitwick',
+            classroom: '魔咒走廊 · 2F', cssClass: 'class-charms',
+            desc: '掌握各种实用魔咒：悬浮咒、召唤咒、欢乐咒……费力维教授身材虽小，魔法精湛！',
+            years: [1,2,3,4,5,6,7]
+        },
+        herbology: {
+            name: '草药学', nameEn: 'Herbology', icon: '🌿',
+            teacher: '波莫娜·斯普劳特 教授', teacherEn: 'Prof. Sprout',
+            classroom: '温室 · 3号', cssClass: 'class-herbology',
+            desc: '在温室中照料各种魔法植物——曼德拉草、触手荚、跳跳球茎……记得戴好耳罩！',
+            years: [1,2,3,4,5],
+            warning: '处理曼德拉草时必须佩戴耳罩。这不是建议，是命令。'
+        },
+        history: {
+            name: '魔法史', nameEn: 'History of Magic', icon: '📚',
+            teacher: '卡斯伯特·宾斯 教授（幽灵）', teacherEn: 'Prof. Binns',
+            classroom: '四楼 · 4F', cssClass: 'class-history',
+            desc: '由霍格沃茨唯一的幽灵教授讲授，内容涵盖妖精叛乱、国际巫师联合会等。温馨提示：准备提神咒。',
+            years: [1,2,3,4,5]
+        },
+        astronomy: {
+            name: '天文学', nameEn: 'Astronomy', icon: '🔭',
+            teacher: '奥罗拉·辛尼斯特拉 教授', teacherEn: 'Prof. Sinistra',
+            classroom: '天文塔 · 塔顶', cssClass: 'class-astronomy',
+            desc: '在霍格沃茨最高的天文塔上观测星空，绘制星图，了解天体对魔法的影响。',
+            years: [1,2,3,4,5],
+            warning: '夜间课程，请注意保暖。严禁在塔顶施放烟花。'
+        },
+        flying: {
+            name: '飞行课', nameEn: 'Flying', icon: '🧹',
+            teacher: '罗琳达·霍琦 夫人', teacherEn: 'Madam Hooch',
+            classroom: '训练场 · 户外', cssClass: 'class-flying',
+            desc: '学习骑乘飞天扫帚的基本技巧。鹰眼般的霍琦夫人可不允许任何莽撞行为……大多数时候。',
+            years: [1]
+        },
+        divination: {
+            name: '占卜学', nameEn: 'Divination', icon: '🔮',
+            teacher: '西比尔·特里劳妮 教授', teacherEn: 'Prof. Trelawney',
+            classroom: '北塔 · 阁楼', cssClass: 'class-divination',
+            desc: '在弥漫着熏香的阁楼中凝视水晶球、解读茶叶……特里劳妮教授每学期至少预言你死三次。',
+            years: [3,4,5,6,7]
+        },
+        care: {
+            name: '神奇动物保护学', nameEn: 'Care of Magical Creatures', icon: '🦅',
+            teacher: '鲁伯·海格 教授', teacherEn: 'Prof. Hagrid',
+            classroom: '海格小屋 · 户外', cssClass: 'class-care',
+            desc: '跟随热情（有时过于热情）的海格教授，近距离接触鹰头马身有翼兽、爆尾螺等"温顺"的生物。',
+            years: [3,4,5,6,7],
+            warning: '课本可能会咬人。请抚摸书脊后再打开。'
+        },
+        muggle: {
+            name: '麻瓜研究', nameEn: 'Muggle Studies', icon: '🔌',
+            teacher: '查丽蒂·伯比奇 教授', teacherEn: 'Prof. Burbage',
+            classroom: '五楼 · 5B', cssClass: 'class-muggle',
+            desc: '从巫师视角研究麻瓜的生活方式——电力、橡皮鸭、地铁……他们到底是怎么在没有魔法的情况下生活的？',
+            years: [3,4,5,6,7]
+        },
+        runes: {
+            name: '古代魔文', nameEn: 'Ancient Runes', icon: '᛭',
+            teacher: '芭丝谢达·巴布灵 教授', teacherEn: 'Prof. Babbling',
+            classroom: '六楼 · 6A', cssClass: 'class-runes',
+            desc: '解读古老的魔法符文，翻译远古文献。赫敏·格兰杰的最爱课程。',
+            years: [3,4,5,6,7]
+        }
+    };
+
+    const DAYS = ['周一', '周二', '周三', '周四', '周五'];
+    const DAYS_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const TIMES = ['9:00', '10:00', '11:00', '午餐', '14:00', '15:00', '16:00'];
+
+    // Schedule per year per day: arrays of [time_index, class_key] or [time_index, null] for free
+    const SCHEDULES = {
+        1: [
+            // Monday
+            [['transfiguration'],['charms'],['flying'],null,['potions'],['herbology'],null],
+            // Tuesday
+            [['dada'],['history'],null,null,['charms'],['transfiguration'],null],
+            // Wednesday
+            [['herbology'],['potions'],['history'],null,['dada'],null,null],
+            // Thursday
+            [['charms'],['transfiguration'],null,null,['astronomy'],['herbology'],null],
+            // Friday
+            [['potions'],['dada'],['history'],null,['transfiguration'],['charms'],null],
+        ],
+        2: [
+            [['transfiguration'],['potions'],['history'],null,['charms'],['herbology'],null],
+            [['dada'],['charms'],null,null,['potions'],['transfiguration'],null],
+            [['herbology'],['dada'],['history'],null,['transfiguration'],null,null],
+            [['charms'],['potions'],null,null,['dada'],['herbology'],null],
+            [['potions'],['herbology'],['astronomy'],null,['history'],['charms'],null],
+        ],
+        3: [
+            [['transfiguration'],['potions'],['divination'],null,['dada'],['care'],null],
+            [['charms'],['runes'],['herbology'],null,['history'],['muggle'],null],
+            [['dada'],['potions'],null,null,['transfiguration'],['divination'],null],
+            [['care'],['charms'],['history'],null,['herbology'],['runes'],null],
+            [['potions'],['dada'],['muggle'],null,['divination'],['charms'],null],
+        ],
+        4: [
+            [['transfiguration'],['potions'],['divination'],null,['dada'],['care'],null],
+            [['charms'],['runes'],['herbology'],null,['history'],['potions'],null],
+            [['dada'],['transfiguration'],null,null,['charms'],['divination'],null],
+            [['care'],['potions'],['history'],null,['herbology'],['runes'],null],
+            [['muggle'],['dada'],['charms'],null,['transfiguration'],['potions'],null],
+        ],
+        5: [
+            [['transfiguration'],['potions'],['dada'],null,['herbology'],['astronomy'],null],
+            [['charms'],['history'],['divination'],null,['care'],['potions'],null],
+            [['dada'],['transfiguration'],['runes'],null,['charms'],['muggle'],null],
+            [['potions'],['herbology'],['history'],null,['dada'],['divination'],null],
+            [['care'],['charms'],['transfiguration'],null,['runes'],['dada'],null],
+        ],
+        6: [
+            [['transfiguration'],['potions'],null,null,['dada'],['charms'],null],
+            [['dada'],['divination'],null,null,['care'],['transfiguration'],null],
+            [['charms'],['potions'],['runes'],null,['transfiguration'],null,null],
+            [['dada'],['muggle'],null,null,['potions'],['divination'],null],
+            [['care'],['charms'],['transfiguration'],null,['dada'],null,null],
+        ],
+        7: [
+            [['transfiguration'],['dada'],null,null,['charms'],['divination'],null],
+            [['dada'],['transfiguration'],['runes'],null,['care'],null,null],
+            [['charms'],['dada'],null,null,['transfiguration'],['muggle'],null],
+            [['divination'],['charms'],null,null,['dada'],['care'],null],
+            [['transfiguration'],['dada'],['charms'],null,['runes'],null,null],
+        ],
+    };
+
+    let currentYear = 3;
+    let currentDay = 0;
+
+    function init() {
+        // Year selector
+        const ys = document.getElementById('yearSelector');
+        for (let y = 1; y <= 7; y++) {
+            const btn = document.createElement('button');
+            btn.className = 'year-btn' + (y === currentYear ? ' active' : '');
+            btn.textContent = `${y}年级`;
+            btn.onclick = () => selectYear(y);
+            ys.appendChild(btn);
+        }
+        // Day tabs
+        const dt = document.getElementById('dayTabs');
+        DAYS.forEach((d, i) => {
+            const tab = document.createElement('button');
+            tab.className = 'day-tab' + (i === 0 ? ' active' : '');
+            tab.textContent = `${d} ${DAYS_EN[i]}`;
+            tab.onclick = () => selectDay(i);
+            dt.appendChild(tab);
+        });
+        renderSchedule();
+    }
+
+    function selectYear(y) {
+        currentYear = y;
+        document.querySelectorAll('.year-btn').forEach((b, i) => b.classList.toggle('active', i === y - 1));
+        renderSchedule();
+    }
+    function selectDay(d) {
+        currentDay = d;
+        document.querySelectorAll('.day-tab').forEach((t, i) => t.classList.toggle('active', i === d));
+        renderSchedule();
+    }
+
+    function renderSchedule() {
+        const title = document.getElementById('dayTitle');
+        title.textContent = `${DAYS[currentDay]} ${DAYS_EN[currentDay]} — ${currentYear}年级`;
+        const content = document.getElementById('scheduleContent');
+        const daySchedule = SCHEDULES[currentYear][currentDay];
+        let html = '';
+        TIMES.forEach((time, i) => {
+            if (time === '午餐') {
+                html += `<div class="time-slot">
+                    <div class="time-label">12:00</div>
+                    <div class="free-period">🍗 午餐时间 — 大礼堂</div>
+                </div>`;
+                return;
+            }
+            const cls = daySchedule[i];
+            if (cls && cls[0]) {
+                const c = CLASSES[cls[0]];
+                html += `<div class="time-slot">
+                    <div class="time-label">${time}</div>
+                    <div class="class-card ${c.cssClass}" onclick="showClass('${cls[0]}')">
+                        <span class="class-icon">${c.icon}</span>
+                        <div class="class-name">${c.name}</div>
+                        <div class="class-info">${c.teacher} · ${c.classroom}</div>
+                    </div>
+                </div>`;
+            } else {
+                html += `<div class="time-slot">
+                    <div class="time-label">${time}</div>
+                    <div class="free-period">☕ 自由时间</div>
+                </div>`;
+            }
+        });
+        content.innerHTML = html;
+    }
+
+    function showClass(key) {
+        const c = CLASSES[key];
+        document.getElementById('modalIcon').textContent = c.icon;
+        document.getElementById('modalTitle').textContent = `${c.name} ${c.nameEn}`;
+        document.getElementById('modalTeacher').textContent = `${c.teacher} (${c.teacherEn})`;
+        document.getElementById('modalDetails').innerHTML = `
+            <p><strong>📍 教室：</strong>${c.classroom}</p>
+            <p><strong>📅 年级：</strong>${c.years.join(', ')}年级</p>
+        `;
+        document.getElementById('modalDesc').textContent = c.desc;
+        const warn = document.getElementById('modalWarning');
+        if (c.warning) { warn.style.display = 'block'; warn.textContent = '⚠️ ' + c.warning; }
+        else { warn.style.display = 'none'; }
+        document.getElementById('modal').classList.add('show');
+    }
+    function closeModal() {
+        document.getElementById('modal').classList.remove('show');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+    init();
+    </script>
+</body>
+</html>

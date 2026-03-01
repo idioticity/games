@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔢 数字华容道</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+  background-size: 400% 400%;
+  animation: gradientFlow 15s ease infinite;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+  touch-action: none;
+  color: #fff;
+}
+
+@keyframes gradientFlow {
+  0%, 100% { background-position: 0% 50%; }
+  33% { background-position: 100% 0%; }
+  66% { background-position: 0% 100%; }
+}
+
+.container {
+  text-align: center;
+  max-width: 400px;
+  width: 100%;
+}
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* Menu */
+#menu h1 {
+  font-size: 2.8em;
+  margin-bottom: 8px;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  background: linear-gradient(135deg, #ffd700, #ff6b6b, #4ecdc4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: titleShimmer 3s ease-in-out infinite;
+}
+
+@keyframes titleShimmer {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.8; }
+}
+
+#menu .subtitle {
+  font-size: 1em;
+  opacity: 0.9;
+  margin-bottom: 25px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.difficulty-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.difficulty-btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 18px;
+  padding: 16px 25px;
+  font-size: 1.2em;
+  font-weight: bold;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.difficulty-btn:hover {
+  transform: translateY(-3px) scale(1.02);
+  border-color: rgba(255,255,255,0.5);
+  background: linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.2));
+  box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+}
+
+.difficulty-desc {
+  font-size: 0.8em;
+  opacity: 0.8;
+  margin-top: 5px;
+}
+
+.high-scores {
+  background: rgba(255,255,255,0.15);
+  border-radius: 15px;
+  padding: 15px;
+  margin-top: 20px;
+  backdrop-filter: blur(10px);
+}
+
+.high-scores h3 {
+  margin-bottom: 10px;
+  font-size: 1.1em;
+}
+
+.score-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 5px 0;
+  font-size: 0.9em;
+}
+
+/* Game */
+#game {
+  position: relative;
+}
+
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 15px;
+  padding: 12px 20px;
+  backdrop-filter: blur(10px);
+}
+
+.game-stat {
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.4em;
+  font-weight: bold;
+  color: #ffd700;
+}
+
+.stat-label {
+  font-size: 0.8em;
+  opacity: 0.8;
+  margin-top: 2px;
+}
+
+.puzzle-container {
+  background: rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 20px auto;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  max-width: 320px;
+}
+
+.puzzle-grid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.puzzle-grid.size-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.puzzle-grid.size-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.puzzle-tile {
+  aspect-ratio: 1;
+  border: 2px solid rgba(255,255,255,0.2);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.puzzle-tile:hover {
+  transform: scale(1.05);
+  border-color: rgba(255,255,255,0.4);
+}
+
+.puzzle-tile.number {
+  background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(255,255,255,0.8));
+  color: #333;
+  text-shadow: none;
+}
+
+.puzzle-tile.empty {
+  background: rgba(255,255,255,0.05);
+  color: transparent;
+  cursor: not-allowed;
+}
+
+.puzzle-tile.moveable {
+  box-shadow: 0 0 15px rgba(255,255,0,0.5);
+  border-color: #ffd700;
+}
+
+.puzzle-tile.moving {
+  transform: scale(1.1);
+  z-index: 10;
+}
+
+.target-display {
+  font-size: 0.8em;
+  opacity: 0.7;
+  margin-top: 8px;
+}
+
+.game-controls {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.control-btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 12px;
+  padding: 10px 20px;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+  backdrop-filter: blur(10px);
+  font-size: 0.9em;
+}
+
+.control-btn:hover {
+  background: linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.2));
+  transform: translateY(-2px);
+}
+
+/* Win Screen */
+#win {
+  text-align: center;
+}
+
+#win h2 {
+  font-size: 2.2em;
+  margin-bottom: 15px;
+  color: #ffd700;
+  text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.win-stats {
+  background: rgba(255,255,255,0.2);
+  border-radius: 18px;
+  padding: 20px;
+  margin: 20px 0;
+  backdrop-filter: blur(10px);
+}
+
+.win-time {
+  font-size: 2.5em;
+  font-weight: bold;
+  color: #4ecdc4;
+  margin-bottom: 5px;
+}
+
+.win-moves {
+  font-size: 1.3em;
+  opacity: 0.9;
+}
+
+.new-record {
+  background: linear-gradient(135deg, #ffd700, #ffb347);
+  color: #333;
+  padding: 12px 20px;
+  border-radius: 25px;
+  margin: 15px 0;
+  font-weight: bold;
+  font-size: 1.1em;
+  animation: recordPulse 2s ease-in-out infinite;
+}
+
+@keyframes recordPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+  50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(255,215,0,0.8); }
+}
+
+.win-buttons {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.btn {
+  background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+  border: 2px solid rgba(255,255,255,0.3);
+  border-radius: 15px;
+  padding: 12px 25px;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.3s;
+  backdrop-filter: blur(10px);
+  font-size: 1em;
+  font-weight: bold;
+}
+
+.btn:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255,255,255,0.5);
+  background: linear-gradient(135deg, rgba(255,255,255,0.3), rgba(255,255,255,0.2));
+}
+
+/* Responsive */
+@media (max-width: 450px) {
+  .container { padding: 0 10px; }
+  #menu h1 { font-size: 2.3em; }
+  .puzzle-container { padding: 15px; max-width: 280px; }
+  .puzzle-tile { font-size: 1.3em; }
+  .game-header { padding: 10px 15px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- MENU -->
+  <div id="menu" class="screen active">
+    <h1>🔢 数字华容道</h1>
+    <p class="subtitle">by Jerry 🐱 for Leo</p>
+    
+    <div class="difficulty-buttons">
+      <button class="difficulty-btn" onclick="startGame(3, 'easy')">
+        🟢 简单模式
+        <div class="difficulty-desc">3×3 网格，1-8 排序</div>
+      </button>
+      
+      <button class="difficulty-btn" onclick="startGame(4, 'normal')">
+        🟡 普通模式  
+        <div class="difficulty-desc">4×4 网格，1-15 排序</div>
+      </button>
+      
+      <button class="difficulty-btn" onclick="startGame(4, 'hard')">
+        🔴 挑战模式
+        <div class="difficulty-desc">4×4 网格，随机目标</div>
+      </button>
+    </div>
+    
+    <div class="high-scores" id="highScores"></div>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="screen">
+    <div class="game-header">
+      <div class="game-stat">
+        <div class="stat-value" id="moveCount">0</div>
+        <div class="stat-label">移动次数</div>
+      </div>
+      <div class="game-stat">
+        <div class="stat-value" id="timeDisplay">00:00</div>
+        <div class="stat-label">用时</div>
+      </div>
+      <div class="game-stat">
+        <div class="stat-value" id="difficultyDisplay">简单</div>
+        <div class="stat-label">难度</div>
+      </div>
+    </div>
+
+    <div class="puzzle-container">
+      <div id="puzzleGrid" class="puzzle-grid"></div>
+      <div class="target-display" id="targetDisplay"></div>
+    </div>
+
+    <div class="game-controls">
+      <button class="control-btn" onclick="shufflePuzzle()">🔀 重新打乱</button>
+      <button class="control-btn" onclick="showHint()">💡 提示</button>
+      <button class="control-btn" onclick="showMenu()">🏠 返回菜单</button>
+    </div>
+  </div>
+
+  <!-- WIN -->
+  <div id="win" class="screen">
+    <h2>🎉 恭喜过关！</h2>
+    
+    <div class="win-stats">
+      <div class="win-time" id="finalTime">00:00</div>
+      <div class="win-moves" id="finalMoves">0 步完成</div>
+    </div>
+    
+    <div class="new-record" id="newRecord" style="display:none">
+      🏆 新纪录！你创造了最佳成绩！
+    </div>
+    
+    <div class="win-buttons">
+      <button class="btn" onclick="restartGame()">🔄 再来一局</button>
+      <button class="btn" onclick="showMenu()">🏠 返回菜单</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== GAME STATE =====
+let gameSize = 3;
+let gameDifficulty = 'easy';
+let gameGrid = [];
+let targetGrid = [];
+let emptyPos = { row: 0, col: 0 };
+let moves = 0;
+let startTime = 0;
+let gameInterval = null;
+let isPlaying = false;
+
+// ===== STORAGE =====
+function getHighScores() {
+  const scores = localStorage.getItem('numberPuzzle_scores');
+  return scores ? JSON.parse(scores) : {
+    easy: { moves: Infinity, time: Infinity },
+    normal: { moves: Infinity, time: Infinity },
+    hard: { moves: Infinity, time: Infinity }
+  };
+}
+
+function saveScore(difficulty, moves, time) {
+  const scores = getHighScores();
+  let isNewRecord = false;
+  
+  if (moves < scores[difficulty].moves || 
+     (moves === scores[difficulty].moves && time < scores[difficulty].time)) {
+    scores[difficulty] = { moves, time };
+    localStorage.setItem('numberPuzzle_scores', JSON.stringify(scores));
+    isNewRecord = true;
+  }
+  
+  return isNewRecord;
+}
+
+function updateHighScoresDisplay() {
+  const scores = getHighScores();
+  const container = document.getElementById('highScores');
+  
+  let html = '<h3>🏆 最佳成绩</h3>';
+  
+  Object.entries(scores).forEach(([diff, score]) => {
+    const diffName = diff === 'easy' ? '简单' : diff === 'normal' ? '普通' : '挑战';
+    const timeStr = score.time === Infinity ? '--:--' : formatTime(score.time);
+    const movesStr = score.moves === Infinity ? '---' : score.moves;
+    
+    html += `<div class="score-row">
+      <span>${diffName}: ${movesStr} 步</span>
+      <span>${timeStr}</span>
+    </div>`;
+  });
+  
+  container.innerHTML = html;
+}
+
+// ===== UTILITIES =====
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+}
+
+function shuffleArray(array) {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+function isSolvable(puzzle, size) {
+  const arr = puzzle.flat().filter(x => x !== 0);
+  let inversions = 0;
+  
+  for (let i = 0; i < arr.length - 1; i++) {
+    for (let j = i + 1; j < arr.length; j++) {
+      if (arr[i] > arr[j]) inversions++;
+    }
+  }
+  
+  if (size % 2 === 1) {
+    return inversions % 2 === 0;
+  } else {
+    const emptyRowFromBottom = size - emptyPos.row;
+    return (inversions % 2 === 0) !== (emptyRowFromBottom % 2 === 0);
+  }
+}
+
+// ===== SCREENS =====
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+}
+
+function showMenu() {
+  if (gameInterval) {
+    clearInterval(gameInterval);
+    gameInterval = null;
+  }
+  isPlaying = false;
+  updateHighScoresDisplay();
+  showScreen('menu');
+}
+
+// ===== GAME LOGIC =====
+function createTargetGrid(size, difficulty) {
+  if (difficulty === 'hard') {
+    // Random target for hard mode
+    const numbers = Array.from({length: size * size - 1}, (_, i) => i + 1);
+    const shuffled = shuffleArray(numbers);
+    shuffled.push(0);
+    
+    const grid = [];
+    for (let i = 0; i < size; i++) {
+      grid.push(shuffled.slice(i * size, (i + 1) * size));
+    }
+    return grid;
+  } else {
+    // Standard 1,2,3...n sequence
+    const grid = [];
+    let num = 1;
+    for (let i = 0; i < size; i++) {
+      const row = [];
+      for (let j = 0; j < size; j++) {
+        if (i === size - 1 && j === size - 1) {
+          row.push(0);
+        } else {
+          row.push(num++);
+        }
+      }
+      grid.push(row);
+    }
+    return grid;
+  }
+}
+
+function createGameGrid(targetGrid, size) {
+  let attempts = 0;
+  let puzzle;
+  
+  do {
+    puzzle = shuffleArray(targetGrid.flat());
+    const grid = [];
+    for (let i = 0; i < size; i++) {
+      grid.push(puzzle.slice(i * size, (i + 1) * size));
+    }
+    
+    // Find empty position
+    for (let i = 0; i < size; i++) {
+      for (let j = 0; j < size; j++) {
+        if (grid[i][j] === 0) {
+          emptyPos = { row: i, col: j };
+          break;
+        }
+      }
+    }
+    
+    attempts++;
+  } while (!isSolvable(grid, size) && attempts < 100);
+  
+  return grid;
+}
+
+function startGame(size, difficulty) {
+  gameSize = size;
+  gameDifficulty = difficulty;
+  moves = 0;
+  startTime = Date.now();
+  isPlaying = true;
+  
+  // Create grids
+  targetGrid = createTargetGrid(size, difficulty);
+  
+  // Make sure we don't start with solved puzzle
+  do {
+    gameGrid = createGameGrid(targetGrid, size);
+  } while (isPuzzleSolved());
+  
+  updateGameDisplay();
+  showScreen('game');
+  
+  // Start timer
+  gameInterval = setInterval(updateTimer, 1000);
+}
+
+function restartGame() {
+  startGame(gameSize, gameDifficulty);
+}
+
+function shufflePuzzle() {
+  // Create new shuffled grid
+  do {
+    gameGrid = createGameGrid(targetGrid, gameSize);
+  } while (isPuzzleSolved());
+  
+  // Reset moves but keep timer running
+  moves = 0;
+  updateGameDisplay();
+}
+
+function updateGameDisplay() {
+  const grid = document.getElementById('puzzleGrid');
+  grid.className = `puzzle-grid size-${gameSize}`;
+  grid.innerHTML = '';
+  
+  // Create tiles
+  for (let i = 0; i < gameSize; i++) {
+    for (let j = 0; j < gameSize; j++) {
+      const tile = document.createElement('div');
+      tile.className = 'puzzle-tile';
+      
+      const value = gameGrid[i][j];
+      if (value === 0) {
+        tile.classList.add('empty');
+        emptyPos = { row: i, col: j };
+      } else {
+        tile.classList.add('number');
+        tile.textContent = value;
+        
+        // Check if this tile can move
+        if (canMoveTile(i, j)) {
+          tile.classList.add('moveable');
+        }
+        
+        tile.addEventListener('click', () => moveTile(i, j));
+      }
+      
+      grid.appendChild(tile);
+    }
+  }
+  
+  // Update stats
+  document.getElementById('moveCount').textContent = moves;
+  document.getElementById('difficultyDisplay').textContent = 
+    gameDifficulty === 'easy' ? '简单' : 
+    gameDifficulty === 'normal' ? '普通' : '挑战';
+  
+  // Update target display
+  const targetStr = targetGrid.flat().filter(x => x !== 0).join(' ');
+  document.getElementById('targetDisplay').textContent = 
+    gameDifficulty === 'hard' ? `目标: ${targetStr}` : '目标: 1 2 3 4 5 6 7 8...';
+}
+
+function canMoveTile(row, col) {
+  const rowDiff = Math.abs(row - emptyPos.row);
+  const colDiff = Math.abs(col - emptyPos.col);
+  return (rowDiff === 1 && colDiff === 0) || (rowDiff === 0 && colDiff === 1);
+}
+
+function moveTile(row, col) {
+  if (!isPlaying || !canMoveTile(row, col)) return;
+  
+  // Swap tile with empty space
+  gameGrid[emptyPos.row][emptyPos.col] = gameGrid[row][col];
+  gameGrid[row][col] = 0;
+  emptyPos = { row, col };
+  
+  moves++;
+  updateGameDisplay();
+  
+  // Check win condition
+  if (isPuzzleSolved()) {
+    winGame();
+  }
+}
+
+function isPuzzleSolved() {
+  for (let i = 0; i < gameSize; i++) {
+    for (let j = 0; j < gameSize; j++) {
+      if (gameGrid[i][j] !== targetGrid[i][j]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function updateTimer() {
+  if (!isPlaying) return;
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  document.getElementById('timeDisplay').textContent = formatTime(elapsed);
+}
+
+function winGame() {
+  isPlaying = false;
+  if (gameInterval) {
+    clearInterval(gameInterval);
+    gameInterval = null;
+  }
+  
+  const finalTime = Math.floor((Date.now() - startTime) / 1000);
+  
+  // Update win screen
+  document.getElementById('finalTime').textContent = formatTime(finalTime);
+  document.getElementById('finalMoves').textContent = `${moves} 步完成`;
+  
+  // Check for new record
+  const isNewRecord = saveScore(gameDifficulty, moves, finalTime);
+  const recordEl = document.getElementById('newRecord');
+  recordEl.style.display = isNewRecord ? 'block' : 'none';
+  
+  showScreen('win');
+}
+
+function showHint() {
+  alert('💡 提示：找到最接近目标位置的数字，优先移动它们！\n\n点击紧邻空格的数字可以移动。');
+}
+
+// Keyboard support
+document.addEventListener('keydown', (e) => {
+  if (!isPlaying) return;
+  
+  let newRow = emptyPos.row;
+  let newCol = emptyPos.col;
+  
+  switch(e.key) {
+    case 'ArrowUp': newRow++; break;
+    case 'ArrowDown': newRow--; break;
+    case 'ArrowLeft': newCol++; break;
+    case 'ArrowRight': newCol--; break;
+    default: return;
+  }
+  
+  if (newRow >= 0 && newRow < gameSize && newCol >= 0 && newCol < gameSize) {
+    e.preventDefault();
+    moveTile(newRow, newCol);
+  }
+});
+
+// Initialize
+updateHighScoresDisplay();
+</script>
+
+</body>
+</html>

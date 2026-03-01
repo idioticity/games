@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>⚔️ 决斗俱乐部 v2 — Dueling Club</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  min-height:100vh;
+  background:linear-gradient(180deg,#0a0a1a 0%,#1a1028 40%,#0d0d20 100%);
+  font-family:'Crimson Text',serif;
+  color:#c8c0d8;
+  overflow-x:hidden;
+  user-select:none;
+}
+
+/* === AMBIENT PARTICLES === */
+.ambient{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.spark{
+  position:absolute;border-radius:50%;
+  animation:spark-float linear infinite;
+}
+@keyframes spark-float{
+  0%{transform:translateY(100vh) scale(0);opacity:0;}
+  15%{opacity:0.8;transform:translateY(80vh) scale(1);}
+  85%{opacity:0.4;}
+  100%{transform:translateY(-20px) scale(0.2);opacity:0;}
+}
+
+/* === SCREENS === */
+.screen{display:none;flex-direction:column;align-items:center;position:relative;z-index:10;min-height:100vh;padding:20px 16px;}
+.screen.active{display:flex;}
+
+/* === TITLE SCREEN === */
+.title-screen{justify-content:center;gap:20px;text-align:center;}
+.main-title{
+  font-family:'Cinzel Decorative',serif;font-size:32px;
+  background:linear-gradient(135deg,#ff6b6b,#ffd93d,#6bff6b,#6bb5ff,#c96bff);
+  background-size:300% 300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:title-shimmer 4s ease infinite;
+  text-shadow:none;letter-spacing:3px;
+}
+@keyframes title-shimmer{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+.main-subtitle{font-family:'IM Fell English',serif;font-style:italic;color:#8a7aaa;font-size:15px;}
+
+.wand-icon{width:100px;height:100px;margin:0 auto;position:relative;}
+.wand-icon svg{width:100%;height:100%;filter:drop-shadow(0 0 20px rgba(255,200,100,0.4));}
+
+.start-btn{
+  padding:14px 48px;font-family:'Cinzel Decorative',serif;font-size:18px;
+  background:linear-gradient(135deg,rgba(200,160,60,0.2),rgba(180,140,40,0.1));
+  border:2px solid rgba(200,160,60,0.5);color:#ffd700;
+  border-radius:30px;cursor:pointer;transition:all 0.3s;letter-spacing:2px;
+}
+.start-btn:hover{background:rgba(200,160,60,0.3);transform:scale(1.05);box-shadow:0 0 30px rgba(255,215,0,0.3);}
+
+.difficulty-select{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.diff-btn{
+  padding:8px 20px;font-family:'Crimson Text',serif;font-size:14px;
+  background:transparent;border:1.5px solid rgba(200,160,60,0.3);color:#aa9a7a;
+  border-radius:20px;cursor:pointer;transition:all 0.2s;
+}
+.diff-btn:hover,.diff-btn.active{border-color:#ffd700;color:#ffd700;background:rgba(200,160,60,0.1);}
+
+/* Player Status Bar on Title */
+.player-status{
+  display:flex;gap:20px;align-items:center;justify-content:center;flex-wrap:wrap;
+  padding:12px 20px;background:rgba(10,10,30,0.6);border-radius:14px;
+  border:1px solid rgba(150,120,200,0.15);font-size:14px;
+}
+.status-item{display:flex;align-items:center;gap:6px;}
+.status-item .label{color:#8a7aaa;font-size:12px;}
+.status-item .value{color:#ffd700;font-family:'Cinzel Decorative',serif;font-size:15px;}
+.xp-mini-bar{width:80px;height:6px;background:rgba(0,0,0,0.4);border-radius:3px;overflow:hidden;}
+.xp-mini-fill{height:100%;background:linear-gradient(90deg,#c96bff,#ff6bff);border-radius:3px;transition:width 0.5s;}
+
+/* Menu buttons row */
+.menu-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.menu-btn{
+  padding:10px 24px;font-family:'Crimson Text',serif;font-size:14px;
+  background:rgba(20,15,35,0.6);border:1.5px solid rgba(150,120,200,0.2);color:#aa9acc;
+  border-radius:20px;cursor:pointer;transition:all 0.2s;
+}
+.menu-btn:hover{border-color:#c96bff;color:#e0d0ff;background:rgba(30,20,50,0.8);}
+
+/* === OPPONENT SELECT === */
+.opponent-screen{padding-top:30px;gap:14px;}
+.opponent-title{font-family:'Cinzel Decorative',serif;font-size:22px;color:#ffd700;letter-spacing:2px;}
+.opponent-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+  gap:12px;max-width:600px;width:100%;margin:8px 0;
+}
+.opponent-card{
+  background:linear-gradient(135deg,rgba(20,15,30,0.8),rgba(15,10,25,0.9));
+  border:1.5px solid rgba(150,120,200,0.2);border-radius:14px;
+  padding:16px 12px;text-align:center;cursor:pointer;transition:all 0.3s;
+}
+.opponent-card:hover{transform:translateY(-4px);border-color:#c96bff;box-shadow:0 8px 24px rgba(0,0,0,0.3),0 0 15px rgba(201,107,255,0.15);}
+.opponent-card.locked{opacity:0.4;pointer-events:none;}
+.opponent-card .opp-avatar{font-size:2.4em;display:block;margin-bottom:6px;}
+.opponent-card .opp-name{font-family:'Cinzel Decorative',serif;font-size:13px;color:#c96bff;margin-bottom:4px;}
+.opponent-card .opp-level{font-size:11px;color:#7a6a9a;}
+.opponent-card .opp-stars{color:#ffd700;font-size:12px;margin-top:4px;}
+.opponent-card .opp-best{font-size:10px;color:#66ff99;margin-top:2px;}
+
+/* === SHOP SCREEN === */
+.shop-screen{padding-top:30px;gap:16px;}
+.shop-title{font-family:'Cinzel Decorative',serif;font-size:22px;color:#ffd700;letter-spacing:2px;}
+.shop-gold{font-size:16px;color:#ffd700;font-family:'Cinzel Decorative',serif;}
+.shop-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
+  gap:12px;max-width:600px;width:100%;
+}
+.shop-item{
+  background:linear-gradient(135deg,rgba(20,15,30,0.8),rgba(15,10,25,0.9));
+  border:1.5px solid rgba(150,120,200,0.2);border-radius:14px;
+  padding:14px;text-align:center;cursor:pointer;transition:all 0.3s;
+}
+.shop-item:hover{border-color:#ffd700;transform:translateY(-3px);}
+.shop-item.owned{border-color:rgba(100,255,150,0.3);background:rgba(20,40,30,0.5);}
+.shop-item.cant-afford{opacity:0.5;}
+.shop-item .item-icon{font-size:2em;margin-bottom:6px;}
+.shop-item .item-name{font-family:'Cinzel Decorative',serif;font-size:13px;color:#e0d0ff;margin-bottom:4px;}
+.shop-item .item-desc{font-size:11px;color:#8a7aaa;margin-bottom:6px;}
+.shop-item .item-price{font-size:13px;color:#ffd700;}
+.shop-item .item-owned{font-size:11px;color:#66ff99;}
+
+/* === MASTERY SCREEN === */
+.mastery-screen{padding-top:30px;gap:16px;}
+.mastery-title{font-family:'Cinzel Decorative',serif;font-size:22px;color:#ffd700;letter-spacing:2px;}
+.mastery-list{max-width:600px;width:100%;display:flex;flex-direction:column;gap:10px;}
+.mastery-card{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,rgba(20,15,30,0.8),rgba(15,10,25,0.9));
+  border:1.5px solid rgba(150,120,200,0.15);border-radius:14px;
+  padding:12px 16px;transition:all 0.3s;
+}
+.mastery-card .m-icon{font-size:1.8em;min-width:40px;text-align:center;}
+.mastery-card .m-info{flex:1;}
+.mastery-card .m-name{font-family:'Cinzel Decorative',serif;font-size:14px;color:#c96bff;}
+.mastery-card .m-latin{font-family:'IM Fell English',serif;font-size:11px;color:#7a6a9a;font-style:italic;}
+.mastery-card .m-stats{font-size:11px;color:#aaa;margin-top:4px;}
+.mastery-card .m-stats span{color:#ffd700;}
+.mastery-bar-outer{width:100%;height:6px;background:rgba(0,0,0,0.4);border-radius:3px;margin-top:4px;overflow:hidden;}
+.mastery-bar-fill{height:100%;border-radius:3px;transition:width 0.5s;}
+.mastery-level{
+  font-family:'Cinzel Decorative',serif;font-size:16px;color:#ffd700;
+  min-width:40px;text-align:center;
+}
+.mastery-bonus{font-size:10px;color:#66ff99;margin-top:2px;}
+
+/* === STATS SCREEN === */
+.stats-screen{padding-top:30px;gap:16px;max-width:600px;width:100%;margin:0 auto;}
+.stats-title{font-family:'Cinzel Decorative',serif;font-size:22px;color:#ffd700;letter-spacing:2px;text-align:center;}
+.stats-section{
+  background:rgba(10,10,30,0.6);border-radius:14px;border:1px solid rgba(150,120,200,0.15);
+  padding:16px;width:100%;
+}
+.stats-section h3{font-family:'Cinzel Decorative',serif;font-size:15px;color:#c96bff;margin-bottom:10px;}
+.stat-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(100,80,140,0.1);}
+.stat-row:last-child{border-bottom:none;}
+.stat-label{color:#8a7aaa;font-size:13px;}
+.stat-value{color:#ffd700;font-size:13px;}
+.streak-display{
+  font-family:'Cinzel Decorative',serif;font-size:20px;color:#ff6bff;
+  text-align:center;margin:8px 0;
+}
+
+/* === BATTLE SCREEN === */
+.battle-screen{padding-top:12px;gap:6px;}
+
+.battle-header{
+  display:flex;justify-content:space-between;align-items:center;width:100%;max-width:600px;
+  padding:8px 16px;background:rgba(10,10,30,0.6);border-radius:12px;
+  border:1px solid rgba(150,120,200,0.15);
+}
+.battle-round{font-family:'IM Fell English',serif;color:#8a7aaa;font-size:13px;}
+.battle-timer{
+  font-family:'Cinzel Decorative',serif;font-size:20px;color:#ffd700;
+  min-width:40px;text-align:center;
+}
+.battle-timer.urgent{color:#ff4444;animation:pulse-urgent 0.5s ease infinite alternate;}
+@keyframes pulse-urgent{from{transform:scale(1);}to{transform:scale(1.15);}}
+
+/* Battle Info Bar (potions, combo) */
+.battle-info{
+  display:flex;justify-content:space-between;align-items:center;width:100%;max-width:600px;
+  padding:4px 16px;font-size:12px;
+}
+.battle-potions{display:flex;gap:6px;align-items:center;}
+.potion-slot{
+  width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;border:1px solid rgba(150,120,200,0.2);background:rgba(10,10,20,0.5);
+  cursor:pointer;transition:all 0.2s;
+}
+.potion-slot:hover{border-color:#ffd700;transform:scale(1.1);}
+.potion-slot.empty{opacity:0.3;pointer-events:none;}
+.combo-display{color:#c96bff;font-family:'IM Fell English',serif;font-style:italic;}
+.combo-display.active{color:#ff6bff;animation:combo-glow 1s ease infinite alternate;}
+@keyframes combo-glow{from{text-shadow:0 0 5px rgba(255,107,255,0.3);}to{text-shadow:0 0 15px rgba(255,107,255,0.6);}}
+
+/* Player Level Badge in Battle */
+.battle-level{
+  font-size:10px;color:#c96bff;background:rgba(100,50,150,0.2);
+  padding:2px 8px;border-radius:10px;border:1px solid rgba(150,100,200,0.2);
+}
+
+/* HP Bars */
+.hp-section{display:flex;gap:16px;align-items:center;width:100%;max-width:600px;}
+.hp-block{flex:1;text-align:center;}
+.hp-label{font-size:13px;color:#aaa;margin-bottom:4px;}
+.hp-name{font-family:'Cinzel Decorative',serif;font-size:14px;margin-bottom:6px;}
+.hp-bar-outer{
+  height:16px;background:rgba(0,0,0,0.4);border-radius:8px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.1);position:relative;
+}
+.hp-bar-inner{
+  height:100%;border-radius:8px;transition:width 0.6s ease;
+}
+.hp-bar-inner.player{background:linear-gradient(90deg,#22cc66,#66ff99);}
+.hp-bar-inner.enemy{background:linear-gradient(90deg,#cc4444,#ff6666);}
+.hp-text{font-size:11px;color:#888;margin-top:2px;}
+.hp-bar-shield{
+  position:absolute;inset:0;background:rgba(68,136,255,0.25);
+  border-radius:8px;animation:shield-pulse 1.5s ease infinite;display:none;
+}
+@keyframes shield-pulse{0%,100%{opacity:0.3;}50%{opacity:0.6;}}
+
+/* Status Effects */
+.status-effects{display:flex;gap:4px;justify-content:center;min-height:20px;margin-top:2px;}
+.status-icon{
+  font-size:14px;padding:2px 4px;border-radius:6px;
+  background:rgba(0,0,0,0.3);animation:status-bob 2s ease infinite;
+}
+@keyframes status-bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-2px);}}
+
+/* Arena */
+.arena{
+  width:100%;max-width:600px;height:180px;position:relative;
+  background:radial-gradient(ellipse at 50% 100%,rgba(40,30,60,0.6),transparent 70%);
+  border-radius:20px;overflow:hidden;margin:2px 0;
+}
+.arena-platform{
+  position:absolute;bottom:0;left:0;right:0;height:30px;
+  background:linear-gradient(0deg,rgba(60,40,80,0.4),transparent);
+}
+
+/* Fighters */
+.fighter{position:absolute;bottom:30px;text-align:center;transition:all 0.3s;}
+.fighter.player-f{left:15%;}
+.fighter.enemy-f{right:15%;}
+.fighter .f-avatar{font-size:3.2em;display:block;transition:transform 0.3s;}
+.fighter .f-name{font-size:11px;color:#aaa;margin-top:4px;}
+
+/* Spell Effects */
+.spell-beam{
+  position:absolute;top:50%;height:6px;border-radius:3px;
+  transform:translateY(-50%);z-index:5;
+  animation:beam-fly 0.4s ease-out forwards;
+}
+.spell-beam.player-beam{left:25%;}
+.spell-beam.enemy-beam{right:25%;}
+@keyframes beam-fly{
+  0%{width:0;opacity:1;}
+  70%{width:40%;opacity:1;}
+  100%{width:50%;opacity:0;}
+}
+
+.hit-flash{animation:hit-shake 0.4s ease;}
+@keyframes hit-shake{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-8px);}
+  40%{transform:translateX(8px);}
+  60%{transform:translateX(-5px);}
+  80%{transform:translateX(5px);}
+}
+
+.spell-clash{
+  position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+  font-size:2.5em;animation:clash-pop 0.6s ease forwards;z-index:10;
+}
+@keyframes clash-pop{
+  0%{transform:translate(-50%,-50%) scale(0);opacity:0;}
+  40%{transform:translate(-50%,-50%) scale(1.4);opacity:1;}
+  100%{transform:translate(-50%,-50%) scale(0.8);opacity:0;}
+}
+
+/* Combo popup */
+.combo-popup{
+  position:absolute;top:20%;left:50%;transform:translateX(-50%);
+  font-family:'Cinzel Decorative',serif;font-size:18px;
+  color:#ff6bff;text-shadow:0 0 20px rgba(255,107,255,0.6);
+  animation:combo-rise 1.5s ease forwards;z-index:15;
+  white-space:nowrap;
+}
+@keyframes combo-rise{
+  0%{opacity:0;transform:translateX(-50%) translateY(20px) scale(0.8);}
+  30%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.1);}
+  70%{opacity:1;transform:translateX(-50%) translateY(-10px) scale(1);}
+  100%{opacity:0;transform:translateX(-50%) translateY(-30px) scale(0.9);}
+}
+
+/* Level up popup */
+.levelup-overlay{
+  position:fixed;inset:0;z-index:100;display:none;
+  background:rgba(0,0,0,0.7);
+  flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  animation:fadeIn 0.5s ease;
+}
+.levelup-overlay.active{display:flex;}
+.levelup-text{
+  font-family:'Cinzel Decorative',serif;font-size:28px;
+  background:linear-gradient(135deg,#ffd700,#ff6bff,#6bb5ff);
+  background-size:200% 200%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:title-shimmer 2s ease infinite;
+}
+.levelup-detail{font-family:'IM Fell English',serif;color:#c8c0d8;font-size:16px;text-align:center;}
+.levelup-rewards{
+  display:flex;flex-direction:column;gap:6px;align-items:center;
+  font-size:14px;color:#66ff99;
+}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* Announcement */
+.battle-announce{
+  font-family:'Cinzel Decorative',serif;font-size:16px;color:#ffd700;
+  text-align:center;min-height:24px;text-shadow:0 0 20px rgba(255,215,0,0.4);
+}
+
+/* Spell Selection */
+.spell-panel{width:100%;max-width:600px;}
+.spell-panel-label{font-family:'IM Fell English',serif;font-size:13px;color:#8a7aaa;text-align:center;margin-bottom:6px;}
+.spell-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+}
+.spell-btn{
+  padding:10px 8px;font-family:'Crimson Text',serif;font-size:13px;
+  background:linear-gradient(135deg,rgba(20,15,35,0.8),rgba(15,10,25,0.9));
+  border:1.5px solid rgba(150,120,200,0.25);color:#c0b0e0;
+  border-radius:12px;cursor:pointer;transition:all 0.2s;text-align:center;
+  line-height:1.3;position:relative;
+}
+.spell-btn:hover{border-color:#c96bff;color:#e0d0ff;transform:scale(1.04);background:rgba(30,20,50,0.9);}
+.spell-btn:active{transform:scale(0.96);}
+.spell-btn .spell-name{font-weight:600;display:block;font-size:14px;margin-bottom:2px;}
+.spell-btn .spell-type{font-size:10px;color:#7a6a9a;}
+.spell-btn .spell-dmg{font-size:10px;color:#ffd700;margin-top:2px;}
+.spell-btn .spell-mastery{font-size:9px;color:#c96bff;margin-top:1px;}
+.spell-btn.disabled{opacity:0.3;pointer-events:none;}
+.spell-btn.cooldown{border-color:rgba(100,80,140,0.3);color:#5a4a7a;}
+.spell-btn.cooldown .spell-name::after{content:' ⏳';font-size:10px;}
+.spell-btn.combo-hint{border-color:rgba(255,107,255,0.5);box-shadow:0 0 10px rgba(255,107,255,0.15);}
+
+/* Mastery pip on spell button */
+.mastery-pips{display:flex;gap:2px;justify-content:center;margin-top:3px;}
+.mastery-pip{width:6px;height:6px;border-radius:50%;background:rgba(100,80,140,0.3);}
+.mastery-pip.filled{background:#c96bff;}
+.mastery-pip.max{background:#ffd700;}
+
+/* === RESULT SCREEN === */
+.result-screen{justify-content:center;gap:16px;text-align:center;}
+.result-avatar{font-size:3.5em;}
+.result-title{font-family:'Cinzel Decorative',serif;font-size:26px;letter-spacing:2px;}
+.result-title.win{color:#66ff99;}
+.result-title.lose{color:#ff6666;}
+.result-stats{font-family:'IM Fell English',serif;color:#8a7aaa;font-size:14px;line-height:1.8;}
+.result-rewards{
+  display:flex;gap:20px;justify-content:center;flex-wrap:wrap;
+  padding:10px;background:rgba(10,10,30,0.5);border-radius:12px;
+  border:1px solid rgba(150,120,200,0.1);
+}
+.reward-item{text-align:center;}
+.reward-item .r-icon{font-size:1.5em;}
+.reward-item .r-text{font-size:12px;color:#ffd700;margin-top:2px;}
+.result-quote{
+  font-family:'IM Fell English',serif;font-style:italic;font-size:14px;
+  color:#aa9aaa;max-width:400px;padding:12px 20px;
+  border-left:2px solid rgba(200,160,60,0.3);margin:0 auto;
+}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+.action-btn{
+  padding:10px 28px;font-family:'Cinzel Decorative',serif;font-size:14px;
+  background:transparent;border:1.5px solid rgba(200,160,60,0.4);color:#ffd700;
+  border-radius:20px;cursor:pointer;transition:all 0.2s;
+}
+.action-btn:hover{background:rgba(200,160,60,0.15);transform:scale(1.05);}
+
+/* === VICTORY MAP === */
+.victory-trail{
+  display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
+  margin:6px 0;
+}
+.trail-dot{
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:14px;border:1.5px solid rgba(100,80,140,0.3);background:rgba(10,10,20,0.5);
+  color:#5a4a7a;transition:all 0.3s;
+}
+.trail-dot.cleared{border-color:#66ff99;color:#66ff99;background:rgba(40,100,60,0.2);}
+.trail-dot.current{border-color:#ffd700;color:#ffd700;background:rgba(100,80,20,0.2);animation:pulse-current 1.5s ease infinite;}
+.trail-dot.boss{border-color:#ff6666;color:#ff6666;}
+@keyframes pulse-current{0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,0.3);}50%{box-shadow:0 0 0 6px rgba(255,215,0,0);}}
+.trail-line{width:16px;height:2px;background:rgba(100,80,140,0.2);}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:rgba(150,120,200,0.3);border-radius:3px;}
+
+/* === RESPONSIVE === */
+@media(max-width:400px){
+  .main-title{font-size:24px;}
+  .spell-grid{grid-template-columns:repeat(2,1fr);}
+  .arena{height:150px;}
+  .fighter .f-avatar{font-size:2.6em;}
+  .player-status{gap:12px;padding:8px 12px;}
+}
+</style>
+</head>
+<body>
+
+<div class="ambient" id="ambient"></div>
+
+<!-- ===== LEVEL UP OVERLAY ===== -->
+<div class="levelup-overlay" id="levelupOverlay">
+  <div class="levelup-text" id="levelupText">⚡ 等级提升！</div>
+  <div class="levelup-detail" id="levelupDetail"></div>
+  <div class="levelup-rewards" id="levelupRewards"></div>
+  <button class="action-btn" onclick="closeLevelUp()" style="margin-top:16px;">继续</button>
+</div>
+
+<!-- ===== TITLE SCREEN ===== -->
+<div class="screen title-screen active" id="titleScreen">
+  <div class="wand-icon">
+    <svg viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="wandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" style="stop-color:#c8a870"/>
+          <stop offset="50%" style="stop-color:#8b6f47"/>
+          <stop offset="100%" style="stop-color:#5a3e28"/>
+        </linearGradient>
+        <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <line x1="20" y1="100" x2="100" y2="20" stroke="url(#wandGrad)" stroke-width="5" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="20" y2="20" stroke="url(#wandGrad)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="60" cy="60" r="8" fill="#ffd700" filter="url(#glow)" opacity="0.8"/>
+      <circle cx="60" cy="60" r="4" fill="#fff"/>
+      <circle cx="100" cy="20" r="3" fill="#ff6b6b" filter="url(#glow)" opacity="0.7"/>
+      <circle cx="20" cy="20" r="3" fill="#6bff6b" filter="url(#glow)" opacity="0.7"/>
+    </svg>
+  </div>
+  <div class="main-title">决斗俱乐部</div>
+  <div class="main-subtitle">Dueling Club v2 — 精通咒语，组合连招，成为决斗大师</div>
+
+  <div class="player-status" id="playerStatus"></div>
+
+  <div class="difficulty-select">
+    <button class="diff-btn" onclick="setDifficulty('easy')">🌟 初学者</button>
+    <button class="diff-btn active" onclick="setDifficulty('normal')">⚡ 标准</button>
+    <button class="diff-btn" onclick="setDifficulty('hard')">💀 大师</button>
+  </div>
+
+  <button class="start-btn" onclick="showScreen('opponentScreen')">⚔️ 进入决斗场</button>
+
+  <div class="menu-row">
+    <button class="menu-btn" onclick="showScreen('shopScreen')">🏪 魔药商店</button>
+    <button class="menu-btn" onclick="showScreen('masteryScreen')">📖 咒语精通</button>
+    <button class="menu-btn" onclick="showScreen('statsScreen')">📊 决斗统计</button>
+  </div>
+</div>
+
+<!-- ===== OPPONENT SELECT ===== -->
+<div class="screen opponent-screen" id="opponentScreen">
+  <div class="opponent-title">选择对手</div>
+  <div class="victory-trail" id="victoryTrail"></div>
+  <div class="opponent-grid" id="opponentGrid"></div>
+  <button class="action-btn" onclick="showScreen('titleScreen')" style="margin-top:12px;">← 返回</button>
+</div>
+
+<!-- ===== SHOP SCREEN ===== -->
+<div class="screen shop-screen" id="shopScreen">
+  <div class="shop-title">🏪 魔药商店</div>
+  <div class="shop-gold" id="shopGold">💰 0 加隆</div>
+  <div style="font-size:12px;color:#8a7aaa;text-align:center;">决斗获胜赚取加隆，购买魔药在战斗中使用</div>
+  <div class="shop-grid" id="shopGrid"></div>
+  <div style="font-size:12px;color:#8a7aaa;text-align:center;margin-top:8px;">
+    背包：<span id="inventoryDisplay">空</span>
+  </div>
+  <button class="action-btn" onclick="showScreen('titleScreen')" style="margin-top:12px;">← 返回</button>
+</div>
+
+<!-- ===== MASTERY SCREEN ===== -->
+<div class="screen mastery-screen" id="masteryScreen">
+  <div class="mastery-title">📖 咒语精通</div>
+  <div style="font-size:12px;color:#8a7aaa;text-align:center;">使用咒语提升精通度。精通等级越高，伤害越强，冷却越短。</div>
+  <div class="mastery-list" id="masteryList"></div>
+  <button class="action-btn" onclick="showScreen('titleScreen')" style="margin-top:12px;">← 返回</button>
+</div>
+
+<!-- ===== STATS SCREEN ===== -->
+<div class="screen stats-screen" id="statsScreen">
+  <div class="stats-title">📊 决斗统计</div>
+  <div id="statsContent"></div>
+  <button class="action-btn" onclick="showScreen('titleScreen')" style="margin-top:16px;align-self:center;">← 返回</button>
+</div>
+
+<!-- ===== BATTLE SCREEN ===== -->
+<div class="screen battle-screen" id="battleScreen">
+  <div class="battle-header">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div class="battle-round" id="roundLabel">第 1 回合</div>
+      <div class="battle-level" id="battlePlayerLevel">Lv.1</div>
+    </div>
+    <div class="battle-timer" id="battleTimer">10</div>
+  </div>
+
+  <div class="battle-info">
+    <div class="battle-potions" id="battlePotions"></div>
+    <div class="combo-display" id="comboDisplay"></div>
+  </div>
+
+  <div class="hp-section">
+    <div class="hp-block">
+      <div class="hp-name" style="color:#66ff99;">⚡ 哈利</div>
+      <div class="hp-bar-outer">
+        <div class="hp-bar-inner player" id="playerHpBar" style="width:100%"></div>
+        <div class="hp-bar-shield" id="playerShield"></div>
+      </div>
+      <div class="hp-text" id="playerHpText">100 / 100</div>
+      <div class="status-effects" id="playerStatus2"></div>
+    </div>
+    <div style="font-size:18px;color:#ffd700;">⚔️</div>
+    <div class="hp-block">
+      <div class="hp-name" style="color:#ff6666;" id="enemyNameLabel">🐍 对手</div>
+      <div class="hp-bar-outer">
+        <div class="hp-bar-inner enemy" id="enemyHpBar" style="width:100%"></div>
+      </div>
+      <div class="hp-text" id="enemyHpText">100 / 100</div>
+      <div class="status-effects" id="enemyStatus"></div>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="arena-platform"></div>
+    <div class="fighter player-f" id="playerFighter">
+      <span class="f-avatar">🧙‍♂️</span>
+      <div class="f-name">哈利</div>
+    </div>
+    <div class="fighter enemy-f" id="enemyFighter">
+      <span class="f-avatar" id="enemyAvatar">🧙</span>
+      <div class="f-name" id="enemyFName">对手</div>
+    </div>
+  </div>
+
+  <div class="battle-announce" id="battleAnnounce">选择你的咒语！</div>
+
+  <div class="spell-panel" id="spellPanel">
+    <div class="spell-panel-label">🪄 选择咒语</div>
+    <div class="spell-grid" id="spellGrid"></div>
+  </div>
+</div>
+
+<!-- ===== RESULT SCREEN ===== -->
+<div class="screen result-screen" id="resultScreen">
+  <div class="result-avatar" id="resultAvatar">⚡</div>
+  <div class="result-title" id="resultTitle">胜利！</div>
+  <div class="result-stats" id="resultStats"></div>
+  <div class="result-rewards" id="resultRewards"></div>
+  <div class="result-quote" id="resultQuote"></div>
+  <div class="btn-row">
+    <button class="action-btn" id="retryBtn" onclick="retryBattle()">🔄 再来一次</button>
+    <button class="action-btn" onclick="showScreen('opponentScreen')">📋 选择对手</button>
+    <button class="action-btn" onclick="showScreen('titleScreen')">🏠 主菜单</button>
+  </div>
+</div>
+
+<!-- Sound lib -->
+<script src="../hp-sounds.js"></script>
+
+<script>
+// ============================================================
+//  决斗俱乐部 v2 — Dueling Club with Mastery, Combos & Progression
+// ============================================================
+
+// === AMBIENT ===
+(function initAmbient(){
+  const c=document.getElementById('ambient');
+  for(let i=0;i<30;i++){
+    const s=document.createElement('div');
+    s.className='spark';
+    const sz=2+Math.random()*4;
+    const hue=Math.random()>0.5?270+Math.random()*60:40+Math.random()*30;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;background:hsl(${hue},80%,65%);animation-duration:${6+Math.random()*10}s;animation-delay:${-Math.random()*10}s;`;
+    c.appendChild(s);
+  }
+})();
+
+// ============================================================
+// DATA DEFINITIONS
+// ============================================================
+
+const OPPONENTS = [
+  {
+    id:'draco', name:'德拉科·马尔福', avatar:'🐍', level:1,
+    hp:80, dmgMod:0.8, speed:0.7, ai:'aggressive',
+    desc:'自大但技术一般', xpReward:30, goldReward:10,
+    winQuote:'"你不过是个走了狗屎运的混血。" — 但今天运气站在你这边。',
+    loseQuote:'"我爸爸会知道这件事的！" — 马尔福，一如既往。'
+  },
+  {
+    id:'crabbe', name:'克拉布', avatar:'👊', level:1,
+    hp:100, dmgMod:0.7, speed:0.5, ai:'brute',
+    desc:'力量大但迟钝', xpReward:35, goldReward:12,
+    winQuote:'蛮力终究敌不过智慧。',
+    loseQuote:'有时候，简单粗暴也挺有效的...'
+  },
+  {
+    id:'lockhart', name:'吉德罗·洛哈特', avatar:'✨', level:2,
+    hp:60, dmgMod:0.6, speed:0.8, ai:'chaotic',
+    desc:'华而不实，偶尔瞎猫碰死耗子', xpReward:40, goldReward:15,
+    winQuote:'"相信我，我知道我在做什么！" — 他其实不知道。',
+    loseQuote:'"我的记忆术是真的！" — 洛哈特，在一忘皆空自己之前。'
+  },
+  {
+    id:'dolores', name:'多洛雷斯·乌姆里奇', avatar:'🐸', level:3,
+    hp:90, dmgMod:0.9, speed:0.8, ai:'defensive',
+    desc:'用规则和黑魔法双重压制', xpReward:50, goldReward:20,
+    winQuote:'对不起教授，但我必须不同意您的教育方法。',
+    loseQuote:'"Hem hem." — 有些敌人比伏地魔更让人讨厌。'
+  },
+  {
+    id:'bellatrix', name:'贝拉特里克斯', avatar:'🖤', level:4,
+    hp:110, dmgMod:1.1, speed:0.9, ai:'aggressive',
+    desc:'疯狂、危险、不可预测', xpReward:65, goldReward:25,
+    winQuote:'"你敢和我决斗？小男孩？" — 是的，而且我赢了。',
+    loseQuote:'"我杀了小天狼星·布莱克！" — 她最得意的战绩。'
+  },
+  {
+    id:'snape', name:'西弗勒斯·斯内普', avatar:'🦇', level:5,
+    hp:120, dmgMod:1.0, speed:1.0, ai:'tactical',
+    desc:'摄神取念大师，攻防兼备', xpReward:80, goldReward:30,
+    winQuote:'"Always." — 即使在决斗中，他也在保护你。',
+    loseQuote:'"显然，名气不能代替一切，波特先生。"'
+  },
+  {
+    id:'voldemort', name:'伏地魔', avatar:'💀', level:6,
+    hp:150, dmgMod:1.3, speed:1.0, ai:'boss',
+    desc:'黑魔法史上最强大的黑巫师', xpReward:120, goldReward:50,
+    winQuote:'"爱，哈利。" — 邓布利多说得对，爱是最强大的魔法。',
+    loseQuote:'"没有人能永远活着，哈利。" — 但伏地魔几乎做到了。',
+    boss:true
+  }
+];
+
+const PLAYER_SPELLS = [
+  {id:'expelliarmus', name:'除你武器', latin:'Expelliarmus', type:'attack', typeName:'攻击',
+   dmg:18, desc:'哈利的标志性咒语', color:'#ff4444', cooldown:0, icon:'⚡'},
+  {id:'stupefy', name:'昏昏倒地', latin:'Stupefy', type:'attack', typeName:'攻击',
+   dmg:22, desc:'DA训练经典', color:'#ff6644', cooldown:1, icon:'💫'},
+  {id:'protego', name:'铁甲咒', latin:'Protego', type:'defense', typeName:'防御',
+   dmg:0, shield:0.8, desc:'减免80%伤害', color:'#4488ff', cooldown:1, icon:'🛡️'},
+  {id:'impedimenta', name:'障碍重重', latin:'Impedimenta', type:'debuff', typeName:'减速',
+   dmg:12, slow:true, desc:'降低对手速度', color:'#aa66ff', cooldown:2, icon:'🐌'},
+  {id:'petrificus', name:'统统石化', latin:'Petrificus Totalus', type:'attack', typeName:'攻击',
+   dmg:25, stun:true, desc:'有几率使对手僵硬', color:'#88aacc', cooldown:2, icon:'🪨'},
+  {id:'incendio', name:'火焰熊熊', latin:'Incendio', type:'attack', typeName:'攻击',
+   dmg:28, desc:'高伤害火焰咒', color:'#ff8800', cooldown:2, icon:'🔥'},
+  {id:'episkey', name:'愈合如初', latin:'Episkey', type:'heal', typeName:'治疗',
+   dmg:0, heal:20, desc:'恢复20点生命', color:'#44ff88', cooldown:3, icon:'💚'},
+  {id:'sectumsempra', name:'神锋无影', latin:'Sectumsempra', type:'attack', typeName:'攻击',
+   dmg:35, desc:'混血王子的终极咒语', color:'#cc0000', cooldown:3, icon:'🗡️'},
+  {id:'patronum', name:'守护神咒', latin:'Expecto Patronum', type:'special', typeName:'特殊',
+   dmg:15, healSelf:10, desc:'攻击+自愈', color:'#aaddff', cooldown:3, icon:'🦌'},
+];
+
+// === COMBO DEFINITIONS ===
+// Track last 3 spells. If they match a combo, trigger bonus.
+const COMBOS = [
+  {
+    id:'disarm_chain',
+    name:'缴械连锁',
+    spells:['expelliarmus','stupefy','expelliarmus'],
+    desc:'除你武器→昏昏倒地→除你武器',
+    effect:{bonusDmg:20, msg:'⚡ 缴械连锁！额外伤害 +20！'},
+    color:'#ff4444'
+  },
+  {
+    id:'dark_arts',
+    name:'黑魔法组合',
+    spells:['impedimenta','petrificus','sectumsempra'],
+    desc:'减速→石化→神锋无影',
+    effect:{bonusDmg:30, msg:'🗡️ 黑魔法组合！对手无法闪避，额外伤害 +30！'},
+    color:'#cc0000'
+  },
+  {
+    id:'phoenix_combo',
+    name:'凤凰涅槃',
+    spells:['episkey','patronum','incendio'],
+    desc:'治疗→守护神→火焰',
+    effect:{bonusDmg:15, healSelf:25, msg:'🔥 凤凰涅槃！烈焰重生，回复 25 生命！'},
+    color:'#ff8800'
+  },
+  {
+    id:'fortress',
+    name:'铜墙铁壁',
+    spells:['protego','protego','stupefy'],
+    desc:'铁甲咒×2→昏昏倒地',
+    effect:{bonusDmg:15, shieldNext:true, msg:'🛡️ 铜墙铁壁！反弹伤害 +15，下回合免伤！'},
+    color:'#4488ff'
+  },
+  {
+    id:'da_special',
+    name:'DA 特训',
+    spells:['expelliarmus','protego','patronum'],
+    desc:'除你武器→铁甲咒→守护神',
+    effect:{bonusDmg:20, healSelf:15, msg:'🦌 邓布利多军特训组合！全面强化！'},
+    color:'#aaddff'
+  },
+  {
+    id:'fire_storm',
+    name:'烈焰风暴',
+    spells:['incendio','incendio','incendio'],
+    desc:'火焰熊熊×3',
+    effect:{bonusDmg:40, msg:'🔥🔥🔥 烈焰风暴！三重火焰，焚尽一切！'},
+    color:'#ff4400'
+  },
+];
+
+// === SHOP ITEMS (Potions) ===
+const SHOP_ITEMS = [
+  {id:'health_potion', name:'生命药水', icon:'❤️', desc:'战斗中使用，回复 40 HP',
+   price:15, effect:{heal:40}, maxStack:3},
+  {id:'shield_potion', name:'铁甲药水', icon:'🛡️', desc:'战斗中使用，2 回合内减免 50% 伤害',
+   price:20, effect:{shield:0.5, duration:2}, maxStack:2},
+  {id:'power_potion', name:'力量药水', icon:'💪', desc:'战斗中使用，3 回合内伤害 +50%',
+   price:25, effect:{dmgBoost:1.5, duration:3}, maxStack:2},
+  {id:'speed_potion', name:'迅捷药水', icon:'⚡', desc:'下回合不消耗冷却时间',
+   price:20, effect:{noCooldown:true}, maxStack:2},
+  {id:'felix', name:'福灵剂', icon:'🍀', desc:'一场战斗内暴击率翻倍（暴击=1.5x伤害）',
+   price:50, effect:{critBoost:true}, maxStack:1},
+];
+
+// Difficulty settings
+const DIFF = {
+  easy:  {timerBase:15, playerHpMod:1.3, enemyDmgMod:0.7, xpMod:0.7, goldMod:0.7, label:'初学者'},
+  normal:{timerBase:10, playerHpMod:1.0, enemyDmgMod:1.0, xpMod:1.0, goldMod:1.0, label:'标准'},
+  hard:  {timerBase:7,  playerHpMod:0.8, enemyDmgMod:1.3, xpMod:1.5, goldMod:1.5, label:'大师'},
+};
+
+// === MASTERY SYSTEM ===
+// Each spell has mastery levels 0-5. Every use gives mastery XP.
+// At each level: +8% damage, -1 cooldown round (min 0), improved effects.
+const MASTERY_MAX = 5;
+const MASTERY_XP_PER_LEVEL = [0, 5, 12, 22, 35, 50]; // cumulative
+const MASTERY_NAMES = ['新手','学徒','熟练','精通','大师','传奇'];
+const MASTERY_COLORS = ['#7a6a9a','#aa88cc','#c96bff','#ff6bff','#ffd700','#ff4444'];
+
+// === PLAYER LEVELING ===
+const LEVEL_XP = [0, 80, 200, 380, 620, 950, 1400, 2000, 2800, 4000]; // XP needed for each level (max lv 10)
+const LEVEL_HP_BONUS = [0, 0, 5, 10, 15, 20, 30, 40, 50, 60, 75]; // bonus HP at each level
+const LEVEL_TITLES = ['麻瓜','一年级','二年级','三年级','四年级','五年级','六年级','七年级','凤凰社成员','傲罗','决斗大师'];
+
+// ============================================================
+// PERSISTENT STATE (localStorage)
+// ============================================================
+
+function loadState(){
+  const raw = localStorage.getItem('hp_duel_v2');
+  if(raw){
+    try{ return JSON.parse(raw); } catch(e){}
+  }
+  // Migrate from v1
+  const v1Unlocked = parseInt(localStorage.getItem('hp_duel_unlocked') || '0');
+  const v1Victories = JSON.parse(localStorage.getItem('hp_duel_victories') || '{}');
+  const v1Wins = parseInt(localStorage.getItem('hp_duel_total_wins') || '0');
+  const v1Losses = parseInt(localStorage.getItem('hp_duel_total_losses') || '0');
+  return {
+    playerLevel: Math.min(10, Math.max(1, v1Wins > 0 ? Math.floor(v1Wins/2)+1 : 1)),
+    playerXP: v1Wins * 30,
+    gold: v1Wins * 10,
+    unlockedUpTo: v1Unlocked,
+    victories: v1Victories,
+    totalWins: v1Wins,
+    totalLosses: v1Losses,
+    winStreak: 0,
+    bestStreak: 0,
+    mastery: {}, // spellId -> {xp, level}
+    inventory: {}, // itemId -> count
+    spellUseCount: {}, // spellId -> total uses
+    comboCount: {}, // comboId -> times triggered
+    fastestWin: {}, // oppId -> fewest rounds
+    perfectWins: 0, // wins with full HP
+    totalDamageDealt: 0,
+    totalRounds: 0,
+  };
+}
+
+let state = loadState();
+
+function saveState(){
+  localStorage.setItem('hp_duel_v2', JSON.stringify(state));
+}
+
+// ============================================================
+// BATTLE STATE
+// ============================================================
+
+let difficulty = 'normal';
+let currentOpponent = null;
+let playerHP = 100, playerMaxHP = 100;
+let enemyHP = 100, enemyMaxHP = 100;
+let round = 0;
+let timerInterval = null;
+let timeLeft = 10;
+let cooldowns = {};
+let battleActive = false;
+
+// New battle state
+let spellHistory = []; // last 3 spell IDs for combo detection
+let activeEffects = {
+  playerShield: 0, // rounds remaining for shield potion
+  playerDmgBoost: 0, // rounds remaining for power potion
+  playerNoCooldown: false,
+  enemyStunned: false,
+  enemySlowed: false,
+  comboShieldNext: false, // from fortress combo
+  felixActive: false, // lucky potion
+};
+let battlePotions = []; // potions brought into this battle [{id, ...}]
+let battleStats = { damageDealt:0, damageTaken:0, spellsCast:0, combosTriggered:0, potionsUsed:0 };
+
+// ============================================================
+// HELPER FUNCTIONS
+// ============================================================
+
+function getPlayerLevel(){
+  let lv = 1;
+  for(let i=1;i<LEVEL_XP.length;i++){
+    if(state.playerXP >= LEVEL_XP[i]) lv = i+1;
+    else break;
+  }
+  return Math.min(lv, 10);
+}
+
+function getXPForNext(){
+  const lv = getPlayerLevel();
+  if(lv >= 10) return {current: state.playerXP, needed: state.playerXP, pct:100};
+  const prev = LEVEL_XP[lv-1];
+  const next = LEVEL_XP[lv];
+  return {current: state.playerXP - prev, needed: next - prev, pct: Math.min(100, (state.playerXP - prev)/(next - prev)*100)};
+}
+
+function getMastery(spellId){
+  if(!state.mastery[spellId]) state.mastery[spellId] = {xp:0, level:0};
+  return state.mastery[spellId];
+}
+
+function getMasteryBonus(spellId){
+  const m = getMastery(spellId);
+  return {
+    dmgMult: 1 + m.level * 0.08,
+    cdReduction: Math.min(m.level, 2), // max -2 cooldown
+    healMult: 1 + m.level * 0.06,
+    stunChanceMod: m.level * 0.05,
+  };
+}
+
+function addMasteryXP(spellId, amount){
+  const m = getMastery(spellId);
+  if(m.level >= MASTERY_MAX) return false;
+  m.xp += amount;
+  let leveled = false;
+  while(m.level < MASTERY_MAX && m.xp >= MASTERY_XP_PER_LEVEL[m.level+1]){
+    m.level++;
+    leveled = true;
+  }
+  return leveled;
+}
+
+function getEffectiveDmg(spell){
+  const bonus = getMasteryBonus(spell.id);
+  let dmg = Math.round((spell.dmg || 0) * bonus.dmgMult);
+  return dmg;
+}
+
+function getEffectiveCooldown(spell){
+  const bonus = getMasteryBonus(spell.id);
+  return Math.max(0, spell.cooldown - bonus.cdReduction);
+}
+
+function getEffectiveHeal(spell){
+  const bonus = getMasteryBonus(spell.id);
+  return Math.round((spell.heal || 0) * bonus.healMult);
+}
+
+// ============================================================
+// UI RENDERING
+// ============================================================
+
+function renderPlayerStatus(){
+  const lv = getPlayerLevel();
+  const xp = getXPForNext();
+  const el = document.getElementById('playerStatus');
+  el.innerHTML = `
+    <div class="status-item">
+      <span class="label">等级</span>
+      <span class="value">Lv.${lv}</span>
+    </div>
+    <div class="status-item">
+      <span class="label">${LEVEL_TITLES[lv]}</span>
+      <div class="xp-mini-bar"><div class="xp-mini-fill" style="width:${xp.pct}%"></div></div>
+    </div>
+    <div class="status-item">
+      <span class="label">💰</span>
+      <span class="value">${state.gold}</span>
+    </div>
+    <div class="status-item">
+      <span class="label">战绩</span>
+      <span class="value" style="font-size:13px;">${state.totalWins}W/${state.totalLosses}L</span>
+    </div>
+  `;
+}
+
+function setDifficulty(d){
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  if(typeof HPS!=='undefined') HPS.play('click');
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='titleScreen') renderPlayerStatus();
+  if(id==='opponentScreen') renderOpponents();
+  if(id==='shopScreen') renderShop();
+  if(id==='masteryScreen') renderMastery();
+  if(id==='statsScreen') renderStats();
+  if(typeof HPS!=='undefined') HPS.play('whoosh');
+}
+
+// === OPPONENTS ===
+function renderOpponents(){
+  const grid=document.getElementById('opponentGrid');
+  const trail=document.getElementById('victoryTrail');
+  grid.innerHTML='';
+  trail.innerHTML='';
+
+  OPPONENTS.forEach((opp,i)=>{
+    if(i>0){const ln=document.createElement('div');ln.className='trail-line';trail.appendChild(ln);}
+    const dot=document.createElement('div');
+    dot.className='trail-dot'+(state.victories[opp.id]?' cleared':'')+(i===state.unlockedUpTo&&!state.victories[opp.id]?' current':'')+(opp.boss?' boss':'');
+    dot.textContent=opp.avatar;
+    trail.appendChild(dot);
+
+    const card=document.createElement('div');
+    const locked=i>state.unlockedUpTo;
+    card.className='opponent-card'+(locked?' locked':'');
+    const stars=state.victories[opp.id]?'⭐'.repeat(Math.min(state.victories[opp.id],3)):'';
+    const best=state.fastestWin&&state.fastestWin[opp.id]?`🏆 最快 ${state.fastestWin[opp.id]} 回合`:'';
+    card.innerHTML=`
+      <span class="opp-avatar">${locked?'🔒':opp.avatar}</span>
+      <div class="opp-name">${locked?'???':opp.name}</div>
+      <div class="opp-level">Lv.${opp.level} — ${locked?'未解锁':opp.desc}</div>
+      <div class="opp-stars">${stars}</div>
+      ${best?`<div class="opp-best">${best}</div>`:''}
+    `;
+    if(!locked) card.onclick=()=>startBattle(opp);
+    grid.appendChild(card);
+  });
+}
+
+// === SHOP ===
+function renderShop(){
+  document.getElementById('shopGold').textContent = `💰 ${state.gold} 加隆`;
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+
+  SHOP_ITEMS.forEach(item=>{
+    const owned = state.inventory[item.id] || 0;
+    const maxed = owned >= item.maxStack;
+    const canAfford = state.gold >= item.price && !maxed;
+    const el = document.createElement('div');
+    el.className = 'shop-item' + (maxed?' owned':'') + (!canAfford&&!maxed?' cant-afford':'');
+    el.innerHTML = `
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-name">${item.name}</div>
+      <div class="item-desc">${item.desc}</div>
+      ${maxed?`<div class="item-owned">已满 (${owned}/${item.maxStack})</div>`
+             :`<div class="item-price">💰 ${item.price} 加隆</div>`}
+    `;
+    if(canAfford){
+      el.onclick = ()=>{
+        state.gold -= item.price;
+        state.inventory[item.id] = (state.inventory[item.id]||0) + 1;
+        saveState();
+        renderShop();
+        if(typeof HPS!=='undefined') HPS.play('success');
+      };
+    }
+    grid.appendChild(el);
+  });
+
+  // Inventory display
+  const inv = Object.entries(state.inventory||{}).filter(([k,v])=>v>0);
+  const invEl = document.getElementById('inventoryDisplay');
+  if(inv.length === 0){
+    invEl.textContent = '空';
+  } else {
+    invEl.innerHTML = inv.map(([id,count])=>{
+      const item = SHOP_ITEMS.find(i=>i.id===id);
+      return item ? `${item.icon}×${count}` : '';
+    }).filter(Boolean).join('  ');
+  }
+}
+
+// === MASTERY ===
+function renderMastery(){
+  const list = document.getElementById('masteryList');
+  list.innerHTML = '';
+
+  PLAYER_SPELLS.forEach(spell=>{
+    const m = getMastery(spell.id);
+    const bonus = getMasteryBonus(spell.id);
+    const uses = state.spellUseCount[spell.id] || 0;
+    const nextXP = m.level < MASTERY_MAX ? MASTERY_XP_PER_LEVEL[m.level+1] : m.xp;
+    const pct = m.level >= MASTERY_MAX ? 100 : Math.min(100, m.xp / nextXP * 100);
+
+    const card = document.createElement('div');
+    card.className = 'mastery-card';
+    card.innerHTML = `
+      <div class="m-icon">${spell.icon}</div>
+      <div class="m-info">
+        <div class="m-name">${spell.name}</div>
+        <div class="m-latin">${spell.latin}</div>
+        <div class="m-stats">
+          使用次数: <span>${uses}</span> ·
+          ${spell.dmg?`伤害: <span>${getEffectiveDmg(spell)}</span>`
+                     :spell.heal?`治疗: <span>${getEffectiveHeal(spell)}</span>`
+                     :''}
+          ${spell.cooldown?` · 冷却: <span>${getEffectiveCooldown(spell)}回合</span>`:''}
+        </div>
+        <div class="mastery-bar-outer">
+          <div class="mastery-bar-fill" style="width:${pct}%;background:${MASTERY_COLORS[m.level]};"></div>
+        </div>
+        <div class="mastery-bonus">${MASTERY_NAMES[m.level]}${m.level>0?` · 伤害+${m.level*8}%${bonus.cdReduction>0?' · 冷却-'+bonus.cdReduction:''}`:''}</div>
+      </div>
+      <div class="mastery-level" style="color:${MASTERY_COLORS[m.level]};">${m.level}</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// === STATS ===
+function renderStats(){
+  const el = document.getElementById('statsContent');
+  const lv = getPlayerLevel();
+  const xp = getXPForNext();
+  const winRate = state.totalWins + state.totalLosses > 0
+    ? Math.round(state.totalWins / (state.totalWins + state.totalLosses) * 100) : 0;
+
+  // Most used spell
+  let topSpell = '—';
+  let topUses = 0;
+  for(const [id,count] of Object.entries(state.spellUseCount||{})){
+    if(count>topUses){topUses=count; const s=PLAYER_SPELLS.find(x=>x.id===id); topSpell=s?s.name:id;}
+  }
+
+  // Most triggered combo
+  let topCombo = '—';
+  let topComboCount = 0;
+  for(const [id,count] of Object.entries(state.comboCount||{})){
+    if(count>topComboCount){topComboCount=count; const c=COMBOS.find(x=>x.id===id); topCombo=c?c.name:id;}
+  }
+
+  el.innerHTML = `
+    <div class="stats-section">
+      <h3>⚡ 玩家信息</h3>
+      <div class="stat-row"><span class="stat-label">等级</span><span class="stat-value">Lv.${lv} — ${LEVEL_TITLES[lv]}</span></div>
+      <div class="stat-row"><span class="stat-label">经验值</span><span class="stat-value">${state.playerXP} XP${lv<10?` (距下级还需 ${xp.needed-xp.current})`:' (MAX)'}</span></div>
+      <div class="stat-row"><span class="stat-label">加隆</span><span class="stat-value">💰 ${state.gold}</span></div>
+    </div>
+    <div class="stats-section" style="margin-top:12px;">
+      <h3>⚔️ 战斗记录</h3>
+      <div class="stat-row"><span class="stat-label">总胜场</span><span class="stat-value">${state.totalWins}</span></div>
+      <div class="stat-row"><span class="stat-label">总败场</span><span class="stat-value">${state.totalLosses}</span></div>
+      <div class="stat-row"><span class="stat-label">胜率</span><span class="stat-value">${winRate}%</span></div>
+      <div class="stat-row"><span class="stat-label">当前连胜</span><span class="stat-value">🔥 ${state.winStreak||0}</span></div>
+      <div class="stat-row"><span class="stat-label">最高连胜</span><span class="stat-value">🏆 ${state.bestStreak||0}</span></div>
+      <div class="stat-row"><span class="stat-label">完美胜利</span><span class="stat-value">✨ ${state.perfectWins||0}</span></div>
+      <div class="stat-row"><span class="stat-label">总回合数</span><span class="stat-value">${state.totalRounds||0}</span></div>
+      <div class="stat-row"><span class="stat-label">总伤害输出</span><span class="stat-value">${state.totalDamageDealt||0}</span></div>
+    </div>
+    <div class="stats-section" style="margin-top:12px;">
+      <h3>🪄 咒语与组合</h3>
+      <div class="stat-row"><span class="stat-label">最常用咒语</span><span class="stat-value">${topSpell} (${topUses}次)</span></div>
+      <div class="stat-row"><span class="stat-label">最常触发组合</span><span class="stat-value">${topCombo}${topComboCount?' ('+topComboCount+'次)':''}</span></div>
+    </div>
+    <div class="stats-section" style="margin-top:12px;">
+      <h3>📖 连招秘籍</h3>
+      ${COMBOS.map(c=>`
+        <div class="stat-row" style="flex-direction:column;gap:2px;">
+          <span class="stat-label" style="color:${c.color};font-weight:600;">${c.name}</span>
+          <span class="stat-value" style="font-size:12px;color:#8a7aaa;">${c.desc}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// ============================================================
+// BATTLE LOGIC
+// ============================================================
+
+function startBattle(opp){
+  currentOpponent = opp;
+  const d = DIFF[difficulty];
+  const lv = getPlayerLevel();
+
+  playerMaxHP = Math.round((100 + LEVEL_HP_BONUS[lv]) * d.playerHpMod);
+  playerHP = playerMaxHP;
+  enemyMaxHP = opp.hp;
+  enemyHP = enemyMaxHP;
+  round = 0;
+  cooldowns = {};
+  battleActive = true;
+  spellHistory = [];
+  activeEffects = {
+    playerShield:0, playerDmgBoost:0, playerNoCooldown:false,
+    enemyStunned:false, enemySlowed:false, comboShieldNext:false,
+    felixActive:false,
+  };
+  battleStats = {damageDealt:0, damageTaken:0, spellsCast:0, combosTriggered:0, potionsUsed:0};
+
+  // Prepare potions for battle (copy from inventory)
+  battlePotions = [];
+  for(const [id,count] of Object.entries(state.inventory||{})){
+    if(count>0){
+      const item = SHOP_ITEMS.find(i=>i.id===id);
+      if(item) for(let i=0;i<count;i++) battlePotions.push({...item, used:false});
+    }
+  }
+
+  // Check for felix
+  const felixIdx = battlePotions.findIndex(p=>p.id==='felix'&&!p.used);
+  if(felixIdx>=0){
+    battlePotions[felixIdx].used = true;
+    activeEffects.felixActive = true;
+  }
+
+  // Update UI
+  document.getElementById('enemyNameLabel').textContent=opp.avatar+' '+opp.name;
+  document.getElementById('enemyAvatar').textContent=opp.avatar;
+  document.getElementById('enemyFName').textContent=opp.name;
+  document.getElementById('battlePlayerLevel').textContent=`Lv.${lv} ${LEVEL_TITLES[lv]}`;
+
+  updateHPBars();
+  updateBattlePotions();
+  updateComboDisplay();
+  showScreen('battleScreen');
+  nextRound();
+}
+
+function updateHPBars(){
+  const pp=Math.max(0,playerHP/playerMaxHP*100);
+  const ep=Math.max(0,enemyHP/enemyMaxHP*100);
+  document.getElementById('playerHpBar').style.width=pp+'%';
+  document.getElementById('enemyHpBar').style.width=ep+'%';
+  document.getElementById('playerHpText').textContent=Math.max(0,playerHP)+' / '+playerMaxHP;
+  document.getElementById('enemyHpText').textContent=Math.max(0,enemyHP)+' / '+enemyMaxHP;
+
+  // Shield indicator
+  const shieldEl = document.getElementById('playerShield');
+  shieldEl.style.display = (activeEffects.playerShield>0 || activeEffects.comboShieldNext)?'block':'none';
+
+  // Status effects
+  const pStatus = document.getElementById('playerStatus2');
+  let pIcons = [];
+  if(activeEffects.playerShield>0) pIcons.push(`<span class="status-icon">🛡️</span>`);
+  if(activeEffects.playerDmgBoost>0) pIcons.push(`<span class="status-icon">💪</span>`);
+  if(activeEffects.felixActive) pIcons.push(`<span class="status-icon">🍀</span>`);
+  if(activeEffects.comboShieldNext) pIcons.push(`<span class="status-icon">✨</span>`);
+  pStatus.innerHTML = pIcons.join('');
+
+  const eStatus = document.getElementById('enemyStatus');
+  let eIcons = [];
+  if(activeEffects.enemyStunned) eIcons.push(`<span class="status-icon">🪨</span>`);
+  if(activeEffects.enemySlowed) eIcons.push(`<span class="status-icon">🐌</span>`);
+  eStatus.innerHTML = eIcons.join('');
+}
+
+function updateBattlePotions(){
+  const el = document.getElementById('battlePotions');
+  const usable = battlePotions.filter(p=>!p.used && p.id!=='felix');
+  el.innerHTML = '';
+  if(usable.length===0){
+    el.innerHTML='<span style="font-size:11px;color:#5a4a7a;">无药水</span>';
+    return;
+  }
+  usable.forEach((p,i)=>{
+    const slot = document.createElement('div');
+    slot.className = 'potion-slot';
+    slot.textContent = p.icon;
+    slot.title = p.name + ': ' + p.desc;
+    slot.onclick = ()=>usePotion(i);
+    el.appendChild(slot);
+  });
+}
+
+function updateComboDisplay(){
+  const el = document.getElementById('comboDisplay');
+  if(spellHistory.length === 0){
+    el.textContent = '';
+    el.classList.remove('active');
+    return;
+  }
+  const icons = spellHistory.map(id=>{
+    const s = PLAYER_SPELLS.find(x=>x.id===id);
+    return s?s.icon:'?';
+  });
+  el.textContent = icons.join(' → ');
+
+  // Check if current sequence could lead to a combo
+  const hint = checkComboHint();
+  el.classList.toggle('active', !!hint);
+}
+
+function checkComboHint(){
+  if(spellHistory.length<2) return null;
+  return COMBOS.find(c=>{
+    for(let i=0;i<spellHistory.length;i++){
+      if(spellHistory[i]!==c.spells[i]) return false;
+    }
+    return true;
+  });
+}
+
+function checkCombo(){
+  if(spellHistory.length<3) return null;
+  const last3 = spellHistory.slice(-3);
+  return COMBOS.find(c=>
+    c.spells[0]===last3[0] && c.spells[1]===last3[1] && c.spells[2]===last3[2]
+  );
+}
+
+function usePotion(index){
+  if(!battleActive) return;
+  const usable = battlePotions.filter(p=>!p.used && p.id!=='felix');
+  if(index >= usable.length) return;
+  const potion = usable[index];
+  potion.used = true;
+  battleStats.potionsUsed++;
+
+  const announce = document.getElementById('battleAnnounce');
+
+  if(potion.effect.heal){
+    playerHP = Math.min(playerMaxHP, playerHP + potion.effect.heal);
+    announce.textContent = `${potion.icon} 使用了${potion.name}！回复 ${potion.effect.heal} HP！`;
+  }
+  if(potion.effect.shield){
+    activeEffects.playerShield = potion.effect.duration;
+    announce.textContent = `${potion.icon} 使用了${potion.name}！${potion.effect.duration}回合减伤！`;
+  }
+  if(potion.effect.dmgBoost){
+    activeEffects.playerDmgBoost = potion.effect.duration;
+    announce.textContent = `${potion.icon} 使用了${potion.name}！${potion.effect.duration}回合伤害提升！`;
+  }
+  if(potion.effect.noCooldown){
+    activeEffects.playerNoCooldown = true;
+    announce.textContent = `${potion.icon} 使用了${potion.name}！下次施法不消耗冷却！`;
+  }
+
+  // Remove from real inventory
+  if(state.inventory[potion.id]>0) state.inventory[potion.id]--;
+  saveState();
+
+  updateHPBars();
+  updateBattlePotions();
+  if(typeof HPS!=='undefined') HPS.play('success');
+}
+
+// === ROUND LOGIC ===
+function nextRound(){
+  if(!battleActive) return;
+  round++;
+  state.totalRounds = (state.totalRounds||0) + 1;
+  document.getElementById('roundLabel').textContent='第 '+round+' 回合';
+  document.getElementById('battleAnnounce').textContent='选择你的咒语！';
+
+  // Decrease cooldowns
+  for(const k in cooldowns){
+    cooldowns[k]--;
+    if(cooldowns[k]<=0) delete cooldowns[k];
+  }
+
+  // Decrease buff durations
+  if(activeEffects.playerShield>0) activeEffects.playerShield--;
+  if(activeEffects.playerDmgBoost>0) activeEffects.playerDmgBoost--;
+
+  renderSpells();
+  updateHPBars();
+  updateBattlePotions();
+  updateComboDisplay();
+  startTimer();
+}
+
+function renderSpells(){
+  const grid=document.getElementById('spellGrid');
+  grid.innerHTML='';
+  const hint = checkComboHint();
+
+  PLAYER_SPELLS.forEach(sp=>{
+    const effCd = getEffectiveCooldown(sp);
+    const onCd = cooldowns[sp.id]>0;
+    const btn = document.createElement('button');
+    const isHint = hint && spellHistory.length<3 && hint.spells[spellHistory.length]===sp.id;
+    btn.className = 'spell-btn'+(onCd?' cooldown disabled':'')+(isHint?' combo-hint':'');
+
+    const m = getMastery(sp.id);
+    const effDmg = getEffectiveDmg(sp);
+    const effHeal = getEffectiveHeal(sp);
+    const dmgText = sp.dmg?`⚡${effDmg}`:(sp.heal?`💚+${effHeal}`:(sp.shield?'🛡️ 减免':''));
+
+    // Mastery pips
+    let pips = '';
+    if(MASTERY_MAX>0){
+      pips = '<div class="mastery-pips">';
+      for(let i=1;i<=MASTERY_MAX;i++){
+        pips += `<div class="mastery-pip${i<=m.level?(m.level>=MASTERY_MAX?' max':' filled'):''}"></div>`;
+      }
+      pips += '</div>';
+    }
+
+    btn.innerHTML=`
+      <span class="spell-name">${sp.name}</span>
+      <span class="spell-type">${sp.typeName} · ${sp.latin}</span>
+      <span class="spell-dmg">${dmgText}${onCd?' (冷却'+cooldowns[sp.id]+'回合)':''}</span>
+      ${pips}
+    `;
+    if(!onCd) btn.onclick=()=>castSpell(sp);
+    grid.appendChild(btn);
+  });
+}
+
+function startTimer(){
+  const d=DIFF[difficulty];
+  timeLeft=d.timerBase;
+  // Slow bonus: enemy slowed gives extra time
+  if(activeEffects.enemySlowed) timeLeft += 3;
+
+  const timerEl=document.getElementById('battleTimer');
+  timerEl.textContent=timeLeft;
+  timerEl.classList.remove('urgent');
+
+  clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    timeLeft--;
+    timerEl.textContent=timeLeft;
+    if(timeLeft<=3){
+      timerEl.classList.add('urgent');
+      if(typeof HPS!=='undefined') HPS.play('tick');
+    }
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      const available=PLAYER_SPELLS.filter(s=>!cooldowns[s.id]);
+      const weakest=available.reduce((a,b)=>(a.dmg||0)<(b.dmg||0)?a:b,available[0]);
+      castSpell(weakest, true);
+    }
+  },1000);
+}
+
+// === CAST SPELL ===
+function castSpell(spell, timeout=false){
+  if(!battleActive) return;
+  clearInterval(timerInterval);
+  document.getElementById('battleTimer').textContent='—';
+  document.getElementById('battleTimer').classList.remove('urgent');
+
+  document.querySelectorAll('.spell-btn').forEach(b=>{b.classList.add('disabled');b.onclick=null;});
+
+  // Cooldown (with mastery reduction)
+  const effCd = getEffectiveCooldown(spell);
+  if(effCd>0 && !activeEffects.playerNoCooldown){
+    cooldowns[spell.id] = effCd;
+  }
+  activeEffects.playerNoCooldown = false;
+
+  // Track mastery & usage
+  state.spellUseCount[spell.id] = (state.spellUseCount[spell.id]||0) + 1;
+  addMasteryXP(spell.id, 1);
+  battleStats.spellsCast++;
+
+  // Update spell history for combos (keep last 3)
+  spellHistory.push(spell.id);
+  if(spellHistory.length>3) spellHistory.shift();
+
+  if(typeof HPS!=='undefined') HPS.play('cast');
+
+  const announce=document.getElementById('battleAnnounce');
+  announce.textContent=timeout?`⏰ 时间到！自动施放 ${spell.name}！`:`🪄 ${spell.latin}！`;
+
+  const enemySpell = pickEnemySpell();
+
+  setTimeout(()=>{
+    resolveRound(spell, enemySpell);
+  }, 600);
+}
+
+function pickEnemySpell(){
+  const opp=currentOpponent;
+  const d=DIFF[difficulty];
+
+  const attacks=[
+    {name:'昏昏倒地',latin:'Stupefy',dmg:18,type:'attack',color:'#ff4444'},
+    {name:'除你武器',latin:'Expelliarmus',dmg:15,type:'attack',color:'#ff6644'},
+    {name:'统统石化',latin:'Petrificus Totalus',dmg:22,type:'attack',color:'#88aacc'},
+    {name:'火焰熊熊',latin:'Incendio',dmg:25,type:'attack',color:'#ff8800'},
+  ];
+  const defenses=[
+    {name:'铁甲咒',latin:'Protego',dmg:0,shield:0.8,type:'defense',color:'#4488ff'},
+  ];
+  const heavy=[
+    {name:'神锋无影',latin:'Sectumsempra',dmg:30,type:'attack',color:'#cc0000'},
+    {name:'钻心剜骨',latin:'Crucio',dmg:35,type:'attack',color:'#880088'},
+  ];
+
+  let pool=[];
+  switch(opp.ai){
+    case 'aggressive': pool=[...attacks,...attacks,...heavy]; break;
+    case 'brute': pool=[attacks[2],attacks[3],attacks[3],...heavy]; break;
+    case 'chaotic': pool=[...attacks,...defenses,...heavy,
+      {name:'一忘皆空',latin:'Obliviate',dmg:5,type:'attack',color:'#aaaaff'}]; break;
+    case 'defensive': pool=[...attacks,...defenses,...defenses,...defenses]; break;
+    case 'tactical': pool=[...attacks,...defenses,...heavy]; break;
+    case 'boss': pool=[...attacks,...heavy,...heavy,
+      {name:'阿瓦达索命',latin:'Avada Kedavra',dmg:45,type:'attack',color:'#00ff00'}]; break;
+    default: pool=[...attacks,...defenses];
+  }
+
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  pick.dmg=Math.round((pick.dmg||0)*opp.dmgMod*d.enemyDmgMod);
+  return pick;
+}
+
+// === RESOLVE ROUND ===
+function resolveRound(playerSpell, enemySpell){
+  const arena=document.getElementById('arena');
+  const announce=document.getElementById('battleAnnounce');
+
+  let playerDmg = getEffectiveDmg(playerSpell);
+  let enemyDmg = enemySpell.dmg||0;
+  let msg = '';
+
+  // Power potion boost
+  if(activeEffects.playerDmgBoost>0 && playerDmg>0){
+    playerDmg = Math.round(playerDmg * 1.5);
+  }
+
+  // Critical hit (base 10%, felix doubles it)
+  const critChance = activeEffects.felixActive ? 0.2 : 0.1;
+  let isCrit = false;
+  if(playerDmg>0 && Math.random()<critChance){
+    playerDmg = Math.round(playerDmg * 1.5);
+    isCrit = true;
+  }
+
+  // Check combo
+  const combo = checkCombo();
+  if(combo){
+    battleStats.combosTriggered++;
+    state.comboCount[combo.id] = (state.comboCount[combo.id]||0) + 1;
+    playerDmg += combo.effect.bonusDmg || 0;
+    if(combo.effect.healSelf){
+      playerHP = Math.min(playerMaxHP, playerHP + combo.effect.healSelf);
+    }
+    if(combo.effect.shieldNext){
+      activeEffects.comboShieldNext = true;
+    }
+    msg += combo.effect.msg + ' ';
+    // Show combo popup
+    showComboPopup(arena, combo.name, combo.color);
+    spellHistory = []; // Reset combo chain
+    if(typeof HPS!=='undefined') HPS.play('grade_o');
+  }
+
+  // --- Player's spell effect ---
+  if(playerSpell.shield){
+    enemyDmg = Math.round(enemyDmg * (1-playerSpell.shield));
+    msg += '🛡️ 铁甲咒减免伤害！';
+    showBeam(arena,'player','#4488ff');
+  } else if(playerSpell.heal){
+    const effHeal = getEffectiveHeal(playerSpell);
+    playerHP = Math.min(playerMaxHP, playerHP + effHeal);
+    msg += `💚 恢复了 ${effHeal} 点生命！`;
+    showBeam(arena,'player','#44ff88');
+  } else {
+    // Attack
+    if(enemySpell.shield && !combo){
+      playerDmg = Math.round(playerDmg * (1-enemySpell.shield));
+      msg += '对手使用铁甲咒，你的伤害被减免！';
+    }
+
+    // Stun check
+    const stunBonus = getMasteryBonus(playerSpell.id).stunChanceMod;
+    if(playerSpell.stun && Math.random()<(0.35+stunBonus)){
+      activeEffects.enemyStunned = true;
+      msg += '⚡ 对手被石化了，下回合无法行动！';
+    }
+    if(playerSpell.slow){
+      activeEffects.enemySlowed = true;
+      msg += '🐌 对手被减速！';
+    }
+
+    if(playerSpell.healSelf){
+      const hs = Math.round(playerSpell.healSelf * getMasteryBonus(playerSpell.id).healMult);
+      playerHP = Math.min(playerMaxHP, playerHP + hs);
+      msg += `🦌 守护神恢复了你 ${hs} 点生命！`;
+    }
+
+    if(isCrit) msg += '💥 暴击！';
+
+    enemyHP -= playerDmg;
+    battleStats.damageDealt += playerDmg;
+    state.totalDamageDealt = (state.totalDamageDealt||0) + playerDmg;
+
+    if(playerDmg>0){
+      showBeam(arena,'player',playerSpell.color);
+      shakeTarget('enemy');
+      if(typeof HPS!=='undefined') HPS.play('success');
+    }
+  }
+
+  // --- Combo shield from previous turn ---
+  if(activeEffects.comboShieldNext && !playerSpell.shield){
+    enemyDmg = 0;
+    activeEffects.comboShieldNext = false;
+    msg += ' ✨ 铜墙铁壁余波挡住了攻击！';
+  }
+
+  // --- Shield potion ---
+  if(activeEffects.playerShield>0 && enemyDmg>0){
+    enemyDmg = Math.round(enemyDmg * 0.5);
+    msg += ' 🛡️ 铁甲药水减伤！';
+  }
+
+  // --- Enemy's spell effect ---
+  if(activeEffects.enemyStunned){
+    msg += ' 对手僵硬中，无法攻击！';
+    activeEffects.enemyStunned = false;
+    enemyDmg = 0;
+  } else if(!enemySpell.shield || playerSpell.shield){
+    playerHP -= enemyDmg;
+    battleStats.damageTaken += enemyDmg;
+    if(enemyDmg>0){
+      setTimeout(()=>{
+        showBeam(arena,'enemy',enemySpell.color||'#ff4444');
+        shakeTarget('player');
+        if(typeof HPS!=='undefined') HPS.play('error');
+      },300);
+    }
+    if(enemyDmg>0) msg += ` 对手施放 ${enemySpell.name}，造成 ${enemyDmg} 点伤害！`;
+  }
+
+  // Reset slow after one round
+  if(activeEffects.enemySlowed) activeEffects.enemySlowed = false;
+
+  showClash(arena);
+
+  announce.textContent = msg||'双方交锋！';
+  updateHPBars();
+
+  setTimeout(()=>{
+    if(enemyHP<=0){
+      endBattle(true);
+    } else if(playerHP<=0){
+      endBattle(false);
+    } else {
+      nextRound();
+    }
+  },1500);
+}
+
+function showBeam(arena, side, color){
+  const beam=document.createElement('div');
+  beam.className='spell-beam '+(side==='player'?'player-beam':'enemy-beam');
+  beam.style.background=`linear-gradient(${side==='player'?'90deg':'270deg'},transparent,${color},${color})`;
+  arena.appendChild(beam);
+  setTimeout(()=>beam.remove(),500);
+}
+
+function shakeTarget(who){
+  const el=document.getElementById(who==='player'?'playerFighter':'enemyFighter');
+  el.classList.add('hit-flash');
+  setTimeout(()=>el.classList.remove('hit-flash'),500);
+}
+
+function showClash(arena){
+  const el=document.createElement('div');
+  el.className='spell-clash';
+  el.textContent='💥';
+  arena.appendChild(el);
+  setTimeout(()=>el.remove(),700);
+}
+
+function showComboPopup(arena, name, color){
+  const el=document.createElement('div');
+  el.className='combo-popup';
+  el.textContent='🌟 '+name+'！';
+  el.style.color = color;
+  arena.appendChild(el);
+  setTimeout(()=>el.remove(),1600);
+}
+
+// === END BATTLE ===
+function endBattle(won){
+  battleActive=false;
+  clearInterval(timerInterval);
+  saveState(); // save mastery gained during battle
+
+  const d = DIFF[difficulty];
+  const prevLevel = getPlayerLevel();
+  let xpGained = 0, goldGained = 0;
+
+  if(won){
+    state.totalWins++;
+    state.winStreak = (state.winStreak||0)+1;
+    if(state.winStreak > (state.bestStreak||0)) state.bestStreak = state.winStreak;
+
+    state.victories[currentOpponent.id]=(state.victories[currentOpponent.id]||0)+1;
+
+    // Track fastest win
+    if(!state.fastestWin) state.fastestWin = {};
+    if(!state.fastestWin[currentOpponent.id] || round < state.fastestWin[currentOpponent.id]){
+      state.fastestWin[currentOpponent.id] = round;
+    }
+
+    // Perfect win
+    if(playerHP >= playerMaxHP) state.perfectWins = (state.perfectWins||0)+1;
+
+    // Unlock next
+    const idx=OPPONENTS.findIndex(o=>o.id===currentOpponent.id);
+    if(idx>=state.unlockedUpTo && idx+1<OPPONENTS.length){
+      state.unlockedUpTo=idx+1;
+    }
+
+    // XP & Gold rewards
+    xpGained = Math.round(currentOpponent.xpReward * d.xpMod);
+    goldGained = Math.round(currentOpponent.goldReward * d.goldMod);
+
+    // Streak bonus
+    if(state.winStreak >= 3) {
+      const streakBonus = Math.min(state.winStreak, 10);
+      xpGained += streakBonus * 5;
+      goldGained += streakBonus * 2;
+    }
+
+    state.playerXP += xpGained;
+    state.gold += goldGained;
+
+    if(typeof HPS!=='undefined') HPS.play('grade_o');
+  } else {
+    state.totalLosses++;
+    state.winStreak = 0;
+
+    // Small consolation XP
+    xpGained = Math.round(currentOpponent.xpReward * 0.2 * d.xpMod);
+    state.playerXP += xpGained;
+
+    if(typeof HPS!=='undefined') HPS.play('grade_fail');
+  }
+
+  saveState();
+
+  // Show result
+  document.getElementById('resultAvatar').textContent=won?'🏆':currentOpponent.avatar;
+  const title=document.getElementById('resultTitle');
+  title.textContent=won?'胜利！':'战败...';
+  title.className='result-title '+(won?'win':'lose');
+
+  document.getElementById('resultStats').innerHTML=`
+    对手: ${currentOpponent.avatar} ${currentOpponent.name} (${DIFF[difficulty].label})<br>
+    回合数: ${round} · 剩余生命: ${Math.max(0,playerHP)} / ${playerMaxHP}<br>
+    伤害输出: ${battleStats.damageDealt} · 承受伤害: ${battleStats.damageTaken}<br>
+    施法次数: ${battleStats.spellsCast} · 连招触发: ${battleStats.combosTriggered}<br>
+    总战绩: ${state.totalWins}W / ${state.totalLosses}L · 连胜: 🔥${state.winStreak}
+  `;
+
+  // Rewards
+  const rewardsEl = document.getElementById('resultRewards');
+  if(won){
+    rewardsEl.innerHTML = `
+      <div class="reward-item"><div class="r-icon">⭐</div><div class="r-text">+${xpGained} XP</div></div>
+      <div class="reward-item"><div class="r-icon">💰</div><div class="r-text">+${goldGained} 加隆</div></div>
+      ${state.winStreak>=3?`<div class="reward-item"><div class="r-icon">🔥</div><div class="r-text">${state.winStreak}连胜奖励！</div></div>`:''}
+      ${playerHP>=playerMaxHP?`<div class="reward-item"><div class="r-icon">✨</div><div class="r-text">完美胜利！</div></div>`:''}
+    `;
+  } else {
+    rewardsEl.innerHTML = `
+      <div class="reward-item"><div class="r-icon">📚</div><div class="r-text">+${xpGained} XP (经验教训)</div></div>
+    `;
+  }
+
+  document.getElementById('resultQuote').textContent=won?currentOpponent.winQuote:currentOpponent.loseQuote;
+
+  showScreen('resultScreen');
+
+  // Check level up
+  const newLevel = getPlayerLevel();
+  if(newLevel > prevLevel){
+    setTimeout(()=>showLevelUp(prevLevel, newLevel), 800);
+  }
+}
+
+function showLevelUp(from, to){
+  const overlay = document.getElementById('levelupOverlay');
+  document.getElementById('levelupText').textContent = `⚡ 等级提升！Lv.${to}`;
+  document.getElementById('levelupDetail').textContent = LEVEL_TITLES[to];
+  const rewards = document.getElementById('levelupRewards');
+  const hpBonus = LEVEL_HP_BONUS[to] - LEVEL_HP_BONUS[from];
+  rewards.innerHTML = `
+    <div>❤️ 基础生命值 +${hpBonus}</div>
+    ${to===3?'<div>🪄 咒语精通速度提升</div>':''}
+    ${to===5?'<div>🛡️ 解锁高级连招提示</div>':''}
+    ${to===7?'<div>💰 金币奖励提升</div>':''}
+    ${to===10?'<div>🏆 决斗大师！所有属性最大化</div>':''}
+  `;
+  overlay.classList.add('active');
+  if(typeof HPS!=='undefined') HPS.play('grade_o');
+}
+
+function closeLevelUp(){
+  document.getElementById('levelupOverlay').classList.remove('active');
+}
+
+function retryBattle(){
+  if(currentOpponent) startBattle(currentOpponent);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+renderPlayerStatus();
+
+// Sound toggle
+if(typeof HPS!=='undefined') document.body.appendChild(HPS.createToggleBtn());
+</script>
+</body>
+</html>

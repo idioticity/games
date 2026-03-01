@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌌 Universe Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            user-select: none;
+        }
+        
+        #gameCanvas {
+            cursor: crosshair;
+            display: block;
+        }
+        
+        #sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: rgba(10, 10, 20, 0.95);
+            border-right: 1px solid #333;
+            padding: 20px;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+        
+        #timeline {
+            position: fixed;
+            bottom: 0;
+            left: 280px;
+            right: 0;
+            height: 80px;
+            background: rgba(10, 10, 20, 0.9);
+            border-top: 1px solid #333;
+            padding: 10px;
+            z-index: 1000;
+        }
+        
+        #minimap {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            z-index: 1000;
+        }
+        
+        #composition {
+            position: fixed;
+            top: 170px;
+            right: 10px;
+            width: 200px;
+            height: 120px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            padding: 10px;
+            font-size: 11px;
+            z-index: 1000;
+        }
+        
+        h1 {
+            color: #00bfff;
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        h2 {
+            color: #ffaa00;
+            font-size: 14px;
+            margin: 15px 0 8px 0;
+            border-bottom: 1px solid #333;
+            padding-bottom: 2px;
+        }
+        
+        .control-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            font-size: 12px;
+            color: #ccc;
+            margin-bottom: 3px;
+        }
+        
+        input, select, button {
+            width: 100%;
+            padding: 5px;
+            background: #222;
+            border: 1px solid #555;
+            color: #fff;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+        
+        button {
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #333;
+        }
+        
+        button.active {
+            background: #0066cc;
+        }
+        
+        .mode-button {
+            padding: 8px;
+            margin: 2px;
+            font-size: 10px;
+        }
+        
+        #timelineBar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+        }
+        
+        #timelineProgress {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0000, #ffaa00, #ffffff, #0080ff, #000000);
+            border-radius: 10px;
+            transition: width 0.1s;
+        }
+        
+        #timeInfo {
+            font-size: 12px;
+            margin-top: 5px;
+            text-align: center;
+        }
+        
+        .particle-count {
+            font-size: 10px;
+            color: #888;
+            margin-left: 10px;
+        }
+        
+        .physics-info {
+            font-size: 10px;
+            color: #888;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="sidebar">
+        <h1>🌌 Universe Simulator</h1>
+        
+        <div class="control-group">
+            <h2>Mode Selection</h2>
+            <button class="mode-button" onclick="setMode('full')" id="btn-full">🎬 Full Timeline</button>
+            <button class="mode-button" onclick="setMode('galaxy')" id="btn-galaxy">🌀 Galaxy Formation</button>
+            <button class="mode-button" onclick="setMode('stellar')" id="btn-stellar">⭐ Stellar Evolution</button>
+            <button class="mode-button" onclick="setMode('endtimes')" id="btn-endtimes">💀 End Scenarios</button>
+            <button class="mode-button" onclick="setMode('sandbox')" id="btn-sandbox">🏖️ Sandbox</button>
+        </div>
+        
+        <div class="control-group">
+            <h2>Time Control</h2>
+            <button onclick="togglePause()">⏯️ Play/Pause</button>
+            <label>Time Speed</label>
+            <input type="range" id="timeSpeed" min="0.1" max="10" step="0.1" value="1" oninput="updateTimeSpeed()">
+            <span id="speedDisplay">1.0x</span>
+        </div>
+        
+        <div class="control-group">
+            <h2>Physics Parameters</h2>
+            <label>Gravity Strength</label>
+            <input type="range" id="gravity" min="0.1" max="5" step="0.1" value="1" oninput="updatePhysics()">
+            
+            <label>Dark Energy</label>
+            <input type="range" id="darkEnergy" min="0" max="2" step="0.1" value="0.7" oninput="updatePhysics()">
+            
+            <label>Dark Matter %</label>
+            <input type="range" id="darkMatter" min="0" max="100" step="5" value="27" oninput="updatePhysics()">
+            
+            <label>Expansion Rate</label>
+            <input type="range" id="hubble" min="0" max="200" step="10" value="70" oninput="updatePhysics()">
+        </div>
+        
+        <div class="control-group">
+            <h2>View Control</h2>
+            <button onclick="resetView()">🎯 Reset View</button>
+            <button onclick="followBiggest()">👀 Follow Largest</button>
+            <label>Particle Size</label>
+            <input type="range" id="particleSize" min="0.5" max="3" step="0.1" value="1" oninput="updateDisplay()">
+        </div>
+        
+        <div class="control-group">
+            <h2>Actions</h2>
+            <button onclick="restart()">🔄 Restart Simulation</button>
+            <button onclick="addRandomParticles()">➕ Add Matter</button>
+            <button onclick="createBigBang()">💥 Big Bang</button>
+        </div>
+        
+        <div class="control-group">
+            <h2>Statistics</h2>
+            <div class="physics-info" id="stats">
+                Particles: 0<br>
+                Stars: 0<br>
+                Black Holes: 0<br>
+                Temperature: 0K<br>
+                Age: 0 years
+            </div>
+        </div>
+    </div>
+    
+    <div id="timeline">
+        <div id="timelineBar">
+            <div id="timelineProgress"></div>
+        </div>
+        <div id="timeInfo">Universe Age: 0 years | Phase: Big Bang</div>
+    </div>
+    
+    <canvas id="minimap"></canvas>
+    
+    <div id="composition">
+        <strong>Matter Composition</strong><br>
+        <div id="matterBreakdown">
+            Dark Matter: 0%<br>
+            Dark Energy: 0%<br>
+            Regular Matter: 0%<br>
+            Radiation: 0%
+        </div>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimap = document.getElementById('minimap');
+        const minimapCtx = minimap.getContext('2d');
+        
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            minimap.width = 200;
+            minimap.height = 150;
+        }
+        
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Game state
+        let particles = [];
+        let camera = { x: 0, y: 0, zoom: 1 };
+        let keys = {};
+        let mouse = { x: 0, y: 0, down: false, button: 0 };
+        let paused = false;
+        let timeSpeed = 1;
+        let currentMode = 'full';
+        let universeAge = 0; // in years
+        let maxAge = 10**100; // Heat death
+        
+        // Physics constants
+        let G = 6.674e-11; // Gravitational constant (scaled)
+        let darkEnergyStrength = 0.7;
+        let darkMatterPercent = 27;
+        let hubbleConstant = 70; // km/s/Mpc
+        let expansionRate = 0;
+        
+        // Universe phases
+        const PHASES = {
+            BIG_BANG: { start: 0, end: 1e-32, name: "Big Bang", color: "#ffffff" },
+            INFLATION: { start: 1e-32, end: 1e-30, name: "Inflation", color: "#ffff00" },
+            QUARK_ERA: { start: 1e-30, end: 1e-6, name: "Quark Era", color: "#ff8800" },
+            NUCLEOSYNTHESIS: { start: 180, end: 1200, name: "Nucleosynthesis", color: "#ff4400" },
+            DARK_AGE: { start: 380000, end: 150000000, name: "Dark Age", color: "#220022" },
+            FIRST_STARS: { start: 150000000, end: 1000000000, name: "First Stars", color: "#4488ff" },
+            GALAXY_FORMATION: { start: 500000000, end: 10000000000, name: "Galaxy Formation", color: "#00aaff" },
+            STELLAR_AGE: { start: 1000000000, end: 100000000000000, name: "Stellar Age (Now)", color: "#88ccff" },
+            DEGENERATE_ERA: { start: 100000000000000, end: 1e40, name: "Degenerate Era", color: "#444444" },
+            BLACK_HOLE_ERA: { start: 1e40, end: 1e100, name: "Black Hole Era", color: "#111111" },
+            HEAT_DEATH: { start: 1e100, end: Infinity, name: "Heat Death", color: "#000000" }
+        };
+        
+        // Particle types
+        const PARTICLE_TYPES = {
+            DARK_MATTER: { color: '#666666', alpha: 0.3, mass: 1, visible: false },
+            HYDROGEN: { color: '#aaccff', alpha: 0.8, mass: 1, visible: true },
+            HELIUM: { color: '#ffffaa', alpha: 0.8, mass: 4, visible: true },
+            STAR: { color: '#ffffff', alpha: 1, mass: 100, visible: true },
+            RED_GIANT: { color: '#ff4444', alpha: 0.9, mass: 150, visible: true },
+            SUPERNOVA: { color: '#ffff00', alpha: 1, mass: 200, visible: true },
+            NEUTRON_STAR: { color: '#ccccff', alpha: 1, mass: 300, visible: true },
+            BLACK_HOLE: { color: '#000000', alpha: 1, mass: 1000, visible: true },
+            RADIATION: { color: '#ffaa00', alpha: 0.5, mass: 0, visible: true }
+        };
+        
+        class Particle {
+            constructor(x, y, vx = 0, vy = 0, type = 'HYDROGEN', mass = 1) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.type = type;
+                this.mass = mass;
+                this.size = Math.sqrt(mass) * 2;
+                this.age = 0;
+                this.fuel = mass * 100; // For stars
+                this.temperature = 0;
+                this.luminosity = 0;
+                
+                // Stellar evolution properties
+                this.stellarPhase = 'gas';
+                this.mainSequenceLifetime = this.calculateMainSequenceLifetime();
+            }
+            
+            calculateMainSequenceLifetime() {
+                if (this.type === 'STAR') {
+                    // More massive stars burn faster (M^-2.5 relationship)
+                    return 10000000000 * Math.pow(this.mass / 100, -2.5);
+                }
+                return Infinity;
+            }
+            
+            update(dt) {
+                this.age += dt;
+                
+                // Stellar evolution
+                if (this.type === 'STAR') {
+                    this.fuel -= dt * (this.mass / 100);
+                    this.temperature = 5778 * Math.pow(this.mass / 100, 0.5);
+                    
+                    if (this.fuel <= 0) {
+                        this.evolveState();
+                    }
+                } else if (this.type === 'SUPERNOVA') {
+                    // Supernova explosion - create neutron star or black hole
+                    if (this.age > 10) { // 10 time units after explosion
+                        if (this.mass > 800) {
+                            this.type = 'BLACK_HOLE';
+                            this.mass *= 2;
+                        } else {
+                            this.type = 'NEUTRON_STAR';
+                            this.mass *= 1.5;
+                        }
+                        this.size = Math.sqrt(this.mass) * 2;
+                    }
+                }
+                
+                // Position update
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+            }
+            
+            evolveState() {
+                if (this.type === 'STAR') {
+                    if (this.mass < 200) {
+                        this.type = 'RED_GIANT';
+                        this.mass *= 1.5;
+                        this.size *= 3;
+                    } else {
+                        this.type = 'SUPERNOVA';
+                        this.mass *= 2;
+                        this.size *= 5;
+                        // Create explosion effect
+                        this.createSupernova();
+                    }
+                }
+            }
+            
+            createSupernova() {
+                // Add explosion particles
+                for (let i = 0; i < 20; i++) {
+                    const angle = (i / 20) * Math.PI * 2;
+                    const speed = 50;
+                    const newParticle = new Particle(
+                        this.x + Math.cos(angle) * 10,
+                        this.y + Math.sin(angle) * 10,
+                        Math.cos(angle) * speed,
+                        Math.sin(angle) * speed,
+                        'HYDROGEN',
+                        5
+                    );
+                    particles.push(newParticle);
+                }
+            }
+            
+            getColor() {
+                const typeInfo = PARTICLE_TYPES[this.type];
+                if (!typeInfo) return '#ffffff';
+                
+                if (this.type === 'STAR') {
+                    // Color based on temperature
+                    if (this.temperature > 30000) return '#aaaaff'; // Blue
+                    if (this.temperature > 10000) return '#ffffff'; // White
+                    if (this.temperature > 6000) return '#ffffaa'; // Yellow
+                    if (this.temperature > 3500) return '#ffaa88'; // Orange
+                    return '#ff8888'; // Red
+                }
+                
+                return typeInfo.color;
+            }
+            
+            draw(context, offsetX = 0, offsetY = 0, scale = 1) {
+                const typeInfo = PARTICLE_TYPES[this.type] || PARTICLE_TYPES.HYDROGEN;
+                
+                if (!typeInfo.visible && this.type === 'DARK_MATTER') {
+                    context.globalAlpha = 0.1; // Make dark matter barely visible
+                } else {
+                    context.globalAlpha = typeInfo.alpha;
+                }
+                
+                const x = (this.x - offsetX) * scale;
+                const y = (this.y - offsetY) * scale;
+                const size = this.size * scale * document.getElementById('particleSize').value;
+                
+                if (this.type === 'BLACK_HOLE') {
+                    // Draw black hole with accretion disk
+                    context.beginPath();
+                    context.fillStyle = '#000000';
+                    context.arc(x, y, size, 0, Math.PI * 2);
+                    context.fill();
+                    
+                    // Accretion disk
+                    context.beginPath();
+                    context.strokeStyle = '#ffaa00';
+                    context.lineWidth = 1;
+                    context.arc(x, y, size * 2, 0, Math.PI * 2);
+                    context.stroke();
+                } else if (this.type === 'SUPERNOVA') {
+                    // Bright explosion effect
+                    context.beginPath();
+                    context.fillStyle = this.getColor();
+                    context.shadowBlur = 20;
+                    context.shadowColor = this.getColor();
+                    context.arc(x, y, size, 0, Math.PI * 2);
+                    context.fill();
+                    context.shadowBlur = 0;
+                } else {
+                    // Regular particle
+                    context.beginPath();
+                    context.fillStyle = this.getColor();
+                    if (this.type === 'STAR' || this.type === 'NEUTRON_STAR') {
+                        context.shadowBlur = 5;
+                        context.shadowColor = this.getColor();
+                    }
+                    context.arc(x, y, size, 0, Math.PI * 2);
+                    context.fill();
+                    context.shadowBlur = 0;
+                }
+                
+                context.globalAlpha = 1;
+            }
+        }
+        
+        // Physics functions
+        function applyForces(dt) {
+            const forceMultiplier = G * document.getElementById('gravity').value;
+            
+            for (let i = 0; i < particles.length; i++) {
+                const p1 = particles[i];
+                let fx = 0, fy = 0;
+                
+                // Gravity from other particles
+                for (let j = 0; j < particles.length; j++) {
+                    if (i === j) continue;
+                    const p2 = particles[j];
+                    
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const distSq = dx * dx + dy * dy;
+                    const dist = Math.sqrt(distSq);
+                    
+                    if (dist > 1) { // Avoid singularity
+                        const force = forceMultiplier * p1.mass * p2.mass / distSq;
+                        fx += force * (dx / dist);
+                        fy += force * (dy / dist);
+                    }
+                }
+                
+                // Apply universal expansion (Hubble expansion)
+                const expansionForce = hubbleConstant * darkEnergyStrength * 0.001;
+                fx -= p1.x * expansionForce;
+                fy -= p1.y * expansionForce;
+                
+                // Update velocity
+                p1.vx += (fx / p1.mass) * dt;
+                p1.vy += (fy / p1.mass) * dt;
+                
+                // Damping to prevent runaway acceleration
+                p1.vx *= 0.999;
+                p1.vy *= 0.999;
+            }
+        }
+        
+        function checkCollisions() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                for (let j = i - 1; j >= 0; j--) {
+                    const p1 = particles[i];
+                    const p2 = particles[j];
+                    
+                    const dx = p2.x - p1.x;
+                    const dy = p2.y - p1.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < (p1.size + p2.size)) {
+                        // Merge particles
+                        if (p1.mass < p2.mass) {
+                            mergeParticles(p2, p1, j, i);
+                        } else {
+                            mergeParticles(p1, p2, i, j);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        
+        function mergeParticles(bigger, smaller, biggerIndex, smallerIndex) {
+            // Conservation of momentum
+            const totalMass = bigger.mass + smaller.mass;
+            bigger.vx = (bigger.vx * bigger.mass + smaller.vx * smaller.mass) / totalMass;
+            bigger.vy = (bigger.vy * bigger.mass + smaller.vy * smaller.mass) / totalMass;
+            bigger.mass = totalMass;
+            bigger.size = Math.sqrt(bigger.mass) * 2;
+            
+            // Check if merger forms a star
+            if (bigger.mass > 50 && (bigger.type === 'HYDROGEN' || bigger.type === 'HELIUM')) {
+                bigger.type = 'STAR';
+                bigger.fuel = bigger.mass * 100;
+                bigger.mainSequenceLifetime = bigger.calculateMainSequenceLifetime();
+            }
+            
+            // Remove the smaller particle
+            particles.splice(smallerIndex, 1);
+        }
+        
+        // Universe evolution
+        function getCurrentPhase() {
+            for (const [key, phase] of Object.entries(PHASES)) {
+                if (universeAge >= phase.start && universeAge < phase.end) {
+                    return phase;
+                }
+            }
+            return PHASES.HEAT_DEATH;
+        }
+        
+        function evolveUniverse(dt) {
+            const phase = getCurrentPhase();
+            
+            // Phase-specific behaviors
+            switch (phase.name) {
+                case "Big Bang":
+                    // Extremely high energy, rapid expansion
+                    expansionRate = 1000;
+                    break;
+                case "Inflation":
+                    // Exponential expansion
+                    expansionRate = 100;
+                    break;
+                case "Quark Era":
+                    // High temperature, particle creation
+                    expansionRate = 10;
+                    if (Math.random() < 0.01) {
+                        addRandomParticle('HYDROGEN');
+                    }
+                    break;
+                case "Nucleosynthesis":
+                    // Proton-neutron binding, form light elements
+                    expansionRate = 1;
+                    break;
+                case "Dark Age":
+                    // Universe cools, matter dominates
+                    expansionRate = 0.1;
+                    break;
+                case "First Stars":
+                    // Star formation begins
+                    expansionRate = 0.01;
+                    tryFormStars();
+                    break;
+                case "Galaxy Formation":
+                    // Large-scale structure formation
+                    expansionRate = 0.01;
+                    tryFormStars();
+                    break;
+                case "Stellar Age (Now)":
+                    // Steady state, ongoing star formation
+                    expansionRate = darkEnergyStrength * 0.01;
+                    tryFormStars();
+                    break;
+                case "Degenerate Era":
+                    // Star formation ends, existing stars die
+                    expansionRate = darkEnergyStrength * 0.1;
+                    break;
+                case "Black Hole Era":
+                    // Only black holes remain
+                    expansionRate = darkEnergyStrength * 1;
+                    evaporateBlackHoles();
+                    break;
+                case "Heat Death":
+                    // Maximum entropy
+                    expansionRate = darkEnergyStrength * 10;
+                    break;
+            }
+            
+            // Apply universal expansion
+            hubbleConstant = 70 + expansionRate;
+        }
+        
+        function tryFormStars() {
+            // Look for dense gas clouds that can collapse into stars
+            const gasParticles = particles.filter(p => p.type === 'HYDROGEN' || p.type === 'HELIUM');
+            
+            for (let i = 0; i < gasParticles.length; i++) {
+                const p = gasParticles[i];
+                let nearbyMass = 0;
+                let nearbyCount = 0;
+                
+                // Check local density
+                for (let j = 0; j < gasParticles.length; j++) {
+                    if (i === j) continue;
+                    const other = gasParticles[j];
+                    const dist = Math.sqrt((p.x - other.x) ** 2 + (p.y - other.y) ** 2);
+                    
+                    if (dist < 50) {
+                        nearbyMass += other.mass;
+                        nearbyCount++;
+                    }
+                }
+                
+                // Star formation threshold
+                if (nearbyMass > 200 && nearbyCount > 5 && Math.random() < 0.001) {
+                    p.type = 'STAR';
+                    p.mass = nearbyMass / 2;
+                    p.size = Math.sqrt(p.mass) * 2;
+                    p.fuel = p.mass * 100;
+                    p.mainSequenceLifetime = p.calculateMainSequenceLifetime();
+                }
+            }
+        }
+        
+        function evaporateBlackHoles() {
+            // Hawking radiation - black holes slowly evaporate
+            particles.forEach(p => {
+                if (p.type === 'BLACK_HOLE' && Math.random() < 0.0001) {
+                    p.mass *= 0.999;
+                    if (p.mass < 100) {
+                        // Black hole evaporates completely
+                        const index = particles.indexOf(p);
+                        particles.splice(index, 1);
+                    }
+                }
+            });
+        }
+        
+        // Mode functions
+        function setMode(mode) {
+            currentMode = mode;
+            
+            // Update button states
+            document.querySelectorAll('.mode-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`btn-${mode}`).classList.add('active');
+            
+            // Mode-specific setup
+            switch (mode) {
+                case 'full':
+                    createBigBang();
+                    break;
+                case 'galaxy':
+                    createGalaxyFormation();
+                    break;
+                case 'stellar':
+                    createStellarEvolution();
+                    break;
+                case 'endtimes':
+                    createEndTimes();
+                    break;
+                case 'sandbox':
+                    createSandbox();
+                    break;
+            }
+        }
+        
+        function createBigBang() {
+            particles = [];
+            universeAge = 0;
+            camera.x = 0;
+            camera.y = 0;
+            camera.zoom = 1;
+            
+            // Initial singularity explosion
+            const centerX = 0;
+            const centerY = 0;
+            const numParticles = 500;
+            
+            for (let i = 0; i < numParticles; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 200 + 50;
+                const distance = Math.random() * 10;
+                
+                const particle = new Particle(
+                    centerX + Math.cos(angle) * distance,
+                    centerY + Math.sin(angle) * distance,
+                    Math.cos(angle) * speed,
+                    Math.sin(angle) * speed,
+                    Math.random() < 0.75 ? 'HYDROGEN' : (Math.random() < 0.8 ? 'HELIUM' : 'DARK_MATTER'),
+                    Math.random() * 5 + 1
+                );
+                
+                particles.push(particle);
+            }
+        }
+        
+        function createGalaxyFormation() {
+            particles = [];
+            universeAge = 500000000; // 500 million years
+            
+            // Create dark matter halo
+            for (let i = 0; i < 200; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 400 + 100;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                
+                particles.push(new Particle(x, y, 0, 0, 'DARK_MATTER', 10));
+            }
+            
+            // Add gas clouds
+            for (let i = 0; i < 300; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 300 + 50;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                
+                particles.push(new Particle(x, y, 0, 0, 'HYDROGEN', Math.random() * 8 + 2));
+            }
+        }
+        
+        function createStellarEvolution() {
+            particles = [];
+            universeAge = 5000000000; // 5 billion years
+            
+            // Create a few stars at different evolutionary stages
+            particles.push(new Particle(-200, 0, 0, 0, 'STAR', 100)); // Sun-like
+            particles.push(new Particle(0, 0, 0, 0, 'STAR', 300)); // Massive star
+            particles.push(new Particle(200, 0, 0, 0, 'RED_GIANT', 200)); // Red giant
+            particles.push(new Particle(-100, 200, 0, 0, 'NEUTRON_STAR', 400)); // Neutron star
+            particles.push(new Particle(100, 200, 0, 0, 'BLACK_HOLE', 1000)); // Black hole
+            
+            // Add some orbiting gas
+            for (let i = 0; i < 50; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * 100 + 50;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                
+                particles.push(new Particle(x, y, 0, 0, 'HYDROGEN', 2));
+            }
+        }
+        
+        function createEndTimes() {
+            particles = [];
+            universeAge = 1e50; // Far future
+            
+            // Sparse black holes
+            for (let i = 0; i < 10; i++) {
+                const x = (Math.random() - 0.5) * 2000;
+                const y = (Math.random() - 0.5) * 2000;
+                particles.push(new Particle(x, y, 0, 0, 'BLACK_HOLE', 500 + Math.random() * 1000));
+            }
+        }
+        
+        function createSandbox() {
+            particles = [];
+            universeAge = 0;
+            
+            // Empty sandbox - user can add particles
+        }
+        
+        // Control functions
+        function togglePause() {
+            paused = !paused;
+        }
+        
+        function updateTimeSpeed() {
+            timeSpeed = parseFloat(document.getElementById('timeSpeed').value);
+            document.getElementById('speedDisplay').textContent = timeSpeed.toFixed(1) + 'x';
+        }
+        
+        function updatePhysics() {
+            G = 6.674e-11 * parseFloat(document.getElementById('gravity').value);
+            darkEnergyStrength = parseFloat(document.getElementById('darkEnergy').value);
+            darkMatterPercent = parseFloat(document.getElementById('darkMatter').value);
+            hubbleConstant = parseFloat(document.getElementById('hubble').value);
+        }
+        
+        function updateDisplay() {
+            // Display update handled by particle size slider
+        }
+        
+        function resetView() {
+            camera.x = 0;
+            camera.y = 0;
+            camera.zoom = 1;
+        }
+        
+        function followBiggest() {
+            if (particles.length === 0) return;
+            
+            let biggest = particles[0];
+            particles.forEach(p => {
+                if (p.mass > biggest.mass) {
+                    biggest = p;
+                }
+            });
+            
+            camera.x = biggest.x;
+            camera.y = biggest.y;
+        }
+        
+        function restart() {
+            setMode(currentMode);
+        }
+        
+        function addRandomParticles() {
+            for (let i = 0; i < 50; i++) {
+                addRandomParticle();
+            }
+        }
+        
+        function addRandomParticle(type = null) {
+            const x = camera.x + (Math.random() - 0.5) * 400;
+            const y = camera.y + (Math.random() - 0.5) * 400;
+            const vx = (Math.random() - 0.5) * 20;
+            const vy = (Math.random() - 0.5) * 20;
+            
+            if (!type) {
+                const rand = Math.random();
+                if (rand < 0.6) type = 'HYDROGEN';
+                else if (rand < 0.8) type = 'HELIUM';
+                else type = 'DARK_MATTER';
+            }
+            
+            particles.push(new Particle(x, y, vx, vy, type, Math.random() * 5 + 1));
+        }
+        
+        // Input handling
+        document.addEventListener('keydown', e => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === ' ') {
+                e.preventDefault();
+                togglePause();
+            }
+        });
+        
+        document.addEventListener('keyup', e => {
+            keys[e.key.toLowerCase()] = false;
+        });
+        
+        canvas.addEventListener('mousedown', e => {
+            mouse.down = true;
+            mouse.button = e.button;
+        });
+        
+        canvas.addEventListener('mouseup', e => {
+            mouse.down = false;
+        });
+        
+        canvas.addEventListener('mousemove', e => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            camera.zoom *= zoomFactor;
+            camera.zoom = Math.max(0.1, Math.min(10, camera.zoom));
+        });
+        
+        // Timeline interaction
+        document.getElementById('timelineBar').addEventListener('click', e => {
+            const rect = e.target.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const percent = x / rect.width;
+            
+            // Jump to specific time
+            universeAge = percent * maxAge;
+        });
+        
+        // Main game loop
+        function update(dt) {
+            if (paused) return;
+            
+            const scaledDt = dt * timeSpeed;
+            
+            // Update universe age
+            universeAge += scaledDt * 1000000; // Scale time appropriately
+            
+            // Evolve universe based on current phase
+            evolveUniverse(scaledDt);
+            
+            // Update particles
+            particles.forEach(p => p.update(scaledDt));
+            
+            // Apply physics
+            applyForces(scaledDt);
+            checkCollisions();
+            
+            // Handle input
+            const moveSpeed = 200 / camera.zoom;
+            if (keys['w'] || keys['arrowup']) camera.y -= moveSpeed * dt;
+            if (keys['s'] || keys['arrowdown']) camera.y += moveSpeed * dt;
+            if (keys['a'] || keys['arrowleft']) camera.x -= moveSpeed * dt;
+            if (keys['d'] || keys['arrowright']) camera.x += moveSpeed * dt;
+            
+            // Mouse interactions
+            if (mouse.down) {
+                const worldX = camera.x + (mouse.x - width/2) / camera.zoom;
+                const worldY = camera.y + (mouse.y - height/2) / camera.zoom;
+                
+                particles.forEach(p => {
+                    const dx = worldX - p.x;
+                    const dy = worldY - p.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    
+                    if (dist > 0) {
+                        const force = mouse.button === 0 ? 1000 : -1000; // Left attract, right repel
+                        p.vx += (dx / dist) * force * dt / p.mass;
+                        p.vy += (dy / dist) * force * dt / p.mass;
+                    }
+                });
+            }
+            
+            // Update UI
+            updateUI();
+        }
+        
+        function render() {
+            // Clear canvas
+            ctx.fillStyle = '#000008';
+            ctx.fillRect(0, 0, width, height);
+            
+            // Draw background stars
+            ctx.fillStyle = '#ffffff';
+            for (let i = 0; i < 200; i++) {
+                const x = (i * 137.5) % width;
+                const y = (i * 219.3) % height;
+                ctx.fillRect(x, y, 1, 1);
+            }
+            
+            // Calculate view bounds
+            const viewLeft = camera.x - width/(2*camera.zoom);
+            const viewRight = camera.x + width/(2*camera.zoom);
+            const viewTop = camera.y - height/(2*camera.zoom);
+            const viewBottom = camera.y + height/(2*camera.zoom);
+            
+            // Draw particles
+            particles.forEach(p => {
+                if (p.x > viewLeft && p.x < viewRight && p.y > viewTop && p.y < viewBottom) {
+                    const screenX = (p.x - camera.x) * camera.zoom + width/2;
+                    const screenY = (p.y - camera.y) * camera.zoom + height/2;
+                    p.draw(ctx, camera.x - width/(2*camera.zoom), camera.y - height/(2*camera.zoom), camera.zoom);
+                }
+            });
+            
+            // Draw minimap
+            drawMinimap();
+        }
+        
+        function drawMinimap() {
+            minimapCtx.fillStyle = '#000020';
+            minimapCtx.fillRect(0, 0, 200, 150);
+            
+            if (particles.length === 0) return;
+            
+            // Find bounds
+            let minX = particles[0].x, maxX = particles[0].x;
+            let minY = particles[0].y, maxY = particles[0].y;
+            
+            particles.forEach(p => {
+                minX = Math.min(minX, p.x);
+                maxX = Math.max(maxX, p.x);
+                minY = Math.min(minY, p.y);
+                maxY = Math.max(maxY, p.y);
+            });
+            
+            const rangeX = maxX - minX || 1;
+            const rangeY = maxY - minY || 1;
+            
+            particles.forEach(p => {
+                const x = ((p.x - minX) / rangeX) * 200;
+                const y = ((p.y - minY) / rangeY) * 150;
+                
+                minimapCtx.fillStyle = p.getColor();
+                minimapCtx.fillRect(x-1, y-1, 2, 2);
+            });
+            
+            // Draw camera view
+            const camX = ((camera.x - minX) / rangeX) * 200;
+            const camY = ((camera.y - minY) / rangeY) * 150;
+            minimapCtx.strokeStyle = '#ffffff';
+            minimapCtx.strokeRect(camX-10, camY-10, 20, 20);
+        }
+        
+        function updateUI() {
+            const phase = getCurrentPhase();
+            
+            // Update timeline
+            const progress = Math.min(universeAge / maxAge, 1);
+            document.getElementById('timelineProgress').style.width = (progress * 100) + '%';
+            
+            // Format age display
+            let ageString;
+            if (universeAge < 1000) {
+                ageString = universeAge.toFixed(0) + ' years';
+            } else if (universeAge < 1000000) {
+                ageString = (universeAge / 1000).toFixed(1) + 'K years';
+            } else if (universeAge < 1000000000) {
+                ageString = (universeAge / 1000000).toFixed(1) + 'M years';
+            } else if (universeAge < 1000000000000) {
+                ageString = (universeAge / 1000000000).toFixed(1) + 'B years';
+            } else {
+                ageString = universeAge.toExponential(2) + ' years';
+            }
+            
+            document.getElementById('timeInfo').textContent = 
+                `Universe Age: ${ageString} | Phase: ${phase.name}`;
+            
+            // Update stats
+            const stats = {
+                particles: particles.length,
+                stars: particles.filter(p => p.type === 'STAR').length,
+                blackHoles: particles.filter(p => p.type === 'BLACK_HOLE').length,
+                temperature: Math.max(0, 3000 - Math.log10(universeAge + 1) * 300),
+                age: ageString
+            };
+            
+            document.getElementById('stats').innerHTML = 
+                `Particles: ${stats.particles}<br>` +
+                `Stars: ${stats.stars}<br>` +
+                `Black Holes: ${stats.blackHoles}<br>` +
+                `Temperature: ${stats.temperature.toFixed(0)}K<br>` +
+                `Age: ${stats.age}`;
+            
+            // Update matter composition
+            const darkMatter = particles.filter(p => p.type === 'DARK_MATTER').length;
+            const regularMatter = particles.length - darkMatter;
+            const darkMatterPercent = particles.length > 0 ? (darkMatter / particles.length * 100).toFixed(1) : 0;
+            const regularPercent = particles.length > 0 ? (regularMatter / particles.length * 100).toFixed(1) : 0;
+            
+            document.getElementById('matterBreakdown').innerHTML = 
+                `Dark Matter: ${darkMatterPercent}%<br>` +
+                `Dark Energy: ${(darkEnergyStrength * 100).toFixed(1)}%<br>` +
+                `Regular Matter: ${regularPercent}%<br>` +
+                `Radiation: ${Math.max(0, 20 - Math.log10(universeAge + 1) * 2).toFixed(1)}%`;
+        }
+        
+        // Game loop
+        let lastTime = 0;
+        function gameLoop(currentTime) {
+            const dt = Math.min((currentTime - lastTime) / 1000, 0.016); // Cap at 60fps
+            lastTime = currentTime;
+            
+            update(dt);
+            render();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize
+        setMode('full');
+        updatePhysics();
+        updateTimeSpeed();
+        requestAnimationFrame(gameLoop);
+        
+    </script>
+</body>
+</html>

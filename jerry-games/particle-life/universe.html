@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>粒子生命 — Particle Life</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0a0f;overflow:hidden;font-family:'Segoe UI',system-ui,sans-serif;color:#ccc;user-select:none}
+canvas#c{display:block;position:absolute;top:0;left:0}
+#minimap{position:fixed;top:12px;right:12px;border:1px solid rgba(255,255,255,0.15);border-radius:4px;background:rgba(10,10,15,0.85);z-index:20;cursor:pointer}
+
+/* Controls Panel */
+#panel{position:fixed;top:0;left:0;width:280px;height:100vh;background:rgba(10,10,20,0.92);border-right:1px solid rgba(255,255,255,0.08);z-index:30;overflow-y:auto;transition:transform 0.3s;backdrop-filter:blur(10px)}
+#panel.hidden{transform:translateX(-280px)}
+#toggleBtn{position:fixed;top:12px;left:12px;z-index:31;width:36px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:rgba(10,10,20,0.8);color:#aaa;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:left 0.3s}
+#toggleBtn.shifted{left:290px}
+.section{padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#666;margin-bottom:8px}
+h1{font-size:16px;color:#8af;padding:14px 16px 6px;letter-spacing:1px}
+.subtitle{font-size:10px;color:#556;padding:0 16px 10px;border-bottom:1px solid rgba(255,255,255,0.06)}
+
+/* Sliders */
+.slider-row{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+.slider-label{font-size:11px;color:#888;flex:0 0 auto}
+.slider-val{font-size:11px;color:#aaf;width:40px;text-align:right}
+input[type=range]{flex:1;margin:0 8px;height:4px;-webkit-appearance:none;background:rgba(255,255,255,0.1);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#68f;cursor:pointer;border:2px solid #0a0a0f}
+
+/* Buttons */
+.btn-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.btn{padding:5px 10px;font-size:11px;border-radius:5px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#aaa;cursor:pointer;transition:all 0.15s}
+.btn:hover{background:rgba(100,140,255,0.15);color:#fff;border-color:rgba(100,140,255,0.3)}
+.btn:active{transform:scale(0.96)}
+.btn.active{background:rgba(100,140,255,0.2);color:#8af;border-color:#68f}
+.btn.preset{background:rgba(255,180,60,0.08);border-color:rgba(255,180,60,0.2);color:#da8}
+.btn.preset:hover{background:rgba(255,180,60,0.18);color:#fc6}
+.btn.danger{border-color:rgba(255,80,80,0.2);color:#f88}
+.btn.danger:hover{background:rgba(255,80,80,0.15)}
+
+/* Stats */
+.stats{font-size:10px;color:#556;padding:8px 16px;display:flex;gap:12px;flex-wrap:wrap}
+.stat{display:flex;gap:4px}.stat-v{color:#8af}
+
+/* Rules Matrix - fixed right side */
+#matrixBox{position:fixed;top:150px;right:12px;z-index:20;background:rgba(10,10,20,0.9);border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:10px;backdrop-filter:blur(10px);width:164px}
+#matrixBox .section-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#556;margin-bottom:6px;text-align:center}
+#matrix{display:block;border-radius:4px;cursor:pointer}
+/* removed */
+
+/* Toggle */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;margin:4px 0}
+.toggle-label{font-size:11px;color:#888}
+.toggle{width:36px;height:20px;border-radius:10px;background:rgba(255,255,255,0.1);position:relative;cursor:pointer;transition:background 0.2s}
+.toggle.on{background:rgba(100,140,255,0.4)}
+.toggle::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#888;transition:all 0.2s}
+.toggle.on::after{left:18px;background:#8af}
+
+/* Info overlay */
+#info{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(255,255,255,0.25);z-index:10;pointer-events:none;text-align:center}
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<canvas id="minimap" width="160" height="120"></canvas>
+
+<button id="toggleBtn" class="shifted">☰</button>
+
+<div id="panel">
+  <h1>🌌 粒子生命</h1>
+  <div class="subtitle">Particle Life — Universe Simulator</div>
+
+  <div class="stats" id="stats">
+    <div class="stat">FPS: <span class="stat-v" id="sFps">0</span></div>
+    <div class="stat">粒子: <span class="stat-v" id="sCount">0</span></div>
+    <div class="stat">缩放: <span class="stat-v" id="sZoom">1.0</span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">宇宙参数 Universe</div>
+    <div class="slider-row">
+      <span class="slider-label">哈勃 H</span>
+      <input type="range" id="rH" min="-500" max="500" value="0" step="1">
+      <span class="slider-val" id="vH">0.00</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">摩擦力</span>
+      <input type="range" id="rFric" min="0" max="100" value="15" step="1">
+      <span class="slider-val" id="vFric">0.15</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">互动范围</span>
+      <input type="range" id="rRange" min="20" max="300" value="100" step="5">
+      <span class="slider-val" id="vRange">100</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">时间速度</span>
+      <input type="range" id="rTime" min="1" max="100" value="10" step="1">
+      <span class="slider-val" id="vTime">1.0x</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">粒子数</span>
+      <input type="range" id="rCount" min="200" max="4000" value="2000" step="100">
+      <span class="slider-val" id="vCount">2000</span>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">预设场景 Presets</div>
+    <div class="btn-row">
+      <button class="btn preset" onclick="presetBigBang()">💥 大爆炸</button>
+      <button class="btn preset" onclick="presetBigCrunch()">⚫ 大坍缩</button>
+      <button class="btn preset" onclick="presetSteady()">⚖️ 稳态</button>
+      <button class="btn preset" onclick="presetDarkEnergy()">🔮 暗能量</button>
+      <button class="btn preset" onclick="presetSingularity()">⚫ 奇点</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">规则 Rules</div>
+    <div class="btn-row">
+      <button class="btn" onclick="randomRules()">🎲 随机规则</button>
+      <button class="btn" onclick="symmetricRules()">🪞 对称规则</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">控制 Controls</div>
+    <div class="btn-row">
+      <button class="btn" id="pauseBtn" onclick="togglePause()">⏸ 暂停</button>
+      <button class="btn danger" onclick="resetSim()">🔄 重置</button>
+      <button class="btn" onclick="centerView()">🎯 居中</button>
+    </div>
+    <div class="toggle-row" style="margin-top:8px">
+      <span class="toggle-label">粒子拖尾 Trails</span>
+      <div class="toggle" id="tTrails" onclick="toggleTrails()"></div>
+    </div>
+    <div class="toggle-row">
+      <span class="toggle-label">辉光效果 Glow</span>
+      <div class="toggle on" id="tGlow" onclick="toggleGlow()"></div>
+    </div>
+  </div>
+
+  <div class="section" style="border-bottom:none">
+    <div class="section-title">操作提示</div>
+    <div style="font-size:10px;color:#556;line-height:1.6">
+      左键拖拽=平移+吸引 · 双击=排斥 · 滚轮=缩放<br>
+      Drag=pan+attract · DblClick=repel · Scroll=zoom
+    </div>
+  </div>
+</div>
+
+<div id="matrixBox">
+  <div class="section-title">规则矩阵</div>
+  <canvas id="matrix" width="140" height="140"></canvas>
+</div>
+
+<div id="info">左键拖拽平移+吸引 · 双击排斥 · 滚轮缩放 | Drag to pan & attract · Double-click to repel · Scroll to zoom</div>
+
+<script>
+// === CONFIG ===
+const TYPES = 8;
+const COLORS = ['#4488ff','#aa44ff','#ff4466','#ff8833','#44ddcc','#44cc44','#ffcc33','#ff66aa'];
+const COLOR_NAMES = ['蓝','紫','红','橙','青','绿','金','粉'];
+// No world boundaries — infinite space
+
+// === STATE ===
+let W, H;
+let particles = [];
+let rules = []; // TYPES x TYPES attraction matrix (-1 to 1)
+let paused = false;
+let trails = false;
+let glow = true;
+let hubbleH = 0;
+let friction = 0.15;
+let interRange = 100;
+let targetCount = 2000;
+let camX = 0, camY = 0, zoom = 1;
+let dragging = false, dragX = 0, dragY = 0;
+let timeScale = 1.0;
+let singularity = false; // disables close-range repulsion
+let hubbleAnim = null; // for presets
+let mouseDown = false, mouseWX = 0, mouseWY = 0; // mouse world coords (left = attract)
+let rightDown = false; // right mouse = repel
+
+// === CANVAS SETUP ===
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const mcanvas = document.getElementById('minimap');
+const mctx = mcanvas.getContext('2d');
+const matCanvas = document.getElementById('matrix');
+const matCtx = matCanvas.getContext('2d');
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// === SPATIAL HASH ===
+const CELL = 120;
+let grid = {};
+function gridKey(x, y) { return ((x / CELL | 0) * 73856093 ^ (y / CELL | 0) * 19349663) & 0x7fffffff; }
+
+function buildGrid() {
+  grid = {};
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    const k = gridKey(p.x, p.y);
+    if (!grid[k]) grid[k] = [];
+    grid[k].push(i);
+  }
+}
+
+function getNeighbors(x, y, r) {
+  const result = [];
+  const cr = Math.ceil(r / CELL);
+  const cx0 = (x / CELL | 0) - cr, cx1 = (x / CELL | 0) + cr;
+  const cy0 = (y / CELL | 0) - cr, cy1 = (y / CELL | 0) + cr;
+  for (let cx = cx0; cx <= cx1; cx++) {
+    for (let cy = cy0; cy <= cy1; cy++) {
+      const k = (cx * 73856093 ^ cy * 19349663) & 0x7fffffff;
+      const cell = grid[k];
+      if (cell) for (let i = 0; i < cell.length; i++) result.push(cell[i]);
+    }
+  }
+  return result;
+}
+
+// === RULES ===
+function randomRules() {
+  rules = [];
+  for (let i = 0; i < TYPES; i++) {
+    rules[i] = [];
+    for (let j = 0; j < TYPES; j++) {
+      rules[i][j] = Math.random() * 2 - 1;
+    }
+  }
+  drawMatrix();
+}
+
+function symmetricRules() {
+  rules = [];
+  for (let i = 0; i < TYPES; i++) rules[i] = new Array(TYPES).fill(0);
+  for (let i = 0; i < TYPES; i++) {
+    for (let j = i; j < TYPES; j++) {
+      const v = Math.random() * 2 - 1;
+      rules[i][j] = v;
+      rules[j][i] = v;
+    }
+  }
+  drawMatrix();
+}
+
+function drawMatrix() {
+  const s = matCanvas.width / TYPES;
+  matCtx.clearRect(0, 0, matCanvas.width, matCanvas.height);
+  for (let i = 0; i < TYPES; i++) {
+    for (let j = 0; j < TYPES; j++) {
+      const v = rules[i][j];
+      if (v > 0) {
+        matCtx.fillStyle = `rgba(80,200,80,${v * 0.8})`;
+      } else {
+        matCtx.fillStyle = `rgba(200,60,60,${-v * 0.8})`;
+      }
+      matCtx.fillRect(j * s, i * s, s - 1, s - 1);
+      // Color dot
+      matCtx.fillStyle = COLORS[j];
+      matCtx.fillRect(j * s + s/2 - 2, 0, 4, 3);
+      matCtx.fillStyle = COLORS[i];
+      matCtx.fillRect(0, i * s + s/2 - 2, 3, 4);
+    }
+  }
+}
+
+// Click matrix to toggle rules
+matCanvas.addEventListener('click', e => {
+  const rect = matCanvas.getBoundingClientRect();
+  const s = matCanvas.width / TYPES;
+  const j = Math.floor((e.clientX - rect.left) / (rect.width / TYPES));
+  const i = Math.floor((e.clientY - rect.top) / (rect.height / TYPES));
+  if (i >= 0 && i < TYPES && j >= 0 && j < TYPES) {
+    rules[i][j] = rules[i][j] > 0 ? -Math.random() : Math.random();
+    drawMatrix();
+  }
+});
+
+// === PARTICLES ===
+function createParticles(n, centerSpawn = false) {
+  particles = [];
+  const spread = 1500; // initial spread radius
+  for (let i = 0; i < n; i++) {
+    const type = i % TYPES;
+    let x, y;
+    if (centerSpawn) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 50;
+      x = Math.cos(a) * r;
+      y = Math.sin(a) * r;
+    } else {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * spread;
+      x = Math.cos(a) * r;
+      y = Math.sin(a) * r;
+    }
+    particles.push({ x, y, vx: 0, vy: 0, type });
+  }
+}
+
+// === PHYSICS ===
+function update(dt) {
+  if (paused) return;
+  
+  // Hubble animation
+  if (hubbleAnim) {
+    hubbleAnim.fn(hubbleAnim);
+    document.getElementById('rH').value = hubbleH * 100;
+    document.getElementById('vH').textContent = hubbleH.toFixed(2);
+  }
+
+  buildGrid();
+  
+  const cx = 0, cy = 0; // universe center = origin
+  const r2 = interRange * interRange;
+  const fric = 1 - friction;
+  
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    let fx = 0, fy = 0;
+    
+    // Hubble expansion/contraction
+    if (hubbleH !== 0) {
+      const dx = p.x - cx, dy = p.y - cy;
+      const hForce = singularity ? 0.005 : 0.0003;
+      fx += dx * hubbleH * hForce;
+      fy += dy * hubbleH * hForce;
+    }
+    
+    // Particle interactions
+    const neighbors = getNeighbors(p.x, p.y, interRange);
+    for (let ni = 0; ni < neighbors.length; ni++) {
+      const j = neighbors[ni];
+      if (j === i) continue;
+      const q = particles[j];
+      let dx = q.x - p.x;
+      let dy = q.y - p.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > r2 || (!singularity && d2 < 1)) continue;
+      if (d2 < 0.01) continue; // prevent division by zero
+      const d = Math.sqrt(d2);
+      const nd = d / interRange;
+      let f;
+      if (singularity) {
+        f = 0; // singularity: no inter-particle forces, only Hubble
+      } else if (nd < 0.3) {
+        f = (nd / 0.3 - 1) * 0.008;
+      } else {
+        f = rules[p.type][q.type] * (1 - Math.abs(2 * nd - 1.3) / 0.7) * 0.008;
+      }
+      fx += (dx / d) * f;
+      fy += (dy / d) * f;
+    }
+    
+    // Mouse hold = attract
+    if (mouseDown) {
+      const dx = mouseWX - p.x, dy = mouseWY - p.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 1 && dist < 200) {
+        fx += (dx / dist) * 0.12;
+        fy += (dy / dist) * 0.12;
+      }
+    }
+    // Right hold = repel
+    if (rightDown) {
+      const dx = mouseWX - p.x, dy = mouseWY - p.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist > 1 && dist < 300) {
+        fx -= (dx / dist) * 0.2;
+        fy -= (dy / dist) * 0.2;
+      }
+    }
+    
+    p.vx = (p.vx + fx * timeScale) * fric;
+    p.vy = (p.vy + fy * timeScale) * fric;
+    p.x += p.vx * timeScale;
+    p.y += p.vy * timeScale;
+    // No wrapping — infinite space
+  }
+}
+
+// === RENDER ===
+function render() {
+  // Clear with fade for trails or full clear
+  if (trails) {
+    ctx.fillStyle = 'rgba(10,10,15,0.15)';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillRect(0, 0, W, H);
+  }
+  
+  // Subtle grid for orientation
+  ctx.strokeStyle = 'rgba(255,255,255,0.02)';
+  ctx.lineWidth = 1;
+  const gridSize = 200 * zoom;
+  const offX = (-camX * zoom) % gridSize;
+  const offY = (-camY * zoom) % gridSize;
+  for (let x = offX; x < W; x += gridSize) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = offY; y < H; y += gridSize) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  
+  // Draw particles
+  const vpLeft = camX, vpTop = camY;
+  const vpRight = camX + W / zoom, vpBottom = camY + H / zoom;
+  const margin = 10 / zoom;
+  
+  if (glow) {
+    ctx.shadowBlur = 6;
+  }
+  
+  const ps = Math.max(1.5, 2.5 * zoom);
+  
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    
+    let sx = (p.x - camX) * zoom;
+    let sy = (p.y - camY) * zoom;
+    
+    if (sx < -5 || sx > W + 5 || sy < -5 || sy > H + 5) continue;
+    
+    const col = COLORS[p.type];
+    if (glow) ctx.shadowColor = col;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(sx, sy, ps, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  
+  ctx.shadowBlur = 0;
+  
+  // Draw minimap
+  drawMinimap();
+}
+
+function drawMinimap() {
+  const mw = mcanvas.width, mh = mcanvas.height;
+  mctx.fillStyle = 'rgba(10,10,15,0.9)';
+  mctx.fillRect(0, 0, mw, mh);
+  
+  // Find bounding box of all particles
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const pad = 100;
+  minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+  const rangeX = maxX - minX || 1, rangeY = maxY - minY || 1;
+  // Maintain aspect ratio
+  const scale = Math.min(mw / rangeX, mh / rangeY);
+  const offX = (mw - rangeX * scale) / 2, offY = (mh - rangeY * scale) / 2;
+  
+  // Draw particles (sampled — use prime step to avoid skipping types)
+  let step = Math.max(1, Math.floor(particles.length / 1200));
+  if (step % TYPES === 0) step++; // avoid aligning with type count
+  for (let i = 0; i < particles.length; i += step) {
+    const p = particles[i];
+    const mx = offX + (p.x - minX) * scale;
+    const my = offY + (p.y - minY) * scale;
+    mctx.fillStyle = COLORS[p.type];
+    mctx.fillRect(mx, my, 1.5, 1.5);
+  }
+  
+  // Viewport rectangle
+  const vx = offX + (camX - minX) * scale;
+  const vy = offY + (camY - minY) * scale;
+  const vw = (W / zoom) * scale;
+  const vh = (H / zoom) * scale;
+  mctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  mctx.lineWidth = 1;
+  mctx.strokeRect(vx, vy, vw, vh);
+}
+
+// === CAMERA CONTROLS ===
+// Left hold = attract, Right drag = pan, Double-click = repel burst
+let _mouseDownTime = 0, _mouseMoved = false;
+canvas.addEventListener('mousedown', e => {
+  e.preventDefault();
+  _mouseMoved = false;
+  _mouseDownTime = Date.now();
+  if (e.button === 2) {
+    // Right hold = repel
+    rightDown = true;
+  } else if (e.button === 0) {
+    // Left click = attract only, no pan
+    mouseDown = true;
+    mouseWX = camX + e.clientX / zoom;
+    mouseWY = camY + e.clientY / zoom;
+  } else if (e.button === 1) {
+    // Middle click = pan
+    dragging = true;
+    dragX = e.clientX;
+    dragY = e.clientY;
+  }
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('mousemove', e => {
+  // Always update mouse world position for attract/repel
+  mouseWX = camX + e.clientX / zoom;
+  mouseWY = camY + e.clientY / zoom;
+  // Only pan if middle-drag
+  if (!dragging) return;
+  camX -= (e.clientX - dragX) / zoom;
+  camY -= (e.clientY - dragY) / zoom;
+  dragX = e.clientX;
+  dragY = e.clientY;
+});
+window.addEventListener('mouseup', e => {
+  if (e.button === 0) mouseDown = false;
+  if (e.button === 2) rightDown = false;
+  if (e.button === 1) dragging = false;
+});
+
+// WASD / Arrow keys to pan camera
+const keysDown = {};
+window.addEventListener('keydown', e => {
+  keysDown[e.key] = true;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'].includes(e.key)) e.preventDefault();
+});
+window.addEventListener('keyup', e => { keysDown[e.key] = false; });
+
+function updateKeyPan() {
+  const speed = 8 / zoom;
+  if (keysDown['w'] || keysDown['ArrowUp']) camY -= speed;
+  if (keysDown['s'] || keysDown['ArrowDown']) camY += speed;
+  if (keysDown['a'] || keysDown['ArrowLeft']) camX -= speed;
+  if (keysDown['d'] || keysDown['ArrowRight']) camX += speed;
+}
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const oldZoom = zoom;
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  zoom = Math.max(0.02, Math.min(10, zoom * factor));
+  // Zoom toward mouse
+  const mx = e.clientX, my = e.clientY;
+  camX += mx / oldZoom - mx / zoom;
+  camY += my / oldZoom - my / zoom;
+  document.getElementById('sZoom').textContent = zoom.toFixed(2);
+}, { passive: false });
+
+// Touch support
+let touches = {};
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) touches[t.identifier] = { x: t.clientX, y: t.clientY };
+});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const ids = Object.keys(touches);
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    const prev = touches[t.identifier];
+    if (prev) {
+      camX -= (t.clientX - prev.x) / zoom;
+      camY -= (t.clientY - prev.y) / zoom;
+    }
+    touches[t.identifier] = { x: t.clientX, y: t.clientY };
+  } else if (e.touches.length === 2) {
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+    const p0 = touches[t0.identifier], p1 = touches[t1.identifier];
+    if (p0 && p1) {
+      const prevDist = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      if (prevDist > 0) {
+        zoom = Math.max(0.08, Math.min(4, zoom * (dist / prevDist)));
+        document.getElementById('sZoom').textContent = zoom.toFixed(2);
+      }
+    }
+    touches[t0.identifier] = { x: t0.clientX, y: t0.clientY };
+    touches[t1.identifier] = { x: t1.clientX, y: t1.clientY };
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', e => {
+  for (const t of e.changedTouches) delete touches[t.identifier];
+});
+
+// Click minimap to navigate — find bounds then map click
+mcanvas.addEventListener('click', e => {
+  const rect = mcanvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) / mcanvas.width;
+  const my = (e.clientY - rect.top) / mcanvas.height;
+  // Estimate particle bounds
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const p of particles) {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  }
+  const pad = 100;
+  camX = (minX - pad) + mx * (maxX - minX + pad * 2) - W / zoom / 2;
+  camY = (minY - pad) + my * (maxY - minY + pad * 2) - H / zoom / 2;
+});
+
+// === SLIDER BINDINGS ===
+const sliders = {
+  rTime: { el: 'vTime', get: v => v / 10, set: v => { timeScale = v; }, fmt: v => v.toFixed(1) + 'x' },
+  rH: { el: 'vH', get: v => v / 100, set: v => { hubbleH = v; }, fmt: v => v.toFixed(2) },
+  rFric: { el: 'vFric', get: v => v / 100, set: v => { friction = v; }, fmt: v => v.toFixed(2) },
+  rRange: { el: 'vRange', get: v => v, set: v => { interRange = v; }, fmt: v => Math.round(v).toString() },
+  rCount: { el: 'vCount', get: v => v, set: v => { targetCount = v; adjustParticleCount(); }, fmt: v => Math.round(v).toString() },
+};
+for (const [id, cfg] of Object.entries(sliders)) {
+  document.getElementById(id).addEventListener('input', function() {
+    const v = cfg.get(+this.value);
+    cfg.set(v);
+    document.getElementById(cfg.el).textContent = cfg.fmt(v);
+  });
+}
+
+function adjustParticleCount() {
+  while (particles.length < targetCount) {
+    particles.push({
+      x: Math.random() * WW,
+      y: Math.random() * WH,
+      vx: 0, vy: 0,
+      type: particles.length % TYPES
+    });
+  }
+  while (particles.length > targetCount) particles.pop();
+}
+
+// === UI ACTIONS ===
+function togglePause() {
+  paused = !paused;
+  document.getElementById('pauseBtn').textContent = paused ? '▶ 继续' : '⏸ 暂停';
+}
+function toggleTrails() {
+  trails = !trails;
+  document.getElementById('tTrails').classList.toggle('on', trails);
+}
+function toggleGlow() {
+  glow = !glow;
+  document.getElementById('tGlow').classList.toggle('on', glow);
+}
+function centerView() {
+  // Center on particle center of mass
+  let sx = 0, sy = 0;
+  for (const p of particles) { sx += p.x; sy += p.y; }
+  const n = particles.length || 1;
+  camX = sx / n - W / zoom / 2;
+  camY = sy / n - H / zoom / 2;
+}
+function resetSim() {
+  hubbleAnim = null; singularity = false;
+  hubbleH = 0;
+  document.getElementById('rH').value = 0;
+  document.getElementById('vH').textContent = '0.00';
+  createParticles(targetCount);
+  centerView();
+}
+
+// Panel toggle
+const panel = document.getElementById('panel');
+const toggleBtnEl = document.getElementById('toggleBtn');
+let panelOpen = true;
+toggleBtnEl.addEventListener('click', () => {
+  panelOpen = !panelOpen;
+  panel.classList.toggle('hidden', !panelOpen);
+  toggleBtnEl.classList.toggle('shifted', panelOpen);
+});
+
+// === PRESETS ===
+function presetBigBang() {
+  hubbleAnim = null; singularity = false;
+  createParticles(targetCount, true);
+  hubbleH = 0.8;
+  document.getElementById('rH').value = 80;
+  document.getElementById('vH').textContent = '0.80';
+  centerView();
+  zoom = 0.3;
+  document.getElementById('sZoom').textContent = zoom.toFixed(2);
+  // Slowly decrease H over time
+  let t = 0;
+  hubbleAnim = {
+    fn: (anim) => {
+      t++;
+      if (t < 300) {
+        hubbleH = 0.8 * (1 - t / 300) + 0.02;
+      } else if (hubbleH > 0.01) {
+        hubbleH *= 0.999;
+      } else {
+        hubbleH = 0;
+        hubbleAnim = null;
+      }
+    }
+  };
+}
+
+function presetBigCrunch() {
+  hubbleAnim = null; singularity = false;
+  hubbleH = -5.0;
+  document.getElementById('rH').value = -500;
+  document.getElementById('vH').textContent = '-5.00';
+  centerView();
+}
+
+function presetSteady() {
+  hubbleAnim = null; singularity = false;
+  hubbleH = 0;
+  document.getElementById('rH').value = 0;
+  document.getElementById('vH').textContent = '0.00';
+}
+
+function presetSingularity() {
+  hubbleAnim = null;
+  singularity = true;
+  hubbleH = -5.0;
+  friction = 0.6;
+  document.getElementById('rH').value = -500;
+  document.getElementById('vH').textContent = '-5.00';
+  document.getElementById('rFric').value = 60;
+  document.getElementById('vFric').textContent = '0.60';
+  centerView();
+  // No animation — H stays at -5 until you change it
+}
+
+function presetDarkEnergy() {
+  hubbleAnim = null; singularity = false;
+  hubbleH = 0.02;
+  document.getElementById('rH').value = 2;
+  document.getElementById('vH').textContent = '0.02';
+  // Slowly increase H — accelerating expansion
+  hubbleAnim = {
+    fn: (anim) => {
+      if (hubbleH < 1.0) {
+        hubbleH += 0.0002;
+      } else {
+        hubbleAnim = null;
+      }
+    }
+  };
+}
+
+// === GAME LOOP ===
+let lastTime = 0, fps = 0, fpsTimer = 0, fpsCount = 0;
+function loop(time) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(33, time - lastTime);
+  lastTime = time;
+  
+  // FPS
+  fpsCount++;
+  fpsTimer += dt;
+  if (fpsTimer > 500) {
+    fps = Math.round(fpsCount * 1000 / fpsTimer);
+    fpsCount = 0;
+    fpsTimer = 0;
+    document.getElementById('sFps').textContent = fps;
+    document.getElementById('sCount').textContent = particles.length;
+  }
+  
+  updateKeyPan();
+  update(dt);
+  render();
+}
+
+// === INIT ===
+randomRules();
+createParticles(targetCount);
+camX = -W / 2;
+camY = -H / 2;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

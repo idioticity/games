@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>俄罗斯方块</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+ font-family: 'Segoe UI', system-ui, sans-serif;
+ background: linear-gradient(135deg, #e8f4f8 0%, #d4e5ed 100%);
+ min-height: 100vh;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ padding: 10px;
+ touch-action: none;
+ transition: background 0.5s ease;
+}
+
+.container {
+ display: flex;
+ gap: 15px;
+ align-items: flex-start;
+}
+
+/* Side Panels */
+.side-panel {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+ width: 90px;
+}
+
+.panel-box {
+ background: rgba(255,255,255,0.8);
+ border-radius: 12px;
+ padding: 10px;
+ text-align: center;
+ box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.panel-label {
+ font-size: 0.7em;
+ color: #666;
+ margin-bottom: 5px;
+ text-transform: uppercase;
+ letter-spacing: 1px;
+}
+
+.panel-value {
+ font-size: 1.4em;
+ font-weight: bold;
+ color: #333;
+}
+
+.preview-box {
+ width: 80px;
+ height: 80px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+}
+
+.preview-grid {
+ display: grid;
+ gap: 2px;
+}
+
+/* Main Game */
+.game-wrapper {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+}
+
+.game-header {
+ text-align: center;
+ margin-bottom: 10px;
+}
+
+.game-title {
+ font-size: 1.8em;
+ font-weight: bold;
+ color: #333;
+ text-shadow: 2px 2px 0 rgba(255,255,255,0.8);
+}
+
+.game-board {
+ position: relative;
+ background: rgba(255,255,255,0.9);
+ border-radius: 12px;
+ padding: 8px;
+ box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+}
+
+#canvas {
+ display: block;
+ border-radius: 8px;
+}
+
+/* Overlay */
+.overlay {
+ position: absolute;
+ top: 8px;
+ left: 8px;
+ right: 8px;
+ bottom: 8px;
+ background: rgba(0,0,0,0.85);
+ border-radius: 8px;
+ display: none;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ z-index: 10;
+}
+
+.overlay.show {
+ display: flex;
+}
+
+.overlay-title {
+ font-size: 2em;
+ font-weight: bold;
+ color: #fff;
+ margin-bottom: 10px;
+}
+
+.overlay-score {
+ font-size: 1.2em;
+ color: #aaa;
+ margin-bottom: 20px;
+}
+
+.overlay-btn {
+ padding: 12px 30px;
+ border: none;
+ border-radius: 25px;
+ font-size: 1em;
+ font-weight: bold;
+ cursor: pointer;
+ margin: 5px;
+ transition: transform 0.2s;
+}
+
+.overlay-btn:hover {
+ transform: scale(1.05);
+}
+
+.overlay-btn.primary {
+ background: linear-gradient(135deg, #667eea, #764ba2);
+ color: white;
+}
+
+.overlay-btn.secondary {
+ background: rgba(255,255,255,0.2);
+ color: white;
+}
+
+/* Controls */
+.controls {
+ display: flex;
+ gap: 8px;
+ margin-top: 10px;
+}
+
+.ctrl-btn {
+ padding: 10px 18px;
+ border: none;
+ border-radius: 10px;
+ font-size: 0.9em;
+ cursor: pointer;
+ transition: all 0.2s;
+ background: rgba(255,255,255,0.8);
+ color: #333;
+ box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+ display: flex;
+ align-items: center;
+ gap: 5px;
+}
+
+.ctrl-btn:hover {
+ transform: translateY(-2px);
+ box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.ctrl-btn:active {
+ transform: translateY(0);
+}
+
+/* Touch Controls */
+.touch-controls {
+ display: none;
+ margin-top: 15px;
+ gap: 10px;
+}
+
+.touch-row {
+ display: flex;
+ justify-content: center;
+ gap: 10px;
+}
+
+.touch-btn {
+ width: 60px;
+ height: 60px;
+ border: none;
+ border-radius: 15px;
+ font-size: 1.5em;
+ cursor: pointer;
+ background: rgba(255,255,255,0.9);
+ box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+ transition: all 0.1s;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+}
+
+.touch-btn:active {
+ transform: scale(0.95);
+ background: rgba(255,255,255,1);
+}
+
+.touch-btn.wide {
+ width: 130px;
+}
+
+/* Level Colors - Background transitions */
+.level-1 { background: linear-gradient(135deg, #e8f4f8 0%, #d4e5ed 100%); }
+.level-2 { background: linear-gradient(135deg, #dceef5 0%, #c5dde8 100%); }
+.level-3 { background: linear-gradient(135deg, #cfe7f0 0%, #b5d4e3 100%); }
+.level-4 { background: linear-gradient(135deg, #c0dfe9 0%, #a3c9db 100%); }
+.level-5 { background: linear-gradient(135deg, #b0d5e1 0%, #8fbdd2 100%); }
+.level-6 { background: linear-gradient(135deg, #9ecad8 0%, #7ab0c7 100%); }
+.level-7 { background: linear-gradient(135deg, #8bbdcc 0%, #64a2bb 100%); }
+.level-8 { background: linear-gradient(135deg, #76aebf 0%, #4d92ad 100%); }
+.level-9 { background: linear-gradient(135deg, #5f9db0 0%, #3580a0 100%); }
+.level-10 { background: linear-gradient(135deg, #4a8ca1 0%, #1d6d91 100%); }
+
+/* Action Text Animations */
+.action-text {
+ position: absolute;
+ left: 50%;
+ top: 40%;
+ transform: translate(-50%, -50%);
+ font-weight: 900;
+ color: #fff;
+ text-shadow: 0 0 10px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.3);
+ pointer-events: none;
+ z-index: 5;
+ white-space: nowrap;
+ animation: actionPop 0.8s ease-out forwards;
+}
+
+.action-text.line-label {
+ font-size: 1.4em;
+ color: #ffd700;
+}
+
+.action-text.combo-label {
+ font-size: 1.6em;
+ top: 50%;
+ color: #ff6b6b;
+}
+
+.action-text.tspin-label {
+ font-size: 1.5em;
+ top: 30%;
+ color: #a855f7;
+}
+
+.action-text.tetris-label {
+ font-size: 2.2em;
+ top: 45%;
+ color: #00e5ff;
+ text-shadow: 0 0 20px rgba(0,229,255,0.6), 0 0 40px rgba(0,229,255,0.3);
+}
+
+@keyframes actionPop {
+ 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+ 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+ 40% { transform: translate(-50%, -50%) scale(1.0); }
+ 100% { opacity: 0; transform: translate(-50%, -70%) scale(1.0); }
+}
+
+/* Combo counter in panel */
+.combo-display {
+ font-size: 1.1em;
+ font-weight: bold;
+ color: #ff6b6b;
+ min-height: 1.4em;
+ transition: all 0.2s;
+}
+
+.combo-display.active {
+ animation: comboPulse 0.3s ease-out;
+}
+
+@keyframes comboPulse {
+ 0% { transform: scale(1); }
+ 50% { transform: scale(1.3); }
+ 100% { transform: scale(1); }
+}
+
+/* Footer */
+footer {
+ text-align: center;
+ margin-top: 15px;
+ color: #888;
+ font-size: 0.75em;
+}
+
+/* Mobile */
+@media (max-width: 500px) {
+ .container {
+ flex-direction: column;
+ align-items: center;
+ }
+ 
+ .side-panel {
+ flex-direction: row;
+ width: auto;
+ }
+ 
+ .side-panel.left {
+ order: -1;
+ }
+ 
+ .touch-controls {
+ display: flex;
+ flex-direction: column;
+ }
+}
+
+@media (min-width: 501px) {
+ .touch-controls {
+ display: none !important;
+ }
+}
+</style>
+</head>
+<body class="level-1">
+
+<div class="container">
+ <!-- Left Panel -->
+ <div class="side-panel left">
+ <div class="panel-box">
+ <div class="panel-label">Hold</div>
+ <div class="preview-box" id="hold-preview"></div>
+ </div>
+ <div class="panel-box">
+ <div class="panel-label">等级</div>
+ <div class="panel-value" id="level">1</div>
+ </div>
+ <div class="panel-box">
+ <div class="panel-label">Combo</div>
+ <div class="combo-display" id="combo-display"></div>
+ </div>
+ </div>
+
+ <!-- Main Game -->
+ <div class="game-wrapper">
+ <div class="game-header">
+ <div class="game-title">俄罗斯方块</div>
+ </div>
+ 
+ <div class="game-board" id="game-board">
+ <canvas id="canvas" width="240" height="480"></canvas>
+ 
+ <div class="overlay" id="start-overlay">
+ <div class="overlay-title">俄罗斯方块</div>
+ <button class="overlay-btn primary" onclick="startGame()">开始游戏</button>
+ </div>
+ 
+ <div class="overlay" id="pause-overlay">
+ <div class="overlay-title">暂停</div>
+ <button class="overlay-btn primary" onclick="resumeGame()">继续</button>
+ <button class="overlay-btn secondary" onclick="restartGame()">重新开始</button>
+ </div>
+ 
+ <div class="overlay" id="gameover-overlay">
+ <div class="overlay-title">游戏结束</div>
+ <div class="overlay-score" id="final-score">得分: 0</div>
+ <button class="overlay-btn primary" onclick="restartGame()">再来一局</button>
+ </div>
+ </div>
+ 
+ <div class="controls">
+ <button class="ctrl-btn" onclick="togglePause()"><svg width="14" height="14" viewBox="0 0 24 24" fill="#333" stroke="none"><rect x="5" y="3" width="4" height="18" rx="1"/><rect x="15" y="3" width="4" height="18" rx="1"/></svg> 暂停</button>
+ <button class="ctrl-btn" onclick="restartGame()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> 重开</button>
+ </div>
+ 
+ <!-- Touch Controls for Mobile -->
+ <div class="touch-controls">
+ <div class="touch-row">
+ <button class="touch-btn" ontouchstart="rotate()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+ </div>
+ <div class="touch-row">
+ <button class="touch-btn" ontouchstart="moveLeft()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg></button>
+ <button class="touch-btn" ontouchstart="softDrop()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
+ <button class="touch-btn" ontouchstart="moveRight()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg></button>
+ </div>
+ <div class="touch-row">
+ <button class="touch-btn wide" ontouchstart="hardDrop()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5"><path d="M12 3v14m-5-5l5 5 5-5M5 21h14"/></svg></button>
+ <button class="touch-btn" ontouchstart="holdPiece()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg></button>
+ </div>
+ </div>
+ </div>
+
+ <!-- Right Panel -->
+ <div class="side-panel right">
+ <div class="panel-box">
+ <div class="panel-label">Next</div>
+ <div class="preview-box" id="next-preview"></div>
+ </div>
+ <div class="panel-box">
+ <div class="panel-label">分数</div>
+ <div class="panel-value" id="score">0</div>
+ </div>
+ <div class="panel-box">
+ <div class="panel-label">最高</div>
+ <div class="panel-value" id="best">0</div>
+ </div>
+ <div class="panel-box">
+ <div class="panel-label">消行</div>
+ <div class="panel-value" id="lines">0</div>
+ </div>
+ </div>
+</div>
+
+<footer>Made by Jerry for Leo | 方向键移动 | 上旋转 | 空格硬降 | C暂存</footer>
+
+<script>
+// ===== SoundFX Module =====
+const SoundFX=(()=>{let ctx,_muted=localStorage.getItem('soundfx_muted')==='1';const getCtx=()=>ctx||(ctx=new(window.AudioContext||window.webkitAudioContext)());const tone=(freq,dur,type='sine',vol=0.3)=>{if(_muted)return;const c=getCtx(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);o.stop(c.currentTime+dur);};const seq=(notes,interval=0.12)=>{if(_muted)return;notes.forEach(([freq,dur,type],i)=>{setTimeout(()=>tone(freq,dur||0.15,type||'sine',0.25),i*interval*1000);});};const effects={click:()=>tone(800,0.05,'square',0.15),match:()=>seq([[523,0.1],[659,0.1],[784,0.15]]),fail:()=>seq([[400,0.15,'sawtooth'],[300,0.15,'sawtooth'],[200,0.25,'sawtooth']]),levelup:()=>seq([[523,0.1],[659,0.1],[784,0.1],[1047,0.25]],0.1),hit:()=>{tone(200,0.1,'sawtooth',0.2);tone(80,0.15,'square',0.15);},coin:()=>seq([[987,0.08],[1319,0.2]],0.08),tspin:()=>seq([[660,0.08],[880,0.08],[1100,0.15]],0.08),combo:()=>seq([[784,0.06],[988,0.06],[1175,0.1]],0.06),tetris:()=>seq([[523,0.08],[659,0.08],[784,0.08],[1047,0.08],[1319,0.2]],0.08)};return{play(n){try{effects[n]?.()}catch(e){}},mute(){_muted=true;localStorage.setItem('soundfx_muted','1')},unmute(){_muted=false;localStorage.setItem('soundfx_muted','0')},isMuted(){return _muted},toggle(){_muted?this.unmute():this.mute();return _muted}};})();
+(function(){const btn=document.createElement('div');btn.id='sfx-mute-btn';btn.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;cursor:pointer;width:36px;height:36px;background:rgba(255,255,255,0.8);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.15);';const update=()=>{btn.innerHTML=SoundFX.isMuted()?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>';};btn.onclick=()=>{SoundFX.toggle();update();};update();document.body.appendChild(btn);})();
+
+// ═══════════════════════════════════════════
+// 游戏配置
+// ═══════════════════════════════════════════
+
+const COLS = 10;
+const ROWS = 20;
+let BLOCK_SIZE = 24;
+
+// Auto-size
+(function autoSize() {
+ const maxH = window.innerHeight * 0.82;
+ const maxW = window.innerWidth * 0.7;
+ const bsH = Math.floor(maxH / ROWS);
+ const bsW = Math.floor(maxW / COLS);
+ BLOCK_SIZE = Math.min(bsH, bsW);
+ if (BLOCK_SIZE < 16) BLOCK_SIZE = 16;
+})();
+const PREVIEW_BLOCK = 16;
+
+// 7种方块 - 所有4个旋转状态 (SRS标准)
+const PIECES = {
+ I: {
+  states: [
+   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+   [[0,0,1,0],[0,0,1,0],[0,0,1,0],[0,0,1,0]],
+   [[0,0,0,0],[0,0,0,0],[1,1,1,1],[0,0,0,0]],
+   [[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]
+  ], color: 0
+ },
+ O: {
+  states: [
+   [[1,1],[1,1]],
+   [[1,1],[1,1]],
+   [[1,1],[1,1]],
+   [[1,1],[1,1]]
+  ], color: 1
+ },
+ T: {
+  states: [
+   [[0,1,0],[1,1,1],[0,0,0]],
+   [[0,1,0],[0,1,1],[0,1,0]],
+   [[0,0,0],[1,1,1],[0,1,0]],
+   [[0,1,0],[1,1,0],[0,1,0]]
+  ], color: 2
+ },
+ S: {
+  states: [
+   [[0,1,1],[1,1,0],[0,0,0]],
+   [[0,1,0],[0,1,1],[0,0,1]],
+   [[0,0,0],[0,1,1],[1,1,0]],
+   [[1,0,0],[1,1,0],[0,1,0]]
+  ], color: 3
+ },
+ Z: {
+  states: [
+   [[1,1,0],[0,1,1],[0,0,0]],
+   [[0,0,1],[0,1,1],[0,1,0]],
+   [[0,0,0],[1,1,0],[0,1,1]],
+   [[0,1,0],[1,1,0],[1,0,0]]
+  ], color: 4
+ },
+ J: {
+  states: [
+   [[1,0,0],[1,1,1],[0,0,0]],
+   [[0,1,1],[0,1,0],[0,1,0]],
+   [[0,0,0],[1,1,1],[0,0,1]],
+   [[0,1,0],[0,1,0],[1,1,0]]
+  ], color: 5
+ },
+ L: {
+  states: [
+   [[0,0,1],[1,1,1],[0,0,0]],
+   [[0,1,0],[0,1,0],[0,1,1]],
+   [[0,0,0],[1,1,1],[1,0,0]],
+   [[1,1,0],[0,1,0],[0,1,0]]
+  ], color: 6
+ }
+};
+
+const SHAPE_NAMES = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+
+// ═══════════════════════════════════════════
+// SRS Wall Kick Data
+// ═══════════════════════════════════════════
+
+// Standard JLSTZ kick data: [dx, dy] for each test
+// Key: "fromState>toState"
+const SRS_KICK_JLSTZ = {
+ '0>1': [[ 0, 0],[-1, 0],[-1, 1],[ 0,-2],[-1,-2]],
+ '1>0': [[ 0, 0],[ 1, 0],[ 1,-1],[ 0, 2],[ 1, 2]],
+ '1>2': [[ 0, 0],[ 1, 0],[ 1,-1],[ 0, 2],[ 1, 2]],
+ '2>1': [[ 0, 0],[-1, 0],[-1, 1],[ 0,-2],[-1,-2]],
+ '2>3': [[ 0, 0],[ 1, 0],[ 1, 1],[ 0,-2],[ 1,-2]],
+ '3>2': [[ 0, 0],[-1, 0],[-1,-1],[ 0, 2],[-1, 2]],
+ '3>0': [[ 0, 0],[-1, 0],[-1,-1],[ 0, 2],[-1, 2]],
+ '0>3': [[ 0, 0],[ 1, 0],[ 1, 1],[ 0,-2],[ 1,-2]]
+};
+
+// I-piece kick data
+const SRS_KICK_I = {
+ '0>1': [[ 0, 0],[-2, 0],[ 1, 0],[-2,-1],[ 1, 2]],
+ '1>0': [[ 0, 0],[ 2, 0],[-1, 0],[ 2, 1],[-1,-2]],
+ '1>2': [[ 0, 0],[-1, 0],[ 2, 0],[-1, 2],[ 2,-1]],
+ '2>1': [[ 0, 0],[ 1, 0],[-2, 0],[ 1,-2],[-2, 1]],
+ '2>3': [[ 0, 0],[ 2, 0],[-1, 0],[ 2, 1],[-1,-2]],
+ '3>2': [[ 0, 0],[-2, 0],[ 1, 0],[-2,-1],[ 1, 2]],
+ '3>0': [[ 0, 0],[ 1, 0],[-2, 0],[ 1,-2],[-2, 1]],
+ '0>3': [[ 0, 0],[-1, 0],[ 2, 0],[-1, 2],[ 2,-1]]
+};
+
+// 颜色随等级变化
+const LEVEL_COLORS = [
+ ['#a8d8ea', '#ffd3b6', '#dcedc1', '#ffaaa5', '#98d1d1', '#c9b1ff', '#ffc8a2'],
+ ['#99d1e3', '#ffc9a8', '#d4e8b8', '#ff9c9c', '#8fc9c9', '#bfa3f7', '#ffbc94'],
+ ['#8ac9db', '#ffbf9a', '#cce3af', '#ff8e8e', '#80c1c1', '#b595ef', '#ffb086'],
+ ['#7bc1d3', '#ffb58c', '#c4dea6', '#ff8080', '#71b9b9', '#ab87e7', '#ffa478'],
+ ['#6cb9cb', '#ffab7e', '#bcd99d', '#ff7272', '#62b1b1', '#a179df', '#ff986a'],
+ ['#5db1c3', '#ffa170', '#b4d494', '#ff6464', '#53a9a9', '#976bd7', '#ff8c5c'],
+ ['#4ea9bb', '#ff9762', '#acd08b', '#ff5656', '#44a1a1', '#8d5dcf', '#ff804e'],
+ ['#3fa1b3', '#ff8d54', '#a4cb82', '#ff4848', '#359999', '#834fc7', '#ff7440'],
+ ['#3099ab', '#ff834a', '#9cc679', '#ff3a3a', '#269191', '#7941bf', '#ff6832'],
+ ['#2191a3', '#ff7940', '#94c170', '#ff2c2c', '#178989', '#6f33b7', '#ff5c24']
+];
+
+// ═══════════════════════════════════════════
+// 游戏状态
+// ═══════════════════════════════════════════
+
+let canvas, ctx;
+let board = [];
+let currentPiece = null;
+let nextPiece = null;
+let holdPieceData = null;
+let canHold = true;
+let score = 0;
+let best = 0;
+let level = 1;
+let lines = 0;
+let combo = 0;
+let gameOver = false;
+let paused = false;
+let started = false;
+let dropInterval = 1000;
+let lastDrop = 0;
+let animationId = null;
+let lastActionWasRotation = false; // for T-Spin detection
+let lastKickUsed = -1; // which kick test was used
+let clearingLines = false; // animation lock
+let flashingRows = []; // rows being flashed
+
+// Bag randomizer for fair piece distribution
+let pieceBag = [];
+
+// ═══════════════════════════════════════════
+// 初始化
+// ═══════════════════════════════════════════
+
+function init() {
+ canvas = document.getElementById('canvas');
+ canvas.width = COLS * BLOCK_SIZE;
+ canvas.height = ROWS * BLOCK_SIZE;
+ ctx = canvas.getContext('2d');
+ 
+ best = parseInt(localStorage.getItem('tetris-best')) || 0;
+ document.getElementById('best').textContent = best;
+ 
+ document.getElementById('start-overlay').classList.add('show');
+ document.addEventListener('keydown', handleKeyDown);
+ setupTouchControls();
+ drawBoard();
+}
+
+function startGame() {
+ document.getElementById('start-overlay').classList.remove('show');
+ resetGame();
+ started = true;
+ gameLoop();
+}
+
+function resetGame() {
+ board = Array(ROWS).fill(null).map(() => Array(COLS).fill(0));
+ 
+ score = 0;
+ level = 1;
+ lines = 0;
+ combo = 0;
+ gameOver = false;
+ paused = false;
+ canHold = true;
+ holdPieceData = null;
+ dropInterval = 1000;
+ clearingLines = false;
+ flashingRows = [];
+ pieceBag = [];
+ 
+ updateUI();
+ updateLevelStyle();
+ 
+ nextPiece = bagRandomPiece();
+ spawnPiece();
+ 
+ drawPreview('hold-preview', null);
+ updateComboDisplay();
+}
+
+function restartGame() {
+ document.getElementById('pause-overlay').classList.remove('show');
+ document.getElementById('gameover-overlay').classList.remove('show');
+ resetGame();
+ if (!animationId) {
+ gameLoop();
+ }
+}
+
+// ═══════════════════════════════════════════
+// 7-bag Randomizer
+// ═══════════════════════════════════════════
+
+function bagRandomPiece() {
+ if (pieceBag.length === 0) {
+ pieceBag = [...SHAPE_NAMES];
+ // Fisher-Yates shuffle
+ for (let i = pieceBag.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [pieceBag[i], pieceBag[j]] = [pieceBag[j], pieceBag[i]];
+ }
+ }
+ const name = pieceBag.pop();
+ const data = PIECES[name];
+ return {
+ name: name,
+ rotation: 0,
+ shape: data.states[0].map(row => [...row]),
+ color: data.color
+ };
+}
+
+// ═══════════════════════════════════════════
+// 方块逻辑
+// ═══════════════════════════════════════════
+
+function spawnPiece() {
+ currentPiece = nextPiece;
+ nextPiece = bagRandomPiece();
+ 
+ currentPiece.x = Math.floor((COLS - currentPiece.shape[0].length) / 2);
+ currentPiece.y = currentPiece.name === 'I' ? -1 : 0;
+ currentPiece.rotation = 0;
+ currentPiece.shape = PIECES[currentPiece.name].states[0].map(r => [...r]);
+ 
+ lastActionWasRotation = false;
+ lastKickUsed = -1;
+ 
+ if (collides()) {
+ // Try moving up one
+ currentPiece.y = -1;
+ if (collides()) {
+  endGame();
+ }
+ }
+ 
+ canHold = true;
+ drawPreview('next-preview', nextPiece);
+}
+
+function collidesAt(px, py, shape) {
+ for (let r = 0; r < shape.length; r++) {
+ for (let c = 0; c < shape[r].length; c++) {
+  if (shape[r][c]) {
+  const newX = px + c;
+  const newY = py + r;
+  if (newX < 0 || newX >= COLS || newY >= ROWS) return true;
+  if (newY >= 0 && board[newY][newX]) return true;
+  }
+ }
+ }
+ return false;
+}
+
+function collides(offsetX = 0, offsetY = 0, shape = null) {
+ const s = shape || currentPiece.shape;
+ return collidesAt(currentPiece.x + offsetX, currentPiece.y + offsetY, s);
+}
+
+function merge() {
+ for (let r = 0; r < currentPiece.shape.length; r++) {
+ for (let c = 0; c < currentPiece.shape[r].length; c++) {
+  if (currentPiece.shape[r][c]) {
+  const y = currentPiece.y + r;
+  const x = currentPiece.x + c;
+  if (y >= 0) {
+   board[y][x] = currentPiece.color + 1;
+  }
+  }
+ }
+ }
+}
+
+// ═══════════════════════════════════════════
+// SRS Rotation
+// ═══════════════════════════════════════════
+
+function rotateCW() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ if (currentPiece.name === 'O') return; // O doesn't rotate
+ 
+ const oldRotation = currentPiece.rotation;
+ const newRotation = (oldRotation + 1) % 4;
+ const newShape = PIECES[currentPiece.name].states[newRotation].map(r => [...r]);
+ 
+ // Get kick data
+ const kickKey = `${oldRotation}>${newRotation}`;
+ const kickTable = currentPiece.name === 'I' ? SRS_KICK_I : SRS_KICK_JLSTZ;
+ const kicks = kickTable[kickKey];
+ 
+ for (let i = 0; i < kicks.length; i++) {
+ const [dx, dy] = kicks[i];
+ // SRS: positive dy = up in Tetris convention, but our y increases downward
+ if (!collidesAt(currentPiece.x + dx, currentPiece.y - dy, newShape)) {
+  currentPiece.x += dx;
+  currentPiece.y -= dy;
+  currentPiece.shape = newShape;
+  currentPiece.rotation = newRotation;
+  lastActionWasRotation = true;
+  lastKickUsed = i;
+  return;
+ }
+ }
+}
+
+function rotateCCW() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ if (currentPiece.name === 'O') return;
+ 
+ const oldRotation = currentPiece.rotation;
+ const newRotation = (oldRotation + 3) % 4;
+ const newShape = PIECES[currentPiece.name].states[newRotation].map(r => [...r]);
+ 
+ const kickKey = `${oldRotation}>${newRotation}`;
+ const kickTable = currentPiece.name === 'I' ? SRS_KICK_I : SRS_KICK_JLSTZ;
+ const kicks = kickTable[kickKey];
+ 
+ for (let i = 0; i < kicks.length; i++) {
+ const [dx, dy] = kicks[i];
+ if (!collidesAt(currentPiece.x + dx, currentPiece.y - dy, newShape)) {
+  currentPiece.x += dx;
+  currentPiece.y -= dy;
+  currentPiece.shape = newShape;
+  currentPiece.rotation = newRotation;
+  lastActionWasRotation = true;
+  lastKickUsed = i;
+  return;
+ }
+ }
+}
+
+// Alias
+function rotate() { rotateCW(); }
+
+// ═══════════════════════════════════════════
+// T-Spin Detection
+// ═══════════════════════════════════════════
+
+function detectTSpin() {
+ if (currentPiece.name !== 'T') return { isTSpin: false, isMini: false };
+ if (!lastActionWasRotation) return { isTSpin: false, isMini: false };
+ 
+ // T piece center is always at [1][1] in all rotation states
+ const cx = currentPiece.x + 1;
+ const cy = currentPiece.y + 1;
+ 
+ // Check 4 diagonal corners
+ const corners = [
+ [cx - 1, cy - 1], // top-left
+ [cx + 1, cy - 1], // top-right
+ [cx - 1, cy + 1], // bottom-left
+ [cx + 1, cy + 1]  // bottom-right
+ ];
+ 
+ let filledCorners = 0;
+ let filledFront = 0;
+ 
+ // Determine which corners are "front" based on rotation
+ // Rotation 0: T points up, front corners are top-left, top-right
+ // Rotation 1: T points right, front corners are top-right, bottom-right
+ // Rotation 2: T points down, front corners are bottom-left, bottom-right
+ // Rotation 3: T points left, front corners are top-left, bottom-left
+ const frontCornerIndices = [
+ [0, 1], // rotation 0: top-left, top-right
+ [1, 3], // rotation 1: top-right, bottom-right
+ [2, 3], // rotation 2: bottom-left, bottom-right
+ [0, 2]  // rotation 3: top-left, bottom-left
+ ][currentPiece.rotation];
+ 
+ corners.forEach(([x, y], i) => {
+ const filled = x < 0 || x >= COLS || y < 0 || y >= ROWS || (y >= 0 && board[y][x] !== 0);
+ if (filled) {
+  filledCorners++;
+  if (frontCornerIndices.includes(i)) filledFront++;
+ }
+ });
+ 
+ if (filledCorners >= 3) {
+ // Full T-Spin: both front corners filled, OR kick test 4 was used
+ if (filledFront === 2 || lastKickUsed === 4) {
+  return { isTSpin: true, isMini: false };
+ }
+ // T-Spin Mini: only 1 front corner filled
+ return { isTSpin: true, isMini: true };
+ }
+ 
+ return { isTSpin: false, isMini: false };
+}
+
+// ═══════════════════════════════════════════
+// Movement
+// ═══════════════════════════════════════════
+
+function moveLeft() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ if (!collides(-1, 0)) {
+ currentPiece.x--;
+ lastActionWasRotation = false;
+ }
+}
+
+function moveRight() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ if (!collides(1, 0)) {
+ currentPiece.x++;
+ lastActionWasRotation = false;
+ }
+}
+
+function softDrop() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ if (!collides(0, 1)) {
+ currentPiece.y++;
+ score += 1;
+ lastActionWasRotation = false;
+ updateUI();
+ }
+}
+
+function hardDrop() {
+ if (!currentPiece || paused || gameOver || clearingLines) return;
+ 
+ let dropDist = 0;
+ while (!collides(0, dropDist + 1)) {
+ dropDist++;
+ }
+ 
+ currentPiece.y += dropDist;
+ score += dropDist * 2;
+ // Hard drop doesn't reset rotation flag - T-Spin can still be detected if last action was rotation
+ 
+ lockPiece();
+}
+
+function holdPiece() {
+ if (!currentPiece || paused || gameOver || !canHold || clearingLines) return;
+ 
+ canHold = false;
+ 
+ if (holdPieceData) {
+ const temp = holdPieceData;
+ holdPieceData = {
+  name: currentPiece.name,
+  rotation: 0,
+  shape: PIECES[currentPiece.name].states[0].map(row => [...row]),
+  color: currentPiece.color
+ };
+ currentPiece = temp;
+ currentPiece.x = Math.floor((COLS - currentPiece.shape[0].length) / 2);
+ currentPiece.y = currentPiece.name === 'I' ? -1 : 0;
+ currentPiece.rotation = 0;
+ currentPiece.shape = PIECES[currentPiece.name].states[0].map(r => [...r]);
+ } else {
+ holdPieceData = {
+  name: currentPiece.name,
+  rotation: 0,
+  shape: PIECES[currentPiece.name].states[0].map(row => [...row]),
+  color: currentPiece.color
+ };
+ spawnPiece();
+ }
+ 
+ lastActionWasRotation = false;
+ drawPreview('hold-preview', holdPieceData);
+}
+
+// ═══════════════════════════════════════════
+// Lock Piece & Clear Lines
+// ═══════════════════════════════════════════
+
+function lockPiece() {
+ // Detect T-Spin before merging
+ const tSpin = detectTSpin();
+ 
+ merge();
+ 
+ // Find full lines
+ const fullRows = [];
+ for (let r = ROWS - 1; r >= 0; r--) {
+ if (board[r].every(cell => cell !== 0)) {
+  fullRows.push(r);
+ }
+ }
+ 
+ if (fullRows.length > 0) {
+ // Start line clear animation
+ clearingLines = true;
+ flashingRows = fullRows;
+ 
+ // Show action texts
+ showLineClearEffects(fullRows.length, tSpin);
+ 
+ // Calculate score
+ calculateScore(fullRows.length, tSpin);
+ 
+ // Flash animation then clear
+ setTimeout(() => {
+  // Remove lines
+  fullRows.sort((a, b) => a - b);
+  for (let i = fullRows.length - 1; i >= 0; i--) {
+  board.splice(fullRows[i], 1);
+  board.unshift(Array(COLS).fill(0));
+  }
+  
+  lines += fullRows.length;
+  
+  // Level up
+  const newLevel = Math.floor(lines / 10) + 1;
+  if (newLevel !== level && newLevel <= 10) {
+  level = newLevel;
+  dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+  updateLevelStyle();
+  SoundFX.play('levelup');
+  }
+  
+  updateUI();
+  
+  // Small delay before spawning next piece
+  setTimeout(() => {
+  clearingLines = false;
+  flashingRows = [];
+  spawnPiece();
+  }, 50);
+ }, 200);
+ 
+ } else {
+ // No lines cleared - reset combo
+ combo = 0;
+ updateComboDisplay();
+ spawnPiece();
+ }
+}
+
+function calculateScore(cleared, tSpin) {
+ let points = 0;
+ 
+ if (tSpin.isTSpin && !tSpin.isMini) {
+ // Full T-Spin
+ switch (cleared) {
+  case 1: points = 800; break;
+  case 2: points = 1200; break;
+  case 3: points = 1600; break;
+  default: points = [0, 100, 300, 500, 800][cleared] || 0;
+ }
+ } else if (tSpin.isTSpin && tSpin.isMini) {
+ // T-Spin Mini
+ points = ([0, 100, 300, 500, 800][cleared] || 0) * 1.5;
+ } else {
+ // Normal
+ points = [0, 100, 300, 500, 800][cleared] || 0;
+ }
+ 
+ points *= level;
+ 
+ // Combo bonus
+ combo++;
+ if (combo > 1) {
+ const comboMultiplier = Math.pow(1.5, combo - 1);
+ points = Math.floor(points * comboMultiplier);
+ }
+ 
+ score += points;
+ updateComboDisplay();
+}
+
+function showLineClearEffects(cleared, tSpin) {
+ const gameBoard = document.getElementById('game-board');
+ 
+ // T-Spin text
+ if (tSpin.isTSpin) {
+ const label = tSpin.isMini ? 'T-SPIN MINI!' : 'T-SPIN!';
+ showActionText(gameBoard, label, 'tspin-label');
+ SoundFX.play('tspin');
+ }
+ 
+ // Line clear text
+ const lineLabels = ['', 'SINGLE', 'DOUBLE', 'TRIPLE', 'TETRIS!'];
+ if (cleared >= 1 && cleared <= 4) {
+ const cls = cleared === 4 ? 'tetris-label' : 'line-label';
+ // Slight delay if T-Spin text is also showing
+ const delay = tSpin.isTSpin ? 150 : 0;
+ setTimeout(() => {
+  showActionText(gameBoard, lineLabels[cleared], cls);
+ }, delay);
+ 
+ if (cleared === 4) {
+  SoundFX.play('tetris');
+ } else {
+  SoundFX.play('match');
+ }
+ }
+ 
+ // Combo text
+ if (combo >= 2) {
+ setTimeout(() => {
+  showActionText(gameBoard, combo + ' COMBO!', 'combo-label');
+  SoundFX.play('combo');
+ }, tSpin.isTSpin ? 300 : 150);
+ }
+}
+
+function showActionText(parent, text, className) {
+ const el = document.createElement('div');
+ el.className = 'action-text ' + className;
+ el.textContent = text;
+ parent.appendChild(el);
+ setTimeout(() => el.remove(), 900);
+}
+
+function updateComboDisplay() {
+ const el = document.getElementById('combo-display');
+ if (combo >= 2) {
+ el.textContent = combo + 'x';
+ el.classList.remove('active');
+ void el.offsetWidth; // force reflow
+ el.classList.add('active');
+ } else {
+ el.textContent = '';
+ el.classList.remove('active');
+ }
+}
+
+// ═══════════════════════════════════════════
+// 游戏循环
+// ═══════════════════════════════════════════
+
+function gameLoop(timestamp = 0) {
+ if (gameOver) return;
+ 
+ if (!paused && currentPiece && !clearingLines) {
+ if (timestamp - lastDrop > dropInterval) {
+  if (!collides(0, 1)) {
+  currentPiece.y++;
+  lastActionWasRotation = false;
+  } else {
+  SoundFX.play('click');
+  lockPiece();
+  }
+  lastDrop = timestamp;
+ }
+ }
+ 
+ draw();
+ animationId = requestAnimationFrame(gameLoop);
+}
+
+function togglePause() {
+ if (gameOver || !started) return;
+ 
+ paused = !paused;
+ if (paused) {
+ document.getElementById('pause-overlay').classList.add('show');
+ } else {
+ document.getElementById('pause-overlay').classList.remove('show');
+ }
+}
+
+function resumeGame() {
+ paused = false;
+ document.getElementById('pause-overlay').classList.remove('show');
+}
+
+function endGame() {
+ gameOver = true;
+ SoundFX.play('fail');
+ 
+ if (score > best) {
+ best = score;
+ localStorage.setItem('tetris-best', best);
+ document.getElementById('best').textContent = best;
+ }
+ 
+ document.getElementById('final-score').textContent = '得分: ' + score;
+ document.getElementById('gameover-overlay').classList.add('show');
+}
+
+// ═══════════════════════════════════════════
+// 绘制
+// ═══════════════════════════════════════════
+
+function draw() {
+ ctx.fillStyle = '#f5f5f5';
+ ctx.fillRect(0, 0, canvas.width, canvas.height);
+ 
+ // Grid lines
+ ctx.strokeStyle = '#e0e0e0';
+ ctx.lineWidth = 1;
+ for (let r = 0; r <= ROWS; r++) {
+ ctx.beginPath();
+ ctx.moveTo(0, r * BLOCK_SIZE);
+ ctx.lineTo(COLS * BLOCK_SIZE, r * BLOCK_SIZE);
+ ctx.stroke();
+ }
+ for (let c = 0; c <= COLS; c++) {
+ ctx.beginPath();
+ ctx.moveTo(c * BLOCK_SIZE, 0);
+ ctx.lineTo(c * BLOCK_SIZE, ROWS * BLOCK_SIZE);
+ ctx.stroke();
+ }
+ 
+ // Draw board
+ drawBoard();
+ 
+ // Draw flashing rows (line clear animation)
+ if (flashingRows.length > 0) {
+ const flashPhase = (Date.now() % 200) < 100;
+ if (flashPhase) {
+  for (const r of flashingRows) {
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillRect(0, r * BLOCK_SIZE, COLS * BLOCK_SIZE, BLOCK_SIZE);
+  }
+ }
+ }
+ 
+ // Ghost piece
+ if (currentPiece && !paused && !gameOver && !clearingLines) {
+ drawGhost();
+ }
+ 
+ // Current piece
+ if (currentPiece && !paused && !gameOver && !clearingLines) {
+ drawPiece(currentPiece.x, currentPiece.y, currentPiece.shape, currentPiece.color);
+ }
+}
+
+function drawBoard() {
+ const colors = LEVEL_COLORS[Math.min(level - 1, 9)];
+ 
+ for (let r = 0; r < ROWS; r++) {
+ for (let c = 0; c < COLS; c++) {
+  if (board[r][c]) {
+  const colorIndex = board[r][c] - 1;
+  drawBlock(c * BLOCK_SIZE, r * BLOCK_SIZE, colors[colorIndex]);
+  }
+ }
+ }
+}
+
+function drawPiece(px, py, shape, colorIndex) {
+ const colors = LEVEL_COLORS[Math.min(level - 1, 9)];
+ 
+ for (let r = 0; r < shape.length; r++) {
+ for (let c = 0; c < shape[r].length; c++) {
+  if (shape[r][c]) {
+  const x = (px + c) * BLOCK_SIZE;
+  const y = (py + r) * BLOCK_SIZE;
+  if (py + r >= 0) {
+   drawBlock(x, y, colors[colorIndex]);
+  }
+  }
+ }
+ }
+}
+
+function drawGhost() {
+ let ghostY = currentPiece.y;
+ while (!collidesAt(currentPiece.x, ghostY + 1, currentPiece.shape)) {
+ ghostY++;
+ }
+ 
+ if (ghostY === currentPiece.y) return;
+ 
+ ctx.globalAlpha = 0.25;
+ const colors = LEVEL_COLORS[Math.min(level - 1, 9)];
+ 
+ for (let r = 0; r < currentPiece.shape.length; r++) {
+ for (let c = 0; c < currentPiece.shape[r].length; c++) {
+  if (currentPiece.shape[r][c]) {
+  const x = (currentPiece.x + c) * BLOCK_SIZE;
+  const y = (ghostY + r) * BLOCK_SIZE;
+  if (ghostY + r >= 0) {
+   drawBlock(x, y, colors[currentPiece.color]);
+  }
+  }
+ }
+ }
+ 
+ ctx.globalAlpha = 1;
+}
+
+function drawBlock(x, y, color) {
+ ctx.fillStyle = color;
+ ctx.fillRect(x + 1, y + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2);
+ 
+ // Highlight
+ ctx.fillStyle = 'rgba(255,255,255,0.4)';
+ ctx.fillRect(x + 1, y + 1, BLOCK_SIZE - 2, 4);
+ ctx.fillRect(x + 1, y + 1, 4, BLOCK_SIZE - 2);
+ 
+ // Shadow
+ ctx.fillStyle = 'rgba(0,0,0,0.15)';
+ ctx.fillRect(x + BLOCK_SIZE - 4, y + 1, 3, BLOCK_SIZE - 2);
+ ctx.fillRect(x + 1, y + BLOCK_SIZE - 4, BLOCK_SIZE - 2, 3);
+}
+
+function drawPreview(containerId, piece) {
+ const container = document.getElementById(containerId);
+ container.innerHTML = '';
+ 
+ if (!piece) return;
+ 
+ // Use rotation state 0 for preview
+ const shape = PIECES[piece.name].states[0];
+ const rows = shape.length;
+ const cols = shape[0].length;
+ 
+ const grid = document.createElement('div');
+ grid.className = 'preview-grid';
+ grid.style.gridTemplateColumns = 'repeat(' + cols + ', ' + PREVIEW_BLOCK + 'px)';
+ 
+ const colors = LEVEL_COLORS[Math.min(level - 1, 9)];
+ 
+ for (let r = 0; r < rows; r++) {
+ for (let c = 0; c < cols; c++) {
+  const cell = document.createElement('div');
+  cell.style.width = PREVIEW_BLOCK + 'px';
+  cell.style.height = PREVIEW_BLOCK + 'px';
+  cell.style.borderRadius = '3px';
+  
+  if (shape[r][c]) {
+  cell.style.background = colors[piece.color];
+  cell.style.boxShadow = 'inset 2px 2px 0 rgba(255,255,255,0.4), inset -2px -2px 0 rgba(0,0,0,0.1)';
+  }
+  
+  grid.appendChild(cell);
+ }
+ }
+ 
+ container.appendChild(grid);
+}
+
+// ═══════════════════════════════════════════
+// UI 更新
+// ═══════════════════════════════════════════
+
+function updateUI() {
+ document.getElementById('score').textContent = score;
+ document.getElementById('level').textContent = level;
+ document.getElementById('lines').textContent = lines;
+}
+
+function updateLevelStyle() {
+ document.body.className = 'level-' + Math.min(level, 10);
+ 
+ if (nextPiece) drawPreview('next-preview', nextPiece);
+ if (holdPieceData) drawPreview('hold-preview', holdPieceData);
+}
+
+// ═══════════════════════════════════════════
+// 输入处理
+// ═══════════════════════════════════════════
+
+function handleKeyDown(e) {
+ if (!started) {
+ if (e.key === 'Enter' || e.key === ' ') {
+  startGame();
+ }
+ return;
+ }
+ 
+ switch (e.key) {
+ case 'ArrowLeft':
+ case 'a':
+ case 'A':
+  e.preventDefault();
+  moveLeft();
+  break;
+ case 'ArrowRight':
+ case 'd':
+ case 'D':
+  e.preventDefault();
+  moveRight();
+  break;
+ case 'ArrowDown':
+ case 's':
+ case 'S':
+  e.preventDefault();
+  softDrop();
+  break;
+ case 'ArrowUp':
+ case 'w':
+ case 'W':
+  e.preventDefault();
+  rotateCW();
+  break;
+ case 'z':
+ case 'Z':
+  e.preventDefault();
+  rotateCCW();
+  break;
+ case ' ':
+  e.preventDefault();
+  hardDrop();
+  break;
+ case 'c':
+ case 'C':
+ case 'Shift':
+  e.preventDefault();
+  holdPiece();
+  break;
+ case 'p':
+ case 'P':
+ case 'Escape':
+  e.preventDefault();
+  togglePause();
+  break;
+ }
+}
+
+function setupTouchControls() {
+ let touchStartX = 0;
+ let touchStartY = 0;
+ 
+ canvas.addEventListener('touchstart', e => {
+ touchStartX = e.touches[0].clientX;
+ touchStartY = e.touches[0].clientY;
+ }, { passive: true });
+ 
+ canvas.addEventListener('touchend', e => {
+ const dx = e.changedTouches[0].clientX - touchStartX;
+ const dy = e.changedTouches[0].clientY - touchStartY;
+ 
+ const absDx = Math.abs(dx);
+ const absDy = Math.abs(dy);
+ 
+ if (absDx < 20 && absDy < 20) {
+  rotate();
+ } else if (absDx > absDy) {
+  if (dx > 30) moveRight();
+  else if (dx < -30) moveLeft();
+ } else {
+  if (dy > 50) hardDrop();
+  else if (dy > 20) softDrop();
+ }
+ }, { passive: true });
+}
+
+// ═══════════════════════════════════════════
+// 启动
+// ═══════════════════════════════════════════
+
+window.addEventListener('load', init);
+</script>
+
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

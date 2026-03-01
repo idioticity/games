@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数字记忆挑战</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+  min-height: 100vh;
+  color: #e0e0e0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.game-container {
+  max-width: 500px;
+  width: 100%;
+  background: rgba(255,255,255,0.05);
+  border-radius: 20px;
+  padding: 30px;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  text-align: center;
+}
+
+header h1 {
+  font-size: 2em;
+  background: linear-gradient(135deg, #64b5f6, #42a5f5);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 10px;
+}
+
+.subtitle {
+  color: #888;
+  margin-bottom: 30px;
+  font-size: 0.9em;
+}
+
+/* Stats */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.stat {
+  background: rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 15px;
+}
+
+.stat-value {
+  font-size: 1.8em;
+  font-weight: bold;
+  color: #64b5f6;
+  margin-bottom: 5px;
+}
+
+.stat-label {
+  font-size: 0.8em;
+  color: #aaa;
+}
+
+/* Game Area */
+.game-area {
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+}
+
+/* Number Display */
+.number-display {
+  font-size: 4em;
+  font-weight: bold;
+  color: #fff;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #42a5f5, #1e88e5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(255,255,255,0.3);
+  transition: all 0.3s ease;
+}
+
+.number-display.flash {
+  animation: flash 0.5s ease;
+}
+
+@keyframes flash {
+  0% { background: linear-gradient(135deg, #42a5f5, #1e88e5); }
+  50% { background: linear-gradient(135deg, #81c784, #66bb6a); }
+  100% { background: linear-gradient(135deg, #42a5f5, #1e88e5); }
+}
+
+/* Input Grid */
+.input-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  max-width: 240px;
+  margin: 20px 0;
+}
+
+.input-btn {
+  width: 60px;
+  height: 60px;
+  border: 2px solid rgba(255,255,255,0.2);
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 1.2em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.input-btn:hover {
+  background: rgba(255,255,255,0.15);
+  border-color: #64b5f6;
+  transform: scale(1.05);
+}
+
+.input-btn:active {
+  transform: scale(0.95);
+}
+
+.input-btn.disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+/* Control Buttons */
+.control-buttons {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+.control-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 25px;
+  font-size: 1em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.start-btn {
+  background: linear-gradient(135deg, #66bb6a, #4caf50);
+  color: #fff;
+}
+
+.start-btn:hover {
+  background: linear-gradient(135deg, #81c784, #66bb6a);
+  transform: translateY(-2px);
+}
+
+.reset-btn {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.3);
+}
+
+.reset-btn:hover {
+  background: rgba(255,255,255,0.2);
+}
+
+/* Sequence Display */
+.sequence-display {
+  font-size: 1.2em;
+  color: #aaa;
+  margin: 20px 0;
+  min-height: 30px;
+}
+
+.sequence-display.user-input {
+  color: #64b5f6;
+}
+
+/* Progress Bar */
+.progress-container {
+  width: 100%;
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #42a5f5, #66bb6a);
+  width: 0%;
+  transition: width 0.3s ease;
+}
+
+/* Messages */
+.message {
+  font-size: 1.1em;
+  font-weight: bold;
+  margin: 15px 0;
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.message.success {
+  color: #66bb6a;
+}
+
+.message.error {
+  color: #f44336;
+}
+
+.message.info {
+  color: #64b5f6;
+}
+
+/* Game States */
+.game-over {
+  padding: 20px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 15px;
+  margin: 20px 0;
+}
+
+.game-over h2 {
+  color: #f44336;
+  margin-bottom: 10px;
+}
+
+.final-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+  margin: 15px 0;
+}
+
+.final-stat {
+  text-align: center;
+}
+
+.final-stat-value {
+  font-size: 1.5em;
+  font-weight: bold;
+  color: #64b5f6;
+}
+
+.final-stat-label {
+  font-size: 0.9em;
+  color: #aaa;
+}
+
+/* Animations */
+@keyframes bounce {
+  0%, 20%, 60%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  80% { transform: translateY(-5px); }
+}
+
+.bounce {
+  animation: bounce 0.6s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+  20%, 40%, 60%, 80% { transform: translateX(5px); }
+}
+
+.shake {
+  animation: shake 0.5s ease;
+}
+
+/* Footer */
+footer {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  color: #666;
+  font-size: 0.8em;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 480px) {
+  .game-container {
+    padding: 20px;
+  }
+  
+  .number-display {
+    font-size: 3em;
+    width: 100px;
+    height: 100px;
+  }
+  
+  .input-btn {
+    width: 50px;
+    height: 50px;
+    font-size: 1em;
+  }
+  
+  .input-grid {
+    max-width: 180px;
+    gap: 8px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <header>
+    <h1>数字记忆挑战</h1>
+    <p class="subtitle">记住数字序列并正确输入</p>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="current-level">1</div>
+      <div class="stat-label">当前等级</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="best-level">1</div>
+      <div class="stat-label">最高等级</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="total-score">0</div>
+      <div class="stat-label">总分</div>
+    </div>
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="progress-container">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <!-- Game Area -->
+  <div class="game-area">
+    <div class="number-display" id="number-display">?</div>
+    
+    <div class="sequence-display" id="sequence-display">点击开始游戏</div>
+    
+    <!-- Input Grid -->
+    <div class="input-grid" id="input-grid">
+      <div class="input-btn" data-number="1">1</div>
+      <div class="input-btn" data-number="2">2</div>
+      <div class="input-btn" data-number="3">3</div>
+      <div class="input-btn" data-number="4">4</div>
+      <div class="input-btn" data-number="5">5</div>
+      <div class="input-btn" data-number="6">6</div>
+      <div class="input-btn" data-number="7">7</div>
+      <div class="input-btn" data-number="8">8</div>
+      <div class="input-btn" data-number="9">9</div>
+    </div>
+
+    <div class="message" id="message"></div>
+  </div>
+
+  <!-- Control Buttons -->
+  <div class="control-buttons">
+    <button class="control-btn start-btn" id="start-btn" onclick="startGame()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5v14l11-7z"/>
+      </svg>
+      开始游戏
+    </button>
+    <button class="control-btn reset-btn" id="reset-btn" onclick="resetStats()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="1 4 1 10 7 10"/>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+      </svg>
+      重置记录
+    </button>
+  </div>
+
+  <footer>
+    <p>训练你的记忆力和专注力 | Made by Jerry for Leo</p>
+  </footer>
+</div>
+
+<script>
+// Game State
+let game = {
+  level: 1,
+  bestLevel: 1,
+  totalScore: 0,
+  sequence: [],
+  userInput: [],
+  isShowingSequence: false,
+  isInputPhase: false,
+  gameActive: false
+};
+
+// Load saved data
+function loadGame() {
+  const saved = localStorage.getItem('number-memory-game');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      game.bestLevel = data.bestLevel || 1;
+      game.totalScore = data.totalScore || 0;
+    } catch (e) {
+      console.log('Failed to load save data');
+    }
+  }
+  updateUI();
+}
+
+// Save game data
+function saveGame() {
+  const data = {
+    bestLevel: game.bestLevel,
+    totalScore: game.totalScore,
+    lastPlayed: Date.now()
+  };
+  localStorage.setItem('number-memory-game', JSON.stringify(data));
+}
+
+// Update UI
+function updateUI() {
+  document.getElementById('current-level').textContent = game.level;
+  document.getElementById('best-level').textContent = game.bestLevel;
+  document.getElementById('total-score').textContent = game.totalScore;
+  
+  // Update progress bar (percentage through current level)
+  const progress = (game.userInput.length / game.sequence.length) * 100;
+  document.getElementById('progress-bar').style.width = progress + '%';
+}
+
+// Start new game
+function startGame() {
+  if (game.gameActive) return;
+  
+  game.level = 1;
+  game.gameActive = true;
+  startLevel();
+}
+
+// Start new level
+function startLevel() {
+  game.sequence = [];
+  game.userInput = [];
+  game.isShowingSequence = false;
+  game.isInputPhase = false;
+  
+  // Generate sequence (level determines length)
+  const sequenceLength = Math.min(game.level + 2, 12); // Start with 3, max 12
+  for (let i = 0; i < sequenceLength; i++) {
+    game.sequence.push(Math.floor(Math.random() * 9) + 1);
+  }
+  
+  // Show sequence
+  showMessage('准备好了吗？', 'info');
+  setTimeout(() => {
+    showSequence();
+  }, 1000);
+  
+  updateUI();
+}
+
+// Show sequence to player
+function showSequence() {
+  game.isShowingSequence = true;
+  disableInputButtons(true);
+  
+  const display = document.getElementById('number-display');
+  const sequenceDisplay = document.getElementById('sequence-display');
+  
+  showMessage('记住这个序列', 'info');
+  sequenceDisplay.textContent = `第 ${game.level} 级 - ${game.sequence.length} 个数字`;
+  
+  let index = 0;
+  const showNext = () => {
+    if (index >= game.sequence.length) {
+      // Sequence shown, start input phase
+      display.textContent = '?';
+      game.isShowingSequence = false;
+      game.isInputPhase = true;
+      disableInputButtons(false);
+      showMessage('请按顺序输入数字', 'info');
+      sequenceDisplay.textContent = '你的输入: ';
+      sequenceDisplay.className = 'sequence-display user-input';
+      return;
+    }
+    
+    // Show current number
+    display.textContent = game.sequence[index];
+    display.classList.add('flash');
+    
+    setTimeout(() => {
+      display.classList.remove('flash');
+    }, 500);
+    
+    index++;
+    setTimeout(showNext, 1000); // 1 second between numbers
+  };
+  
+  showNext();
+}
+
+// Handle number input
+function handleNumberInput(number) {
+  if (!game.isInputPhase || game.isShowingSequence) return;
+  
+  game.userInput.push(parseInt(number));
+  
+  // Update display
+  const sequenceDisplay = document.getElementById('sequence-display');
+  sequenceDisplay.textContent = '你的输入: ' + game.userInput.join(' ');
+  
+  // Check if input matches so far
+  const isCorrect = game.userInput.every((num, index) => num === game.sequence[index]);
+  
+  if (!isCorrect) {
+    // Wrong input - game over
+    gameOver();
+    return;
+  }
+  
+  // Check if sequence is complete
+  if (game.userInput.length === game.sequence.length) {
+    // Level complete!
+    levelComplete();
+  }
+  
+  updateUI();
+}
+
+// Level complete
+function levelComplete() {
+  game.isInputPhase = false;
+  disableInputButtons(true);
+  
+  // Calculate score
+  const levelScore = game.level * 10 * game.sequence.length;
+  game.totalScore += levelScore;
+  
+  // Update best level
+  if (game.level > game.bestLevel) {
+    game.bestLevel = game.level;
+  }
+  
+  // Show success
+  const display = document.getElementById('number-display');
+  display.classList.add('bounce');
+  display.style.background = 'linear-gradient(135deg, #66bb6a, #4caf50)';
+  
+  showMessage(`完美！+${levelScore} 分`, 'success');
+  
+  setTimeout(() => {
+    display.classList.remove('bounce');
+    display.style.background = 'linear-gradient(135deg, #42a5f5, #1e88e5)';
+    
+    // Next level
+    game.level++;
+    setTimeout(() => {
+      startLevel();
+    }, 1000);
+  }, 1500);
+  
+  saveGame();
+  updateUI();
+}
+
+// Game over
+function gameOver() {
+  game.gameActive = false;
+  game.isInputPhase = false;
+  disableInputButtons(true);
+  
+  const display = document.getElementById('number-display');
+  display.classList.add('shake');
+  display.style.background = 'linear-gradient(135deg, #f44336, #d32f2f)';
+  display.textContent = '✗';
+  
+  showMessage('游戏结束！', 'error');
+  
+  // Show game over screen
+  setTimeout(() => {
+    showGameOverScreen();
+  }, 1500);
+  
+  saveGame();
+}
+
+// Show game over screen
+function showGameOverScreen() {
+  const sequenceDisplay = document.getElementById('sequence-display');
+  sequenceDisplay.innerHTML = `
+    <div class="game-over">
+      <h2>游戏结束</h2>
+      <div class="final-stats">
+        <div class="final-stat">
+          <div class="final-stat-value">${game.level}</div>
+          <div class="final-stat-label">达到等级</div>
+        </div>
+        <div class="final-stat">
+          <div class="final-stat-value">${game.sequence.length}</div>
+          <div class="final-stat-label">序列长度</div>
+        </div>
+      </div>
+      <p style="color:#888; font-size:0.9em; margin-top:10px;">
+        正确序列: <span style="color:#64b5f6">${game.sequence.join(' ')}</span><br>
+        你的输入: <span style="color:#f44336">${game.userInput.join(' ')}</span>
+      </p>
+    </div>
+  `;
+  
+  // Reset display
+  setTimeout(() => {
+    const display = document.getElementById('number-display');
+    display.classList.remove('shake');
+    display.style.background = 'linear-gradient(135deg, #42a5f5, #1e88e5)';
+    display.textContent = '?';
+    sequenceDisplay.innerHTML = '点击开始游戏';
+    sequenceDisplay.className = 'sequence-display';
+    showMessage('', '');
+    document.getElementById('progress-bar').style.width = '0%';
+  }, 5000);
+}
+
+// Utility functions
+function showMessage(text, type = '') {
+  const message = document.getElementById('message');
+  message.textContent = text;
+  message.className = `message ${type}`;
+}
+
+function disableInputButtons(disabled) {
+  const buttons = document.querySelectorAll('.input-btn');
+  buttons.forEach(btn => {
+    if (disabled) {
+      btn.classList.add('disabled');
+    } else {
+      btn.classList.remove('disabled');
+    }
+  });
+}
+
+function resetStats() {
+  if (confirm('确定要重置所有记录吗？')) {
+    game.bestLevel = 1;
+    game.totalScore = 0;
+    localStorage.removeItem('number-memory-game');
+    updateUI();
+    showMessage('记录已重置', 'info');
+  }
+}
+
+// Event Listeners
+document.addEventListener('DOMContentLoaded', () => {
+  // Input buttons
+  document.querySelectorAll('.input-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const number = btn.dataset.number;
+      handleNumberInput(number);
+    });
+  });
+  
+  // Keyboard support
+  document.addEventListener('keydown', (e) => {
+    const number = e.key;
+    if (number >= '1' && number <= '9') {
+      handleNumberInput(number);
+    } else if (e.code === 'Space' && !game.gameActive) {
+      e.preventDefault();
+      startGame();
+    }
+  });
+  
+  loadGame();
+});
+
+// Game usage tracking
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+
+</body>
+</html>

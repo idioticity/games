@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Particle Life</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #0a0a0f;
+  color: #ccc;
+  font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+canvas {
+  flex: 1;
+  display: block;
+  cursor: crosshair;
+}
+.controls {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 10;
+}
+.controls button, .controls select {
+  background: rgba(20, 20, 30, 0.85);
+  border: 1px solid #333;
+  color: #aaa;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.15s;
+  backdrop-filter: blur(8px);
+}
+.controls button:hover, .controls select:hover {
+  border-color: #666;
+  color: #fff;
+}
+.controls button.active {
+  border-color: #7a8aff;
+  color: #7a8aff;
+}
+.info {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  font-size: 11px;
+  color: #444;
+  z-index: 10;
+}
+.matrix-panel {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  background: rgba(20, 20, 30, 0.9);
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 10px;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+  display: none;
+}
+.matrix-panel.visible { display: block; }
+.matrix-panel h3 {
+  font-size: 11px;
+  color: #666;
+  margin-bottom: 8px;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.matrix-grid {
+  display: grid;
+  gap: 2px;
+}
+.matrix-cell {
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  border: none;
+  cursor: pointer;
+  font-size: 9px;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.1s;
+}
+.matrix-cell:hover { transform: scale(1.15); }
+.matrix-label {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.matrix-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+
+<div class="controls">
+  <button id="btn-randomize" title="Randomize rules">Randomize</button>
+  <button id="btn-symmetry" title="Toggle symmetric forces">Symmetric</button>
+  <button id="btn-matrix" title="Show interaction matrix">Matrix</button>
+  <button id="btn-pause" title="Pause/Resume">Pause</button>
+  <button id="btn-clear" title="Reset particles">Reset</button>
+  <select id="sel-preset">
+    <option value="random">Random</option>
+    <option value="snakes">Chase Loop</option>
+    <option value="cells">Cells</option>
+    <option value="galaxy">Galaxy</option>
+    <option value="ecosystem">Ecosystem</option>
+    <option value="orbit">Orbit</option>
+    <option value="swarm">Swarm</option>
+    <option value="bands">Bands</option>
+    <option value="attract">Attract</option>
+    <option value="repel">Repel</option>
+  </select>
+  <select id="sel-count">
+    <option value="300">300 particles</option>
+    <option value="600" selected>600 particles</option>
+    <option value="1200">1200 particles</option>
+    <option value="2000">2000 particles</option>
+  </select>
+</div>
+
+<div class="matrix-panel" id="matrix-panel">
+  <h3>Interaction Matrix</h3>
+  <div class="matrix-grid" id="matrix-grid"></div>
+</div>
+
+<div class="info" id="info">left click: attract -- double click: attract burst -- right click: repel -- scroll: zoom</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+// --- Config ---
+const COLORS = ['#ff6b6b','#4ecdc4','#45b7d1','#f9ca24','#a55eea','#ff9ff3'];
+const COLOR_NAMES = ['R','G','B','Y','P','K'];
+let NUM_TYPES = 6;
+let NUM_PARTICLES = 600;
+let friction = 0.15;
+let forceRange = 120;
+let forceScale = 0.008;
+let dt = 1;
+let paused = false;
+let showMatrix = false;
+let symmetric = false;
+
+// --- State ---
+let particles = [];
+let rules = []; // rules[i][j] = force of type j on type i (-1 to 1)
+let zoom = 1;
+let panX = 0, panY = 0;
+let mouseX = null, mouseY = null;
+let mouseDown = false;
+let mouseButton = 0; // 0=left(attract), 2=right(repel)
+let pulseUntil = 0, pulseX = null, pulseY = null;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// --- Rules ---
+function randomRules() {
+  rules = [];
+  for (let i = 0; i < NUM_TYPES; i++) {
+    rules[i] = [];
+    for (let j = 0; j < NUM_TYPES; j++) {
+      rules[i][j] = Math.random() * 2 - 1;
+    }
+  }
+  if (symmetric) makeSymmetric();
+  updateMatrixUI();
+}
+
+function makeSymmetric() {
+  for (let i = 0; i < NUM_TYPES; i++)
+    for (let j = i + 1; j < NUM_TYPES; j++) {
+      const avg = (rules[i][j] + rules[j][i]) / 2;
+      rules[i][j] = rules[j][i] = avg;
+    }
+}
+
+function applyPreset(name) {
+  randomRules();
+  if (name === 'snakes') {
+    // Each type chases the next, avoids previous
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        if (j === (i + 1) % NUM_TYPES) rules[i][j] = 0.8;
+        else if (j === i) rules[i][j] = -0.2;
+        else rules[i][j] = -0.1;
+      }
+  } else if (name === 'cells') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        rules[i][j] = i === j ? 0.5 : -0.3;
+      }
+  } else if (name === 'galaxy') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        rules[i][j] = 0.3 + Math.random() * 0.3;
+        if (i === j) rules[i][j] = -0.1;
+      }
+  } else if (name === 'ecosystem') {
+    // Predator-prey chains with some mutualism
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        const diff = (j - i + NUM_TYPES) % NUM_TYPES;
+        if (diff === 1) rules[i][j] = 0.7;      // chase next
+        else if (diff === NUM_TYPES-1) rules[i][j] = -0.8; // flee previous
+        else if (diff === 3) rules[i][j] = 0.4;  // mutualism
+        else if (i === j) rules[i][j] = 0.1;
+        else rules[i][j] = 0;
+      }
+  } else if (name === 'orbit') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        const diff = (j - i + NUM_TYPES) % NUM_TYPES;
+        if (diff === 1) rules[i][j] = 0.6;
+        else if (diff === NUM_TYPES-1) rules[i][j] = -0.6;
+        else if (i === j) rules[i][j] = 0.05;
+        else rules[i][j] = -0.05;
+      }
+  } else if (name === 'swarm') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        rules[i][j] = (i === j) ? 0.35 : 0.2;
+      }
+  } else if (name === 'bands') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        if ((i % 2) === (j % 2)) rules[i][j] = 0.5;
+        else rules[i][j] = -0.3;
+      }
+  } else if (name === 'attract') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        rules[i][j] = 0.4;
+        if (i === j) rules[i][j] = 0.2;
+      }
+  } else if (name === 'repel') {
+    for (let i = 0; i < NUM_TYPES; i++)
+      for (let j = 0; j < NUM_TYPES; j++) {
+        rules[i][j] = -0.45;
+        if (i === j) rules[i][j] = -0.2;
+      }
+  }
+  updateMatrixUI();
+}
+
+// --- Particles ---
+function initParticles() {
+  particles = [];
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const spread = Math.min(canvas.width, canvas.height) * 0.35;
+  for (let i = 0; i < NUM_PARTICLES; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const r = Math.random() * spread;
+    particles.push({
+      x: cx + Math.cos(angle) * r,
+      y: cy + Math.sin(angle) * r,
+      vx: 0, vy: 0,
+      type: i % NUM_TYPES
+    });
+  }
+}
+
+// --- Physics ---
+function step() {
+  const n = particles.length;
+  // Spatial grid for O(n) neighbor lookup
+  const cellSize = forceRange;
+  const gridW = Math.ceil(Math.max(canvas.width, canvas.height) / cellSize) + 1;
+  const grid = new Map();
+  for (let i = 0; i < n; i++) {
+    const p = particles[i];
+    const cx = Math.floor(p.x / cellSize), cy = Math.floor(p.y / cellSize);
+    const key = cx + cy * 10000;
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(i);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const p = particles[i];
+    let fx = 0, fy = 0;
+    const pcx = Math.floor(p.x / cellSize), pcy = Math.floor(p.y / cellSize);
+
+    for (let dcx = -1; dcx <= 1; dcx++) {
+      for (let dcy = -1; dcy <= 1; dcy++) {
+        const key = (pcx + dcx) + (pcy + dcy) * 10000;
+        const cell = grid.get(key);
+        if (!cell) continue;
+        for (let ci = 0; ci < cell.length; ci++) {
+          const j = cell[ci];
+          if (i === j) continue;
+          const q = particles[j];
+          let dx = q.x - p.x;
+          let dy = q.y - p.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist === 0 || dist > forceRange) continue;
+
+          const nd = dist / forceRange;
+          let force;
+          if (nd < 0.3) {
+            force = (nd / 0.3 - 1);
+          } else {
+            force = rules[p.type][q.type] * (1 - Math.abs(2 * nd - 1.3) / 0.7);
+          }
+          force *= forceScale;
+          fx += (dx / dist) * force;
+          fy += (dy / dist) * force;
+        }
+      }
+    }
+
+    // Mouse attract (left) / repel (right)
+    if (mouseDown && mouseX !== null) {
+      const wx = (mouseX - panX) / zoom;
+      const wy = (mouseY - panY) / zoom;
+      const dx = wx - p.x, dy = wy - p.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist > 1 && dist < 200) {
+        const sign = mouseButton === 2 ? -1 : 1;
+        const strength = mouseButton === 2 ? 0.12 : 0.12; // attract x1.5
+        fx += (dx / dist) * strength * sign;
+        fy += (dy / dist) * strength * sign;
+      }
+    }
+    // Double click pulse attract (x1.5)
+    if (pulseUntil > Date.now() && pulseX !== null) {
+      const wx = (pulseX - panX) / zoom;
+      const wy = (pulseY - panY) / zoom;
+      const dx = wx - p.x, dy = wy - p.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist > 1 && dist < 220) {
+        const strength = 0.12; // x1.5
+        fx += (dx / dist) * strength;
+        fy += (dy / dist) * strength;
+      }
+    }
+
+    p.vx = (p.vx + fx * dt) * (1 - friction);
+    p.vy = (p.vy + fy * dt) * (1 - friction);
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    // Wrap edges
+    if (p.x < 0) p.x += canvas.width;
+    if (p.x > canvas.width) p.x -= canvas.width;
+    if (p.y < 0) p.y += canvas.height;
+    if (p.y > canvas.height) p.y -= canvas.height;
+  }
+}
+
+// --- Render ---
+function draw() {
+  ctx.fillStyle = 'rgba(10, 10, 15, 0.25)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.save();
+  ctx.translate(panX, panY);
+  ctx.scale(zoom, zoom);
+
+  for (const p of particles) {
+    const speed = Math.sqrt(p.vx*p.vx + p.vy*p.vy);
+    const size = 2.2 + Math.min(speed * 2, 1.5);
+    const alpha = 0.6 + Math.min(speed * 3, 0.4);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = COLORS[p.type];
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function loop() {
+  if (!paused) step();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+// --- Matrix UI ---
+function updateMatrixUI() {
+  const grid = document.getElementById('matrix-grid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `28px repeat(${NUM_TYPES}, 28px)`;
+
+  // Header row
+  const corner = document.createElement('div');
+  corner.className = 'matrix-label';
+  grid.appendChild(corner);
+  for (let j = 0; j < NUM_TYPES; j++) {
+    const lbl = document.createElement('div');
+    lbl.className = 'matrix-label';
+    lbl.innerHTML = `<div class="matrix-dot" style="background:${COLORS[j]}"></div>`;
+    grid.appendChild(lbl);
+  }
+
+  for (let i = 0; i < NUM_TYPES; i++) {
+    const lbl = document.createElement('div');
+    lbl.className = 'matrix-label';
+    lbl.innerHTML = `<div class="matrix-dot" style="background:${COLORS[i]}"></div>`;
+    grid.appendChild(lbl);
+    for (let j = 0; j < NUM_TYPES; j++) {
+      const cell = document.createElement('button');
+      cell.className = 'matrix-cell';
+      const v = rules[i][j];
+      const r = v < 0 ? Math.round(-v * 200) : 0;
+      const g = v > 0 ? Math.round(v * 200) : 0;
+      cell.style.background = `rgba(${r},${g},80,0.5)`;
+      cell.textContent = v.toFixed(1);
+      cell.addEventListener('click', () => {
+        rules[i][j] = Math.round((rules[i][j] + 0.4) * 10) / 10;
+        if (rules[i][j] > 1) rules[i][j] = -1;
+        updateMatrixUI();
+      });
+      grid.appendChild(cell);
+    }
+  }
+}
+
+// --- Events ---
+document.getElementById('btn-randomize').addEventListener('click', () => {
+  randomRules();
+});
+document.getElementById('btn-symmetry').addEventListener('click', (e) => {
+  symmetric = !symmetric;
+  e.target.classList.toggle('active', symmetric);
+  if (symmetric) makeSymmetric();
+  updateMatrixUI();
+});
+document.getElementById('btn-matrix').addEventListener('click', (e) => {
+  showMatrix = !showMatrix;
+  e.target.classList.toggle('active', showMatrix);
+  document.getElementById('matrix-panel').classList.toggle('visible', showMatrix);
+});
+document.getElementById('btn-pause').addEventListener('click', (e) => {
+  paused = !paused;
+  e.target.classList.toggle('active', paused);
+  e.target.textContent = paused ? 'Play' : 'Pause';
+});
+document.getElementById('btn-clear').addEventListener('click', () => {
+  initParticles();
+});
+document.getElementById('sel-preset').addEventListener('change', (e) => {
+  applyPreset(e.target.value);
+});
+document.getElementById('sel-count').addEventListener('change', (e) => {
+  NUM_PARTICLES = parseInt(e.target.value);
+  initParticles();
+});
+
+canvas.addEventListener('mousedown', (e) => { e.preventDefault(); mouseDown = true; mouseButton = e.button; mouseX = e.clientX; mouseY = e.clientY; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+canvas.addEventListener('mouseup', () => { mouseDown = false; });
+canvas.addEventListener('dblclick', (e) => {
+  pulseUntil = Date.now() + 400;
+  pulseX = e.clientX; pulseY = e.clientY;
+});
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  const mx = e.clientX, my = e.clientY;
+  panX = mx - (mx - panX) * factor;
+  panY = my - (my - panY) * factor;
+  zoom *= factor;
+}, { passive: false });
+
+// Touch support
+canvas.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 1) {
+    mouseDown = true;
+    mouseX = e.touches[0].clientX;
+    mouseY = e.touches[0].clientY;
+  }
+});
+canvas.addEventListener('touchmove', (e) => {
+  if (e.touches.length === 1) {
+    mouseX = e.touches[0].clientX;
+    mouseY = e.touches[0].clientY;
+  }
+});
+canvas.addEventListener('touchend', () => { mouseDown = false; });
+
+// --- Init ---
+randomRules();
+initParticles();
+loop();
+</script>
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

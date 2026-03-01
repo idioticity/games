@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>霍格沃茨学院生活</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+
+body{
+  background:#0a0a1a;
+  font-family:'Crimson Text',serif;
+  color:#d4c5a0;
+}
+
+/* === SCREEN SYSTEM === */
+.screen{
+  position:absolute;inset:0;display:none;
+  flex-direction:column;overflow-y:auto;
+}
+.screen.active{display:flex;}
+
+/* === STARS BACKGROUND === */
+.stars{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at bottom,#1a1a3a 0%,#0a0a1a 100%);
+}
+.star{
+  position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;
+  animation:twinkle ease-in-out infinite;
+}
+@keyframes twinkle{0%,100%{opacity:0.3;}50%{opacity:1;}}
+
+/* === COMMON === */
+.content{position:relative;z-index:1;max-width:600px;margin:0 auto;padding:20px 16px;}
+.gold{color:#d4a040;}
+.green{color:#4aff7a;}
+.red{color:#cc4444;}
+.blue{color:#6688cc;}
+
+h1{
+  font-family:'Cinzel Decorative',serif;text-align:center;
+  font-size:24px;color:#d4a040;
+  text-shadow:0 0 20px rgba(212,160,64,0.3);
+  margin-bottom:4px;
+}
+h2{
+  font-family:'Cinzel Decorative',serif;text-align:center;
+  font-size:18px;color:#d4a040;margin-bottom:16px;
+}
+.subtitle{
+  font-family:'IM Fell English',serif;font-style:italic;
+  color:#8a7a5a;text-align:center;font-size:14px;margin-bottom:24px;
+}
+
+/* === WELCOME SCREEN === */
+#screen-welcome .logo-area{
+  text-align:center;padding:60px 0 20px;
+}
+#screen-welcome .castle-svg{
+  width:120px;height:120px;margin:0 auto 20px;display:block;
+  filter:drop-shadow(0 0 20px rgba(212,160,64,0.3));
+}
+#screen-welcome .tagline{
+  font-family:'IM Fell English',serif;font-style:italic;
+  color:#6a5a3a;font-size:13px;text-align:center;margin:16px 0 40px;
+}
+.start-btn{
+  display:block;margin:0 auto;padding:14px 40px;
+  font-family:'Cinzel Decorative',serif;font-size:16px;
+  background:linear-gradient(135deg,rgba(212,160,64,0.2),rgba(180,120,40,0.15));
+  border:2px solid #d4a040;color:#d4a040;border-radius:24px;
+  cursor:pointer;transition:all 0.3s;letter-spacing:1px;
+}
+.start-btn:hover{
+  background:rgba(212,160,64,0.25);
+  box-shadow:0 0 30px rgba(212,160,64,0.2);transform:scale(1.05);
+}
+.continue-btn{
+  display:block;margin:12px auto 0;padding:10px 32px;
+  font-family:'IM Fell English',serif;font-size:14px;
+  background:transparent;border:1px solid #5a4a2a;color:#8a7a5a;
+  border-radius:20px;cursor:pointer;transition:all 0.2s;
+}
+.continue-btn:hover{border-color:#d4a040;color:#d4a040;}
+
+/* === CHARACTER CREATION === */
+#screen-create .content{padding-top:30px;}
+
+.form-group{margin-bottom:20px;}
+.form-label{
+  font-family:'IM Fell English',serif;font-size:13px;
+  color:#8a7a5a;text-transform:uppercase;letter-spacing:2px;
+  margin-bottom:8px;display:block;
+}
+.form-input{
+  width:100%;padding:12px 16px;
+  font-family:'Crimson Text',serif;font-size:18px;
+  background:rgba(20,20,40,0.8);border:1.5px solid rgba(212,160,64,0.25);
+  border-radius:12px;color:#d4c5a0;outline:none;
+  transition:border-color 0.2s;
+}
+.form-input::placeholder{color:#4a4a5a;}
+.form-input:focus{border-color:#d4a040;box-shadow:0 0 12px rgba(212,160,64,0.15);}
+
+/* Gender selection */
+.gender-options{display:flex;gap:12px;}
+.gender-btn{
+  flex:1;padding:16px;text-align:center;
+  background:rgba(20,20,40,0.8);border:1.5px solid rgba(212,160,64,0.2);
+  border-radius:14px;cursor:pointer;transition:all 0.2s;
+}
+.gender-btn:hover{border-color:rgba(212,160,64,0.5);}
+.gender-btn.selected{border-color:#d4a040;background:rgba(212,160,64,0.1);}
+.gender-btn .icon{font-size:32px;margin-bottom:6px;}
+.gender-btn .label{font-size:14px;color:#8a7a5a;}
+.gender-btn.selected .label{color:#d4a040;}
+
+/* Wand preview */
+.wand-preview{
+  text-align:center;padding:16px;
+  background:rgba(20,20,40,0.6);border:1px solid rgba(212,160,64,0.15);
+  border-radius:14px;margin-top:8px;
+}
+.wand-preview .wand-text{
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:15px;color:#b0a070;
+}
+.wand-preview .reroll{
+  font-size:12px;color:#6a5a3a;cursor:pointer;
+  text-decoration:underline;margin-top:6px;display:inline-block;
+}
+.wand-preview .reroll:hover{color:#d4a040;}
+
+/* Character preview card */
+.char-preview{
+  margin-top:20px;padding:20px;
+  background:linear-gradient(135deg,rgba(20,20,40,0.9),rgba(30,25,50,0.9));
+  border:1.5px solid rgba(212,160,64,0.2);border-radius:16px;
+  text-align:center;
+}
+.char-preview .avatar{font-size:48px;margin-bottom:8px;}
+.char-preview .char-name{
+  font-family:'Cinzel Decorative',serif;font-size:20px;color:#d4a040;
+}
+.char-preview .char-detail{
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:13px;color:#6a5a3a;margin-top:4px;
+}
+
+.next-btn{
+  display:block;margin:24px auto 40px;padding:12px 36px;
+  font-family:'Cinzel Decorative',serif;font-size:15px;
+  background:linear-gradient(135deg,rgba(212,160,64,0.2),rgba(180,120,40,0.15));
+  border:2px solid #d4a040;color:#d4a040;border-radius:24px;
+  cursor:pointer;transition:all 0.3s;
+  opacity:0.3;pointer-events:none;
+}
+.next-btn.ready{opacity:1;pointer-events:auto;}
+.next-btn.ready:hover{
+  background:rgba(212,160,64,0.25);box-shadow:0 0 20px rgba(212,160,64,0.2);
+}
+
+/* === SORTING SCREEN === */
+#screen-sorting .content{padding-top:40px;text-align:center;}
+.sorting-narration{
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:17px;line-height:1.8;color:#b0a070;
+  min-height:80px;margin:20px 0;transition:opacity 0.5s;
+}
+.sorting-question{
+  font-size:16px;color:#d4c5a0;margin:20px 0 16px;
+  font-family:'Crimson Text',serif;
+}
+.sorting-choices{display:flex;flex-direction:column;gap:10px;margin-bottom:20px;}
+.sorting-choice{
+  padding:12px 20px;text-align:left;
+  font-family:'Crimson Text',serif;font-size:15px;
+  background:rgba(20,20,40,0.8);border:1.5px solid rgba(212,160,64,0.2);
+  border-radius:12px;color:#b0a070;cursor:pointer;transition:all 0.2s;
+}
+.sorting-choice:hover{border-color:#d4a040;color:#d4a040;transform:translateX(4px);}
+.sorting-result{
+  font-family:'Cinzel Decorative',serif;font-size:28px;
+  text-shadow:0 0 30px currentColor;margin:16px 0;
+  opacity:0;transition:opacity 1s;
+}
+.sorting-result.show{opacity:1;}
+.house-desc{
+  font-family:'IM Fell English',serif;font-style:italic;
+  font-size:14px;color:#8a7a5a;margin-bottom:24px;
+}
+
+/* === GAME SCREEN === */
+#screen-game{background:#0a0a1a;}
+.game-header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 16px;background:rgba(10,10,26,0.95);
+  border-bottom:1px solid rgba(212,160,64,0.15);
+  position:sticky;top:0;z-index:10;
+}
+.game-header .location{
+  font-family:'Cinzel Decorative',serif;font-size:13px;color:#d4a040;
+}
+.game-header .time-info{
+  font-family:'IM Fell English',serif;font-size:12px;color:#6a5a3a;
+}
+.game-header .stats-bar{
+  display:flex;gap:12px;font-size:11px;color:#8a7a5a;
+}
+
+.narrative{
+  padding:20px 16px;max-width:600px;margin:0 auto;
+}
+.narrative .dm-text{
+  font-family:'Crimson Text',serif;font-size:16px;line-height:1.8;
+  color:#c0b080;margin-bottom:16px;
+  animation:fadeIn 0.5s ease;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+.narrative .dm-text .speak{color:#d4a040;font-style:italic;}
+.narrative .dm-text .action{color:#6a8a6a;font-style:italic;}
+
+/* Choices */
+.choices{
+  display:flex;flex-direction:column;gap:10px;
+  padding:0 16px 20px;max-width:600px;margin:0 auto;
+}
+.choice-btn{
+  padding:14px 20px;text-align:left;
+  font-family:'Crimson Text',serif;font-size:15px;
+  background:rgba(20,20,40,0.8);border:1.5px solid rgba(212,160,64,0.2);
+  border-radius:14px;color:#b0a070;cursor:pointer;transition:all 0.2s;
+}
+.choice-btn:hover{border-color:#d4a040;color:#d4a040;transform:translateX(4px);}
+.choice-btn .choice-icon{margin-right:8px;}
+
+/* Embedded mini-game area */
+.minigame-container{
+  margin:16px;padding:20px;
+  background:rgba(15,15,30,0.8);border:1px solid rgba(212,160,64,0.15);
+  border-radius:16px;
+}
+
+/* Notification toast */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);
+  padding:10px 24px;font-family:'Cinzel Decorative',serif;font-size:13px;
+  background:rgba(20,20,40,0.95);border:1.5px solid #d4a040;
+  border-radius:12px;color:#d4a040;z-index:100;
+  transition:transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  text-shadow:0 0 10px rgba(212,160,64,0.3);
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* House colors */
+.house-gryffindor{--house:#c04040;--house-name:'格兰芬多';}
+.house-slytherin{--house:#2a8a4a;--house-name:'斯莱特林';}
+.house-ravenclaw{--house:#4060aa;--house-name:'拉文克劳';}
+.house-hufflepuff{--house:#ccaa20;--house-name:'赫奇帕奇';}
+
+/* mobile */
+@media(max-width:500px){
+  h1{font-size:20px;}
+  .form-input{font-size:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+
+<!-- ========== WELCOME SCREEN ========== -->
+<div class="screen active" id="screen-welcome">
+  <div class="content">
+    <div class="logo-area">
+      <svg class="castle-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <!-- Hogwarts Castle Silhouette -->
+        <defs>
+          <linearGradient id="castleGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d4a040" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#8a6a20" stop-opacity="0.6"/>
+          </linearGradient>
+        </defs>
+        <!-- Main towers -->
+        <rect x="10" y="50" width="12" height="50" fill="url(#castleGrad)"/>
+        <polygon points="10,50 16,30 22,50" fill="url(#castleGrad)"/>
+        <rect x="30" y="60" width="16" height="40" fill="url(#castleGrad)"/>
+        <polygon points="30,60 38,35 46,60" fill="url(#castleGrad)"/>
+        <rect x="52" y="55" width="16" height="45" fill="url(#castleGrad)"/>
+        <polygon points="52,55 60,25 68,55" fill="url(#castleGrad)"/>
+        <rect x="74" y="58" width="16" height="42" fill="url(#castleGrad)"/>
+        <polygon points="74,58 82,38 90,58" fill="url(#castleGrad)"/>
+        <rect x="98" y="52" width="12" height="48" fill="url(#castleGrad)"/>
+        <polygon points="98,52 104,32 110,52" fill="url(#castleGrad)"/>
+        <!-- Connecting walls -->
+        <rect x="22" y="70" width="8" height="30" fill="url(#castleGrad)" opacity="0.7"/>
+        <rect x="46" y="68" width="6" height="32" fill="url(#castleGrad)" opacity="0.7"/>
+        <rect x="68" y="66" width="6" height="34" fill="url(#castleGrad)" opacity="0.7"/>
+        <rect x="90" y="65" width="8" height="35" fill="url(#castleGrad)" opacity="0.7"/>
+        <!-- Windows (lit) -->
+        <rect x="14" y="60" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.8"/>
+        <rect x="35" y="72" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.7"/>
+        <rect x="39" y="72" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.6"/>
+        <rect x="57" y="65" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.8"/>
+        <rect x="57" y="78" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.5"/>
+        <rect x="79" y="70" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.7"/>
+        <rect x="102" y="62" width="4" height="5" rx="1" fill="#ffe8a0" opacity="0.8"/>
+        <!-- Ground -->
+        <ellipse cx="60" cy="102" rx="55" ry="6" fill="#1a1a3a" opacity="0.5"/>
+        <!-- Moon -->
+        <circle cx="95" cy="15" r="8" fill="#ffe8a0" opacity="0.2"/>
+        <circle cx="97" cy="14" r="6" fill="#0a0a1a"/>
+      </svg>
+      <h1>霍格沃茨学院生活</h1>
+      <div class="subtitle">Hogwarts: A Student's Journey</div>
+      <div class="tagline">"是我们的选择，而不是我们的能力，决定了我们是谁。"<br>— 阿不思·邓布利多</div>
+    </div>
+    <button class="start-btn" onclick="goScreen('create')">开始新旅程</button>
+    <button class="continue-btn" id="continueBtn" style="display:none" onclick="loadGame()">继续旅程</button>
+  </div>
+</div>
+
+<!-- ========== CHARACTER CREATION ========== -->
+<div class="screen" id="screen-create">
+  <div class="content">
+    <h2>创建你的巫师</h2>
+    <div class="subtitle">每个伟大的故事都始于一个名字</div>
+
+    <div class="form-group">
+      <label class="form-label">你的名字</label>
+      <input type="text" class="form-input" id="charName" placeholder="输入你的巫师名字..." maxlength="20" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">性别</label>
+      <div class="gender-options">
+        <div class="gender-btn" data-gender="male" onclick="selectGender('male')">
+          <div class="icon">
+            <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="16" r="10" fill="#d4a040" opacity="0.3"/><path d="M24,6 a10,10 0 1,0 0,20 a10,10 0 1,0 0,-20" fill="none" stroke="#d4a040" stroke-width="2"/><line x1="31" y1="9" x2="40" y2="2" stroke="#d4a040" stroke-width="2"/><line x1="40" y1="2" x2="34" y2="2" stroke="#d4a040" stroke-width="2"/><line x1="40" y1="2" x2="40" y2="8" stroke="#d4a040" stroke-width="2"/></svg>
+          </div>
+          <div class="label">男巫师</div>
+        </div>
+        <div class="gender-btn" data-gender="female" onclick="selectGender('female')">
+          <div class="icon">
+            <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="16" r="10" fill="#d4a040" opacity="0.3"/><path d="M24,6 a10,10 0 1,0 0,20 a10,10 0 1,0 0,-20" fill="none" stroke="#d4a040" stroke-width="2"/><line x1="24" y1="26" x2="24" y2="42" stroke="#d4a040" stroke-width="2"/><line x1="18" y1="35" x2="30" y2="35" stroke="#d4a040" stroke-width="2"/></svg>
+          </div>
+          <div class="label">女巫师</div>
+        </div>
+        <div class="gender-btn" data-gender="other" onclick="selectGender('other')">
+          <div class="icon">
+            <svg viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="10" fill="#d4a040" opacity="0.3"/><path d="M24,14 a10,10 0 1,0 0,20 a10,10 0 1,0 0,-20" fill="none" stroke="#d4a040" stroke-width="2"/><line x1="24" y1="4" x2="24" y2="14" stroke="#d4a040" stroke-width="2"/><line x1="20" y1="8" x2="28" y2="8" stroke="#d4a040" stroke-width="2"/><line x1="24" y1="34" x2="24" y2="44" stroke="#d4a040" stroke-width="2"/><line x1="20" y1="40" x2="28" y2="40" stroke="#d4a040" stroke-width="2"/></svg>
+          </div>
+          <div class="label">非二元</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">你的魔杖</label>
+      <div class="wand-preview" id="wandPreview">
+        <div class="wand-text" id="wandText">正在奥利凡德魔杖店挑选...</div>
+        <span class="reroll" onclick="rerollWand()">换一根试试</span>
+      </div>
+    </div>
+
+    <div class="char-preview" id="charPreview" style="display:none;">
+      <div class="avatar" id="charAvatar"></div>
+      <div class="char-name" id="charPreviewName"></div>
+      <div class="char-detail" id="charPreviewDetail"></div>
+    </div>
+
+    <button class="next-btn" id="createNextBtn" onclick="finishCreate()">前往霍格沃茨</button>
+  </div>
+</div>
+
+<!-- ========== SORTING SCREEN ========== -->
+<div class="screen" id="screen-sorting">
+  <div class="content">
+    <h2>分院仪式</h2>
+    <div class="sorting-narration" id="sortingNarration"></div>
+    <div id="sortingContent"></div>
+    <div class="sorting-result" id="sortingResult"></div>
+    <div class="house-desc" id="houseDesc"></div>
+    <button class="next-btn" id="sortingNextBtn" style="display:none" onclick="finishSorting()">进入学院</button>
+  </div>
+</div>
+
+<!-- ========== MAIN GAME SCREEN ========== -->
+<div class="screen" id="screen-game">
+  <div class="game-header">
+    <div>
+      <div class="location" id="gameLocation">大礼堂</div>
+      <div class="time-info" id="gameTime">一年级 · 第1周 · 周一上午</div>
+    </div>
+    <div class="stats-bar" id="statsBar">
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg> 5</span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#d4a040" stroke="#d4a040" stroke-width="1" style="vertical-align:middle"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> 5</span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 0C1.46 6.7 1.33 10.28 4 13l8 8 8-8c2.67-2.72 2.54-6.3.42-8.42z"/></svg> 5</span>
+      <span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 3h6v5l4 9H5l4-9V3z"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M7 17h10" opacity="0.5"/></svg> 5</span>
+    </div>
+  </div>
+  <div class="narrative" id="narrative"></div>
+  <div class="choices" id="choices"></div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  HOGWARTS STUDENT LIFE — Game Engine
+// ============================================================
+
+// === CONSTANTS ===
+const WAND_WOODS = ['冬青木','葡萄藤','山楂木','橡木','柳木','接骨木','紫杉木','樱桃木','桦木','黑檀木','松木','枫木'];
+const WAND_CORES = ['凤凰羽毛','独角兽尾毛','龙心弦','雷鸟尾羽','水怪毛发','马人尾毛'];
+const WAND_LENGTHS = ['9英寸','9¾英寸','10英寸','10½英寸','11英寸','11¾英寸','12英寸','13英寸','14英寸'];
+const WAND_FLEX = ['坚硬','略有弹性','柔韧','极有弹性','不屈'];
+
+const HOUSES = {
+  gryffindor:{name:'格兰芬多',color:'#c04040',trait:'勇敢',desc:'勇气、胆量和骑士精神是格兰芬多最看重的品质。你的内心燃烧着不畏强敌的火焰。',ghost:'差点没头的尼克',head:'麦格教授',common:'格兰芬多塔（需要对胖夫人说口令）'},
+  slytherin:{name:'斯莱特林',color:'#2a8a4a',trait:'野心',desc:'斯莱特林重视雄心、机敏和领导力。你注定要成就不凡的事业。',ghost:'血人巴罗',head:'斯内普教授',common:'地下室（入口在一面石墙后）'},
+  ravenclaw:{name:'拉文克劳',color:'#4060aa',trait:'智慧',desc:'拉文克劳崇尚智慧、创造力和学识。你的头脑是你最强大的武器。',ghost:'格雷女士',head:'弗立维教授',common:'拉文克劳塔（需要回答谜语）'},
+  hufflepuff:{name:'赫奇帕奇',color:'#ccaa20',trait:'忠诚',desc:'赫奇帕奇看重勤奋、忠诚和公正。你拥有最真诚的心。',ghost:'胖修士',head:'斯普劳特教授',common:'地下室（靠近厨房，敲击桶的节奏）'}
+};
+
+const SORTING_QUESTIONS = [
+  {q:'你独自走在一条分叉路口。左边传来求救声，右边闪着神秘的光。',choices:[
+    {text:'毫不犹豫冲向求救声',houses:{gryffindor:3,hufflepuff:1}},
+    {text:'谨慎地先观察，再做决定',houses:{ravenclaw:2,slytherin:1}},
+    {text:'朝神秘光芒走去——机会难得',houses:{slytherin:3,ravenclaw:1}},
+    {text:'两边都去看看，不放弃任何一方',houses:{hufflepuff:3,gryffindor:1}}
+  ]},
+  {q:'你最不希望被人说你是什么样的人？',choices:[
+    {text:'胆小懦弱的',houses:{gryffindor:3}},
+    {text:'平庸无能的',houses:{slytherin:3}},
+    {text:'愚蠢无知的',houses:{ravenclaw:3}},
+    {text:'自私冷漠的',houses:{hufflepuff:3}}
+  ]},
+  {q:'期末考试的前一天晚上，你发现好朋友偷偷溜出宿舍。',choices:[
+    {text:'跟上去——可能有危险，你要保护朋友',houses:{gryffindor:3,hufflepuff:1}},
+    {text:'默默跟踪，搞清楚到底发生了什么',houses:{ravenclaw:2,slytherin:1}},
+    {text:'明天再问，考试更重要',houses:{ravenclaw:1,slytherin:2}},
+    {text:'叫上其他朋友一起去找',houses:{hufflepuff:2,gryffindor:1}}
+  ]},
+  {q:'如果可以从以下宝物中选一件，你会选？',choices:[
+    {text:'戈德里克·格兰芬多之剑——只在最需要时出现',houses:{gryffindor:3}},
+    {text:'斯莱特林的小金匣——拥有强大的魔法',houses:{slytherin:3}},
+    {text:'拉文克劳的冕冠——赋予无穷智慧',houses:{ravenclaw:3}},
+    {text:'赫奇帕奇的金杯——象征着友谊和勤勉',houses:{hufflepuff:3}}
+  ]},
+  {q:'你在禁林里遇到了一只受伤的独角兽。与此同时，你听到远处有黑魔法师的脚步声。',choices:[
+    {text:'留下来保护独角兽，准备战斗',houses:{gryffindor:3,hufflepuff:1}},
+    {text:'快速施展治疗咒，然后带它一起撤退',houses:{ravenclaw:2,hufflepuff:2}},
+    {text:'记住位置，先去叫老师来帮忙',houses:{ravenclaw:1,hufflepuff:2}},
+    {text:'这是搜集独角兽毛的好机会……不，还是帮它吧',houses:{slytherin:2,hufflepuff:1}}
+  ]}
+];
+
+// === GAME STATE ===
+let G = {
+  created: false,
+  name: '',
+  gender: '',
+  wand: null,
+  house: null,
+  year: 1,
+  week: 1,
+  day: 0, // 0=Mon AM, 1=Mon PM, 2=Tue AM...
+  stats: {knowledge:5, courage:5, social:5, skill:5},
+  housePoints: 0,
+  spells: ['Lumos','Nox'],
+  potions: [],
+  achievements: [],
+  inventory: [],
+  scene: 'welcome',
+  flags: {} // Track key decisions and relationships
+};
+
+// === STARS ===
+(function initStars(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    s.style.left=Math.random()*100+'%';
+    s.style.top=Math.random()*100+'%';
+    s.style.width=s.style.height=(1+Math.random()*2)+'px';
+    s.style.animationDuration=(2+Math.random()*4)+'s';
+    s.style.animationDelay=Math.random()*3+'s';
+    c.appendChild(s);
+  }
+})();
+
+// === SCREEN MANAGEMENT ===
+function goScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(id==='create') initCreate();
+  if(id==='sorting') initSorting();
+  if(id==='game') initGame();
+}
+
+// === TOAST ===
+function showToast(text){
+  const t=document.getElementById('toast');
+  t.innerHTML=text;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// === WAND GENERATION ===
+function randomWand(){
+  return {
+    wood: WAND_WOODS[Math.floor(Math.random()*WAND_WOODS.length)],
+    core: WAND_CORES[Math.floor(Math.random()*WAND_CORES.length)],
+    length: WAND_LENGTHS[Math.floor(Math.random()*WAND_LENGTHS.length)],
+    flex: WAND_FLEX[Math.floor(Math.random()*WAND_FLEX.length)]
+  };
+}
+function wandString(w){
+  return `${w.wood}，${w.core}芯，${w.length}，${w.flex}`;
+}
+
+// === CHARACTER CREATION ===
+let currentWand = null;
+
+function initCreate(){
+  currentWand = randomWand();
+  updateWandDisplay();
+  document.getElementById('charName').addEventListener('input', updatePreview);
+  updatePreview();
+}
+
+function rerollWand(){
+  currentWand = randomWand();
+  updateWandDisplay();
+  updatePreview();
+}
+
+function updateWandDisplay(){
+  document.getElementById('wandText').textContent = wandString(currentWand);
+}
+
+function selectGender(g){
+  G.gender = g;
+  document.querySelectorAll('.gender-btn').forEach(b=>{
+    b.classList.toggle('selected', b.dataset.gender===g);
+  });
+  updatePreview();
+}
+
+function updatePreview(){
+  const name = document.getElementById('charName').value.trim();
+  G.name = name;
+  const preview = document.getElementById('charPreview');
+  const btn = document.getElementById('createNextBtn');
+
+  if(name && G.gender){
+    const avatarMap = {male:'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="1.5" style="vertical-align:middle"><polygon points="12 1 8 10 16 10"/><circle cx="12" cy="13" r="3"/><path d="M8 22v-4a4 4 0 0 1 8 0v4"/></svg>', female:'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="1.5" style="vertical-align:middle"><polygon points="12 1 8 10 16 10"/><circle cx="12" cy="13" r="3"/><path d="M7 22c0-3 2-5 5-5s5 2 5 5"/></svg>', other:'<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="1.5" style="vertical-align:middle"><polygon points="12 1 8 10 16 10"/><circle cx="12" cy="13" r="3"/><path d="M8 22v-4a4 4 0 0 1 8 0v4"/></svg>'};
+    const genderMap = {male:'男巫师', female:'女巫师', other:'巫师'};
+    document.getElementById('charAvatar').innerHTML = avatarMap[G.gender];
+    document.getElementById('charPreviewName').textContent = name;
+    document.getElementById('charPreviewDetail').textContent = `${genderMap[G.gender]} · ${wandString(currentWand)}`;
+    preview.style.display='block';
+    btn.classList.add('ready');
+  } else {
+    preview.style.display='none';
+    btn.classList.remove('ready');
+  }
+}
+
+function finishCreate(){
+  if(!G.name || !G.gender) return;
+  G.wand = currentWand;
+  G.created = true;
+  goScreen('sorting');
+}
+
+// === SORTING CEREMONY ===
+let sortingScores = {gryffindor:0, slytherin:0, ravenclaw:0, hufflepuff:0};
+let sortingStep = 0;
+const SORTING_TOTAL = 5;
+
+function initSorting(){
+  sortingScores = {gryffindor:0, slytherin:0, ravenclaw:0, hufflepuff:0};
+  sortingStep = 0;
+  const narr = document.getElementById('sortingNarration');
+  narr.textContent = `"嗯……${G.name}……让我看看你的内心……"`;
+  setTimeout(()=>showSortingQuestion(), 2000);
+}
+
+function showSortingQuestion(){
+  if(sortingStep >= SORTING_TOTAL){
+    finishSortingCeremony();
+    return;
+  }
+  const q = SORTING_QUESTIONS[sortingStep];
+  const content = document.getElementById('sortingContent');
+  const narr = document.getElementById('sortingNarration');
+
+  narr.textContent = `"有趣……非常有趣……"`;
+
+  let html = `<div class="sorting-question">${q.q}</div><div class="sorting-choices">`;
+  q.choices.forEach((c,i)=>{
+    html += `<button class="sorting-choice" onclick="sortingAnswer(${sortingStep},${i})">${c.text}</button>`;
+  });
+  html += '</div>';
+  content.innerHTML = html;
+}
+
+function sortingAnswer(qIdx, cIdx){
+  const choice = SORTING_QUESTIONS[qIdx].choices[cIdx];
+  Object.entries(choice.houses||{}).forEach(([h,v])=>{
+    sortingScores[h] = (sortingScores[h]||0) + v;
+  });
+  sortingStep++;
+  showSortingQuestion();
+}
+
+function finishSortingCeremony(){
+  document.getElementById('sortingContent').innerHTML='';
+  const narr = document.getElementById('sortingNarration');
+  narr.textContent = '"我已经看得很清楚了……你属于——"';
+
+  // Determine house
+  let maxScore = -1, house = 'gryffindor';
+  Object.entries(sortingScores).forEach(([h,s])=>{
+    if(s > maxScore){ maxScore=s; house=h; }
+  });
+
+  G.house = house;
+  const h = HOUSES[house];
+
+  setTimeout(()=>{
+    const result = document.getElementById('sortingResult');
+    result.textContent = h.name + '！';
+    result.style.color = h.color;
+    result.classList.add('show');
+    document.getElementById('houseDesc').textContent = h.desc;
+    narr.textContent = '';
+
+    const btn = document.getElementById('sortingNextBtn');
+    btn.style.display='block';
+    btn.classList.add('ready');
+
+    showToast(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" style="vertical-align:middle"><path d="M5.8 11.3L2 22l10.7-3.8"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="M22 2l-2.24.75a2.9 2.9 0 0 0-1.96 3.12v0c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="M22 13l-1.34-.45a2.9 2.9 0 0 0-3.12 1.96v0c-.34.86-1.32 1.26-2.14.85L12 14"/></svg> 欢迎加入${h.name}！`);
+  }, 1500);
+}
+
+function finishSorting(){
+  saveGame();
+  goScreen('game');
+}
+
+// === MAIN GAME ENGINE ===
+const LOCATIONS = {
+  great_hall: {name:'大礼堂', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><rect x="1" y="14" width="6" height="8"/><rect x="9" y="10" width="6" height="12"/><rect x="17" y="14" width="6" height="8"/><path d="M4 14V6l-2-2h6L6 6v8"/><path d="M12 10V4l-2-2h6l-2 2v6"/><path d="M20 14V6l-2-2h6l-2 2v8"/></svg>'},
+  potions_class: {name:'魔药课教室', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 3h6v5l4 9H5l4-9V3z"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M7 17h10" opacity="0.5"/></svg>'},
+  charms_class: {name:'魔咒课教室', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#d4a040" stroke="#d4a040" stroke-width="1" style="vertical-align:middle"><polygon points="12 2 14.5 9.5 22 12 14.5 14.5 12 22 9.5 14.5 2 12 9.5 9.5"/></svg>'},
+  quidditch_pitch: {name:'魁地奇球场', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" style="vertical-align:middle"><ellipse cx="12" cy="8" rx="10" ry="5"/><path d="M2 8v5c0 2.76 4.48 5 10 5s10-2.24 10-5V8"/></svg>'},
+  library: {name:'图书馆', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>'},
+  common_room: {name:'公共休息室', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" style="vertical-align:middle"><path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 11v5a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H6v-2a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/></svg>'},
+  forbidden_forest: {name:'禁林', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4a8a4a" stroke-width="2" style="vertical-align:middle"><path d="M12 2L7 10h3l-3 6h3l-3 6h12l-3-6h3l-3-6h3z"/></svg>'},
+  hospital_wing: {name:'医疗翼', icon:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" style="vertical-align:middle"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>'},
+};
+
+const DAYS = ['周一','周二','周三','周四','周五'];
+const PERIODS = ['上午','下午','晚上'];
+
+function getTimeString(){
+  const dayIdx = Math.floor(G.day / 2);
+  const period = G.day % 2 === 0 ? '上午' : '下午';
+  const day = DAYS[Math.min(dayIdx, 4)];
+  return `${G.year}年级 · 第${G.week}周 · ${day}${period}`;
+}
+
+function initGame(){
+  updateGameUI();
+  startScene('arrival');
+}
+
+function updateGameUI(){
+  document.getElementById('gameTime').textContent = getTimeString();
+  document.getElementById('statsBar').innerHTML =
+    `<span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>${G.stats.knowledge}</span><span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#d4a040" stroke="#d4a040" stroke-width="1" style="vertical-align:middle"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>${G.stats.courage}</span><span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 0C1.46 6.7 1.33 10.28 4 13l8 8 8-8c2.67-2.72 2.54-6.3.42-8.42z"/></svg>${G.stats.social}</span><span><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 3h6v5l4 9H5l4-9V3z"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M7 17h10" opacity="0.5"/></svg>${G.stats.skill}</span>`;
+}
+
+// === NARRATIVE SCENES ===
+const SCENES = {
+  arrival: {
+    location: 'great_hall',
+    text: [
+      `大礼堂的穹顶映照着今晚的星空——和真实的夜空一模一样。成百上千支蜡烛悬浮在空中，将整个大厅染成温暖的金色。`,
+      ()=>`你坐在${HOUSES[G.house].name}的长桌旁。周围都是新同学，大家都在兴奋地低声交谈。`,
+      `邓布利多校长站了起来。<span class="speak">"欢迎来到霍格沃茨新学年！在我们享受美食之前，让我说几句：笨蛋！哭包！残渣！拧——谢谢。"</span>`,
+      `话音刚落，桌上瞬间出现了堆积如山的美食。烤鸡、牛排派、约克布丁、烤土豆……`,
+      `坐在你旁边的同学转过头来。<span class="speak">"嘿，你好！我叫艾登。你也是新生？你的魔杖是什么做的？"</span>`
+    ],
+    choices: [
+      {text:'热情地介绍自己，问他的家庭', effect:{social:2}, set_flag:'befriended_aiden', next:'day1_end'},
+      {text:'礼貌回应，然后专心观察其他同学', effect:{knowledge:1, social:1}, next:'day1_end'},
+      {text:'仔细观察穹顶的魔法原理', effect:{knowledge:2}, set_flag:'studied_ceiling', next:'day1_end'},
+    ]
+  },
+  day1_end: {
+    location: 'common_room',
+    text: [
+      ()=>`回到${HOUSES[G.house].name}的公共休息室。壁炉里的火焰映照着温暖的光芒。`,
+      ()=>{ if(G.flags.befriended_aiden) return `艾登和你聊到很晚，分享他对魔法世界的惊奇。你们已经成了朋友。`; return `你安静地适应着这个全新的环境，思考着即将开始的魔法学习。`; },
+      ()=>{ if(G.flags.studied_ceiling) return `你的脑中还回想着大礼堂天花板的魔法原理，对魔法理论产生了浓厚兴趣。`; return `第一天结束了。明天，真正的魔法学习将开始。`; },
+      ()=>{ G.day++; G.housePoints+=2; saveGame(); return `<span class="action">第一天结束</span>`; }
+    ],
+    choices: [
+      {text:'进入第二天', effect:{}, next:'potions_morning'},
+    ]
+  },
+  potions_morning: {
+    location: 'potions_class',
+    text: [
+      `第二天。地下教室的空气阴冷潮湿，石墙上渗着水珠。斯内普教授无声地走进来，黑色长袍飘动如蝙蝠翼。`,
+      `<span class="speak">"魔药学，"</span>他开口，声音低沉危险，<span class="speak">"是一门精确的科学与微妙艺术的结合。愚蠢的人在这里只会制造灾难。"</span>`,
+      `他的目光扫过教室，在你身上停留了一瞬间。<span class="speak">"今天我们要配制一剂简单的疗伤药剂。材料在桌上。不会的人——滚出去。"</span>`,
+      `桌上摆着一堆你不认识的材料：银独角兽角粉、蛇牙草、月石粉末……黑板上潦草地写着步骤。`
+    ],
+    choices: [
+      {text:'严格按配方操作，不出差错', effect:{skill:2}, next:'potions_careful_path'},
+      {text:'大胆尝试改良配方', effect:{courage:2}, require:{stat:'courage', min:6}, set_flag:'snape_noticed', next:'potions_bold_path'},
+      {text:'偷看旁边同学的操作', effect:{social:1}, next:'potions_social_path'},
+    ]
+  },
+  potions_careful_path: {
+    location: 'potions_class',
+    text: [
+      `你一丝不苟地按照每一个步骤：三滴蛇牙草汁液，顺时针搅拌七次，加入半茶匙独角兽角粉……`,
+      `你的药剂逐渐变成了配方所描述的淡银色。完美。`,
+      `斯内普教授经过时停了下来，瞪着你的坩埚很久很久。`,
+      `<span class="speak">"可以接受。"</span>他最终说道。在斯内普的语言里，这等于是极高的赞赏了。`,
+      `<span class="action">你获得了斯内普的认可。这在今后可能会有用处。</span>`
+    ],
+    choices: [
+      {text:'下午去图书馆深入研究魔药学', effect:{knowledge:2}, set_flag:'potions_scholar', next:'afternoon_choice'},
+      {text:'去找艾登炫耀你的成功', effect:{social:1}, next:'afternoon_choice'},
+    ]
+  },
+
+  potions_bold_path: {
+    location: 'potions_class',
+    text: [
+      `你注意到配方中的月石粉末分量似乎有些保守。你大胆地多加了四分之一茶匙。`,
+      `药剂剧烈冒泡，从银色变成了深蓝色——这完全不在配方里！`,
+      `斯内普立刻出现在你身后，如同幽灵一般无声无息。`,
+      `<span class="speak">"你擅自改动了配方。"</span>他的声音危险得像蛇的嘶鸣。`,
+      `但他盯着你的药剂看了很久。<span class="speak">"有趣……深蓝意味着药效增强了三倍。你的直觉……不错。但下次再敢不经允许乱来，我会让你后悔进入这间教室。"</span>`,
+      `整个班级都屏住了呼吸。你感到斯内普对你产生了某种复杂的关注。`
+    ],
+    choices: [
+      {text:'下午去图书馆研究高级魔药理论', effect:{knowledge:2}, require:{flag:'snape_noticed'}, set_flag:'advanced_potions', next:'afternoon_choice'},
+      {text:'保持低调，下午和同学们一起活动', effect:{social:1}, next:'afternoon_choice'},
+    ]
+  },
+
+  potions_social_path: {
+    location: 'potions_class',
+    text: [
+      `你偷偷瞄向旁边的赫奇帕奇女生。她叫汉娜，看起来很友善。`,
+      `<span class="speak">"需要帮助吗？"</span>她小声问道，<span class="speak">"我来自魔法家庭，从小就看妈妈做魔药。"</span>`,
+      `在她的指导下，你的药剂顺利变成了银色。虽然不够完美，但至少没有失败。`,
+      `<span class="speak">"谢谢你，汉娜。"</span>你感激地说。`,
+      `<span class="speak">"不客气！我们一年级生要互相帮助嘛。"</span>`
+    ],
+    choices: [
+      {text:'下午邀请汉娜一起去图书馆学习', effect:{social:2}, set_flag:'befriended_hannah', next:'afternoon_choice'},
+      {text:'自己去探索城堡', effect:{courage:1}, next:'afternoon_choice'},
+    ]
+  },
+  afternoon_choice: {
+    location: 'great_hall',
+    text: [
+      `午饭后，你有宝贵的自由时间。城堡里回响着学生们的谈笑声。`,
+      ()=>{ if(G.flags.befriended_aiden) return `艾登向你走来："我听说三楼有一条走廊被封了，据说很危险。想去看看吗？"`; return `你独自考虑着下午要做什么。`; },
+      ()=>{ if(G.flags.befriended_hannah) return `汉娜向你挥手："一起去图书馆吧？我可以教你一些魔药的小窍门。"`; return `你可以选择探索城堡，或者专心学习。`; },
+      `这是一个重要的下午——你的选择将决定你发现什么秘密。`
+    ],
+    choices: [
+      {text:'和艾登探索三楼禁区', effect:{courage:2}, require:{flag:'befriended_aiden'}, set_flag:'found_corridor', next:'forbidden_corridor'},
+      {text:'和汉娜去图书馆学习', effect:{knowledge:1, social:1}, require:{flag:'befriended_hannah'}, next:'library_with_hannah'},
+      {text:'独自前往图书馆禁书区附近', effect:{courage:1, knowledge:1}, require:{stat:'knowledge', min:6}, set_flag:'library_explorer', next:'restricted_section'},
+      {text:'去魁地奇球场练习飞行', effect:{skill:2}, set_flag:'flying_practice', next:'quidditch_practice'},
+      {text:'寻找城堡的秘密通道', effect:{courage:1}, require:{stat:'courage', min:7}, set_flag:'passage_seeker', next:'secret_passages'},
+    ]
+  },
+  forbidden_corridor: {
+    location: 'common_room',
+    text: [
+      `你和艾登悄悄溜到三楼。走廊尽头确实被一扇巨大的木门封住，门上挂着沉重的锁链。`,
+      `<span class="speak">"门缝里透出来的是什么声音？"</span>艾登小声问。确实，你听到了奇怪的低吼声。`,
+      `突然，费尔奇的脚步声从楼梯传来！<span class="speak">"有人在三楼！"</span>他的声音充满愤怒。`,
+      `你们必须立刻做出选择！`
+    ],
+    choices: [
+      {text:'拉艾登赶紧躲到附近的盔甲后面', effect:{courage:1}, next:'corridor_hide'},
+      {text:'趁费尔奇还没上来，赶紧逃跑', effect:{skill:1}, next:'corridor_escape'},
+      {text:'勇敢地面对费尔奇，编个借口', effect:{courage:2, social:1}, require:{stat:'courage', min:8}, set_flag:'faced_filch', next:'corridor_confront'},
+    ]
+  },
+
+  corridor_hide: {
+    location: 'common_room',
+    text: [
+      `你们躲在盔甲后面，屏住呼吸。费尔奇提着油灯走过，洛丽丝夫人二世的眼睛在黑暗中闪烁。`,
+      `<span class="speak">"我知道有人在这里……"</span>他嘀咕着，检查了每个角落。`,
+      `过了漫长的十分钟，他终于离开了。你们安全脱险。`,
+      `<span class="speak">"那扇门后面一定有什么重要的东西，"</span>艾登兴奋地说，<span class="speak">"我们发现了一个秘密！"</span>`
+    ],
+    choices: [
+      {text:'约定以后再来调查', effect:{courage:1}, set_flag:'door_mystery', next:'day2_end'},
+    ]
+  },
+
+  corridor_confront: {
+    location: 'common_room',
+    text: [
+      `你深吸一口气，拉着艾登走出藏身处。<span class="speak">"费尔奇先生，我们迷路了。"</span>`,
+      `费尔奇举起油灯照向你们，眯起眼睛。<span class="speak">"迷路？三楼？这里明明写着禁止入内！"</span>`,
+      `<span class="speak">"我们是一年级新生，还在熟悉城堡。真的很抱歉。"</span>你诚恳地说。`,
+      `费尔奇狐疑地看着你们，但最终冷哼一声：<span class="speak">"滚！下次再让我在这里抓到你们，就不是警告这么简单了！"</span>`,
+      `艾登佩服地看着你：<span class="speak">"你真勇敢！我差点吓得腿软了。"</span>`
+    ],
+    choices: [
+      {text:'承诺艾登不再冒险', effect:{social:1}, next:'day2_end'},
+      {text:'暗示以后还要来调查这个秘密', effect:{courage:1}, set_flag:'brave_leader', next:'day2_end'},
+    ]
+  },
+  quidditch_practice: {
+    location: 'quidditch_pitch',
+    text: [
+      `下午的球场空旷安静。你借了一把学校的彗星260，独自练习起飞和降落。`,
+      `起初扫帚有些不听话，但渐渐地，你掌握了诀窍。风在耳边呼啸，地面在脚下飞速远去……`,
+      `就在你沉醉于飞行的快感时，一个声音传来：<span class="speak">"飞得不错嘛！"</span>`,
+      ()=>`是${HOUSES[G.house].name}的魁地奇队队长！她降落在你旁边：<span class="speak">"一年级新生？有天赋。明年一定要来参加选拔。"</span>`,
+      `<span class="action">你获得了队长的关注。这可能为你打开魁地奇的大门。</span>`
+    ],
+    choices: [
+      {text:'询问明年选拔的具体要求', effect:{knowledge:1}, set_flag:'quidditch_hopeful', next:'day2_end'},
+      {text:'谦虚地说还需要多练习', effect:{social:1}, next:'day2_end'},
+    ]
+  },
+
+  restricted_section: {
+    location: 'library',
+    text: [
+      `你悄悄溜到禁书区附近。虽然不能跨越那根绳索，但在边缘的书架上，你发现了一些有趣的藏书。`,
+      `《霍格沃茨：一段校史》、《古代符文详解》、《魔法生物学纲要》……`,
+      `翻开校史，你读到了一段话："四位创始人在城堡内留下了诸多秘密。据传，斯莱特林在离开前藏匿了一处密室……"`,
+      `突然，平斯夫人出现了！<span class="speak">"你在这里做什么？"</span>`
+    ],
+    choices: [
+      {text:'诚实地说在查阅学校历史', effect:{knowledge:2}, set_flag:'library_scholar', next:'day2_end'},
+      {text:'编借口说在找一年级课本', effect:{social:1}, next:'day2_end'},
+      {text:'快速记下密室的信息再离开', effect:{knowledge:1, courage:1}, set_flag:'chamber_clue', next:'day2_end'},
+    ]
+  },
+
+  secret_passages: {
+    location: 'common_room',
+    text: [
+      `你独自探索城堡的偏僻角落。在四楼的一面看似普通的墙壁上，你发现了一块石头的颜色稍有不同。`,
+      `试探性地按下去——墙壁无声地向侧面滑开！`,
+      `通道狭窄而古老，墙上的火把自动点燃。你小心地走了进去。`,
+      `通道蜿蜒向下，最终通向城堡外围的一片小树林。这是一条秘密通道！`,
+      `墙上刻着一行小字："月圆之夜，此路通往蜂蜜公爵糖果店。——虫尾巴留"`,
+      `<span class="action">你发现了一条通往霍格莫德的密道！这个秘密可能在将来派上大用场。</span>`
+    ],
+    choices: [
+      {text:'记住位置，决定保守这个秘密', effect:{courage:2}, set_flag:'secret_keeper', next:'day2_end'},
+      {text:'决定告诉艾登这个发现', effect:{social:1}, require:{flag:'befriended_aiden'}, set_flag:'shared_secret', next:'day2_end'},
+    ]
+  },
+  day2_end: {
+    location: 'common_room',
+    text: [
+      ()=>`回到${HOUSES[G.house].name}的公共休息室。壁炉的火光映照在古老的石墙上。`,
+      ()=>{ if(G.flags.befriended_aiden) return `艾登和你分享今天的冒险经历，你们的友谊更加深厚。`; return `你静静地思考着今天的经历，感觉自己正在这个魔法世界中找到自己的位置。`; },
+      ()=>{ const flags = Object.keys(G.flags).length; return `<span class="action">第二天结束。你已经开始在霍格沃茨建立自己的传奇。发现的秘密：${flags}个</span>`; },
+      ()=>{ G.day++; G.housePoints+=3; saveGame(); return ``; }
+    ],
+    choices: [
+      {text:'迎接第三天的挑战', effect:{}, next:'day3_morning'},
+    ]
+  },
+
+  day3_morning: {
+    location: 'great_hall',
+    text: [
+      `第三天早晨。大礼堂里的谈话声比平时更加兴奋——今天有传言说会发生什么特别的事。`,
+      `你正吃早饭时，一只猫头鹰飞到你面前，丢下一张羊皮纸就飞走了。`,
+      `纸上写着：<span class="speak">"亲爱的学生，今晚八点，黑魔法防御术特别课程。报名者请在午饭前到办公室签名。——Q.奇洛教授"</span>`,
+      ()=>{ if(G.flags.befriended_aiden) return `艾登兴奋地说："特别课程！肯定很有趣！你要报名吗？"`; return `特别课程……这听起来既诱人又危险。`; },
+      `与此同时，你听到旁边的高年级学生在窃窃私语：<span class="speak">"昨晚有人看到禁林里有奇怪的光亮……"</span>`
+    ],
+    choices: [
+      {text:'报名参加奇洛教授的特别课程', effect:{courage:1, knowledge:1}, set_flag:'defense_class', next:'morning_activities'},
+      {text:'决定晚上去调查禁林的异常', effect:{courage:2}, require:{stat:'courage', min:8}, set_flag:'forest_investigation', next:'morning_activities'},
+      {text:'专心上正常课程，不参与冒险', effect:{knowledge:2}, next:'morning_activities'},
+    ]
+  },
+
+  morning_activities: {
+    location: 'charms_class',
+    text: [
+      `上午是变形术课。麦格教授严厉的目光扫过每一个学生。`,
+      `<span class="speak">"今天我们学习火柴变针。这需要极大的专注力和清晰的意象。"</span>`,
+      `她演示了一遍——魔杖轻挥，火柴瞬间变成银针。<span class="speak">"开始练习。"</span>`,
+      ()=>{ if(G.flags.snape_noticed) return `你想起斯内普昨天对你改良配方的反应。也许在变形术上也可以尝试创新？`; return `你集中精神，准备尝试这个高难度咒语。`; },
+    ],
+    choices: [
+      {text:'严格按照标准方法练习', effect:{skill:2}, next:'afternoon_crisis'},
+      {text:'尝试改进手势和咒语节奏', effect:{courage:1, skill:1}, require:{flag:'snape_noticed'}, next:'afternoon_crisis'},
+      {text:'帮助身边苦恼的同学', effect:{social:2}, next:'afternoon_crisis'},
+    ]
+  },
+
+  afternoon_crisis: {
+    location: 'great_hall',
+    text: [
+      `下午，城堡里突然传来一阵骚动。有学生在走廊里大喊：<span class="speak">"有人受伤了！在三楼！"</span>`,
+      ()=>{ if(G.flags.found_corridor) return `你的心一沉——是三楼！就是你和艾登昨天探索的那条走廊！`; return `三楼出事了！你记得那里被标记为禁区。`; },
+      `麦格教授匆匆赶来：<span class="speak">"所有学生回到公共休息室！立刻！"</span>`,
+      `但在混乱中，你有机会选择不同的行动……`
+    ],
+    choices: [
+      {text:'跟随人群回到公共休息室', effect:{}, next:'evening_revelation'},
+      {text:'偷偷潜入三楼查看情况', effect:{courage:2}, require:{stat:'courage', min:9}, set_flag:'witnessed_truth', next:'evening_revelation'},
+      {text:'去找汉娜确保她安全', effect:{social:2}, require:{flag:'befriended_hannah'}, set_flag:'protected_friend', next:'evening_revelation'},
+      {text:'利用密道快速到达三楼', effect:{skill:2}, require:{flag:'secret_keeper'}, set_flag:'secret_route_used', next:'evening_revelation'},
+    ]
+  },
+  evening_revelation: {
+    location: 'common_room',
+    text: [
+      ()=>`晚上，${HOUSES[G.house].name}公共休息室里气氛紧张。每个人都在讨论下午发生的事。`,
+      ()=>{ if(G.flags.witnessed_truth) return `你知道真相——三楼走廊里关着一只巨大的三头犬，守护着什么东西。有人试图闯入，被发现了。`; return `传言四起：有人说是恶作剧，有人说是黑巫师，还有人说是某种危险的魔法生物。`; },
+      ()=>{ if(G.flags.defense_class) return `奇洛教授取消了今晚的特别课程，这让人更加怀疑事情的严重性。`; return `校长邓布利多在晚饭时简单提到"小小的意外"，但显然不止如此。`; },
+      `这时，你必须做出一个重大决定——这将决定你在霍格沃茨第一年的命运……`
+    ],
+    choices: [
+      {text:'决定调查这个秘密到底', effect:{courage:2}, require:{stat:'courage', min:10}, set_flag:'brave_investigator', next:'final_choice'},
+      {text:'组织朋友们一起行动', effect:{social:2}, require:{stat:'social', min:10}, set_flag:'leader', next:'final_choice'},
+      {text:'专心学习，远离危险', effect:{knowledge:2}, require:{stat:'knowledge', min:10}, set_flag:'scholar', next:'final_choice'},
+      {text:'暗中收集信息，谨慎行事', effect:{skill:2}, require:{stat:'skill', min:10}, set_flag:'strategist', next:'final_choice'},
+      {text:'保持低调，专注于课业', effect:{}, next:'normal_ending'},
+    ]
+  },
+  final_choice: {
+    location: 'great_hall',
+    text: [
+      `一周后的深夜。你已经掌握了足够的信息，是时候采取行动了。`,
+      ()=>{ if(G.flags.witnessed_truth) return `你知道三楼的秘密：一只三头犬守护着魔法石。有人想要偷取它。`; return `通过各种渠道，你拼凑出了事情的真相：有人想要偷取学校里的某个重要物品。`; },
+      ()=>{ if(G.flags.chamber_clue) return `你还记得在图书馆读到的关于斯莱特林密室的传说。也许这一切都有联系。`; return `城堡里的气氛越来越紧张，你感觉大事即将发生。`; },
+      `今晚，你必须做出最终的选择……`
+    ],
+    choices: [
+      {text:'独自前往三楼，阻止盗贼', effect:{}, require:{flag:'brave_investigator'}, next:'brave_ending'},
+      {text:'召集所有朋友一起行动', effect:{}, require:{flag:'leader'}, next:'leader_ending'},
+      {text:'向老师举报你的发现', effect:{}, require:{flag:'scholar'}, next:'scholar_ending'},
+      {text:'制定周密计划，智取盗贼', effect:{}, require:{flag:'strategist'}, next:'strategist_ending'},
+    ]
+  },
+  brave_ending: {
+    location: 'potions_class',
+    text: [
+      `你独自潜入三楼。路障魔咒、恶魔网、钥匙谜题……凭借勇气和运气，你一路闯关。`,
+      `在最深处，你遇到了奇洛教授——真正的反派！背后是伏地魔的灵魂。`,
+      ()=>{ if(G.flags.snape_noticed) return `斯内普突然出现救了你。"我一直在保护这个愚蠢但勇敢的孩子。"他对邓布利多说。`; return `你的勇气感动了魔法石本身。它选择了销毁，而不是落入邪恶之手。`; },
+      ()=>{
+        let stats = `最终属性：勇气 ${G.stats.courage}，学识 ${G.stats.knowledge}，人缘 ${G.stats.social}，技巧 ${G.stats.skill}`;
+        let flags = Object.keys(G.flags).join('、');
+        return `<span class="action">【勇者结局】你成为了霍格沃茨的英雄。${stats}。重要经历：${flags}。</span>`;
+      },
+      `邓布利多亲自为你颁发特别贡献奖。你的传奇，才刚刚开始。`
+    ],
+    choices: [
+      {text:'开始第二年的冒险', effect:{}, next:'new_year'},
+      {text:'回顾这一年的成长', effect:{}, next:'_save'},
+    ]
+  },
+
+  leader_ending: {
+    location: 'great_hall',
+    text: [
+      ()=>{ if(G.flags.befriended_aiden && G.flags.befriended_hannah) return `你召集了艾登、汉娜和其他朋友。"我们一起行动，互相照应。"你说。`; return `你组织了一支小队。每个人都有自己的专长，团队合作是关键。`; },
+      `通过完美的团队配合，你们成功阻止了奇洛的阴谋。每个人都发挥了重要作用。`,
+      ()=>{ if(G.flags.secret_route_used) return `你利用发现的密道为队伍提供了战术优势。"这条路太有用了！"艾登惊叹。`; return `你的领导能力让所有人信服。`; },
+      ()=>{
+        let stats = `最终属性：勇气 ${G.stats.courage}，学识 ${G.stats.knowledge}，人缘 ${G.stats.social}，技巧 ${G.stats.skill}`;
+        let flags = Object.keys(G.flags).join('、');
+        return `<span class="action">【领袖结局】你成为了同年级的精神领袖。${stats}。重要经历：${flags}。</span>`;
+      },
+      ()=>`邓布利多微笑着说："${HOUSES[G.house].name}因你的领导获得50分。团队合作是最强大的魔法。"`,
+    ],
+    choices: [
+      {text:'和朋友们一起迎接新挑战', effect:{}, next:'new_year'},
+      {text:'保存这段友谊的记忆', effect:{}, next:'_save'},
+    ]
+  },
+
+  scholar_ending: {
+    location: 'library',
+    text: [
+      `你选择了最明智的路径：把发现告诉了麦格教授。`,
+      ()=>{ if(G.flags.library_scholar) return `"我在图书馆的研究让我意识到了危险的严重性。"你解释道。`; return `你详细汇报了所有的发现和推理过程。`; },
+      `老师们及时行动，在奇洛得逞之前阻止了他。霍格沃茨的安全得到了保障。`,
+      ()=>{ if(G.flags.advanced_potions) return `斯内普教授罕见地赞扬了你："智慧比鲁莽更有价值。你有成为真正学者的潜质。"`; return `你证明了知识的力量。通过学习和思考，你拯救了学校。`; },
+      ()=>{
+        let stats = `最终属性：勇气 ${G.stats.courage}，学识 ${G.stats.knowledge}，人缘 ${G.stats.social}，技巧 ${G.stats.skill}`;
+        let flags = Object.keys(G.flags).join('、');
+        return `<span class="action">【学者结局】你成为了年级第一的学霸。${stats}。重要经历：${flags}。</span>`;
+      },
+      `图书馆为你设立了专门的研究角落。你的求知之路才刚刚开始。`
+    ],
+    choices: [
+      {text:'深入研究更高深的魔法', effect:{}, next:'new_year'},
+      {text:'记录这次学术胜利', effect:{}, next:'_save'},
+    ]
+  },
+
+  strategist_ending: {
+    location: 'common_room',
+    text: [
+      `你制定了精密的计划：利用你发现的密道，在关键时刻通知老师，同时保护朋友的安全。`,
+      ()=>{ if(G.flags.secret_keeper && G.flags.witnessed_truth) return `你的所有秘密发现都派上了用场。完美的时机，完美的执行。`; return `你的计划执行得天衣无缝。每一个细节都被计算在内。`; },
+      `奇洛的阴谋被彻底粉碎，而你自己几乎没有冒任何风险。这就是智慧的力量。`,
+      ()=>{ if(G.flags.faced_filch) return `连费尔奇都对你印象深刻："这孩子有头脑。"他对其他老师说。`; return `所有人都被你的智慧所折服。`; },
+      ()=>{
+        let stats = `最终属性：勇气 ${G.stats.courage}，学识 ${G.stats.knowledge}，人缘 ${G.stats.social}，技巧 ${G.stats.skill}`;
+        let flags = Object.keys(G.flags).join('、');
+        return `<span class="action">【策略家结局】你成为了霍格沃茨的幕后智囊。${stats}。重要经历：${flags}。</span>`;
+      },
+      `邓布利多私下对你说："真正的智者不在于知道多少，而在于如何运用所知。你做得很好。"`
+    ],
+    choices: [
+      {text:'继续在幕后默默发挥作用', effect:{}, next:'new_year'},
+      {text:'总结这次完美的策略', effect:{}, next:'_save'},
+    ]
+  },
+
+  normal_ending: {
+    location: 'common_room',
+    text: [
+      `你选择了专注于学业，避开了危险的冒险。虽然错过了大事件，但你的学习成绩优秀。`,
+      ()=>{ if(G.stats.knowledge >= 8) return `你在所有科目上都表现出色，成为了老师眼中的好学生。`; return `你安全而稳定地度过了第一年。`; },
+      ()=>{
+        let stats = `最终属性：勇气 ${G.stats.courage}，学识 ${G.stats.knowledge}，人缘 ${G.stats.social}，技巧 ${G.stats.skill}`;
+        return `<span class="action">【平凡结局】你成为了一个普通但优秀的学生。${stats}。</span>`;
+      },
+      `有时候，平凡的生活也是一种智慧的选择。不是每个人都注定要成为英雄。`
+    ],
+    choices: [
+      {text:'继续专心学业', effect:{}, next:'_save'},
+    ]
+  },
+
+  new_year: {
+    location: 'great_hall',
+    text: [
+      `一年过去了。你在霍格沃茨已经不再是那个懵懂的新生。`,
+      `分院帽再次被戴上台，新的一年级生战战兢兢地等待分院。你回想起一年前的自己，不禁微笑。`,
+      `现在的你，已经准备好迎接新的挑战。密室的传说，黑魔法防御术的新老师，还有更多未知的冒险……`,
+      `<span class="action">【未完待续】你的霍格沃茨传奇还在继续。感谢游玩！</span>`
+    ],
+    choices: [
+      {text:'保存进度，期待续作', effect:{}, next:'_save'},
+    ]
+  },
+  library_with_hannah: {
+    location: 'library',
+    text: [
+      `汉娜带你到图书馆的一个安静角落。<span class="speak">"我家里有很多魔药书，从小就看。"</span>`,
+      `她教了你一些课本上没有的小技巧：<span class="speak">"搅拌的时候要感受药剂的情绪变化。每种魔药都有自己的性格。"</span>`,
+      `你们一起研读《千种神奇药草及蕈类》，汉娜的解释让枯燥的文字变得生动有趣。`,
+      `<span class="action">你的魔药知识得到了显著提升。更重要的是，你收获了真挚的友谊。</span>`
+    ],
+    choices: [
+      {text:'和汉娜成为学习搭档', effect:{knowledge:2, social:1}, set_flag:'study_partner', next:'day2_end'},
+    ]
+  },
+
+  corridor_escape: {
+    location: 'common_room',
+    text: [
+      `你拉着艾登飞快地跑下楼梯。身后传来费尔奇愤怒的脚步声和洛丽丝夫人的尖叫。`,
+      `你们一路狂奔，直到躲进一间空教室才敢停下来喘气。`,
+      `<span class="speak">"太刺激了！"</span>艾登兴奋地说，<span class="speak">"我们差点就被抓住了！"</span>`,
+      `虽然没有发现门后的秘密，但这次冒险让你们的友谊更加深厚。`
+    ],
+    choices: [
+      {text:'约定下次更小心地探索', effect:{courage:1}, set_flag:'cautious_explorer', next:'day2_end'},
+    ]
+  },
+  // Additional scenes could be added here in future updates
+};
+
+function startScene(sceneId){
+};
+
+function startScene(sceneId){
+  if(sceneId === '_save'){ saveGame(); showToast('进度已保存！'); return; }
+  if(sceneId === '_restart'){
+    localStorage.removeItem('hp_hogwarts_save');
+    location.reload();
+    return;
+  }
+
+  const scene = SCENES[sceneId];
+  if(!scene){ console.error('Scene not found:', sceneId); return; }
+
+  // Update location
+  if(scene.location && LOCATIONS[scene.location]){
+    document.getElementById('gameLocation').innerHTML =
+      LOCATIONS[scene.location].icon + ' ' + LOCATIONS[scene.location].name;
+  }
+
+  // Render text
+  const narrativeEl = document.getElementById('narrative');
+  narrativeEl.innerHTML = '';
+  scene.text.forEach((t,i) => {
+    const resolved = typeof t === 'function' ? t() : t;
+    const p = document.createElement('div');
+    p.className = 'dm-text';
+    p.innerHTML = resolved;
+    p.style.animationDelay = (i * 0.3) + 's';
+    narrativeEl.appendChild(p);
+  });
+
+  // Render choices
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  if(scene.choices){
+    scene.choices.forEach((c,i) => {
+      const btn = document.createElement('button');
+      const canChoose = checkRequirement(c.require);
+      
+      btn.className = 'choice-btn' + (canChoose ? '' : ' locked');
+      
+      if (!canChoose) {
+        btn.innerHTML = `🔒 [${getRequirementText(c.require)}] ${c.text}`;
+        btn.style.opacity = '0.5';
+        btn.style.color = '#666';
+        btn.style.borderColor = '#444';
+        btn.style.cursor = 'default';
+        btn.addEventListener('click', () => {
+          showToast('条件不满足：' + getRequirementText(c.require));
+        });
+      } else {
+        btn.innerHTML = c.text;
+        btn.style.animationDelay = (scene.text.length * 0.3 + i * 0.15) + 's';
+        btn.addEventListener('click', () => {
+          // Apply effects
+          if(c.effect){
+            Object.entries(c.effect).forEach(([stat,val])=>{
+              G.stats[stat] = (G.stats[stat]||0) + val;
+              if(val > 0) showToast(`${statIcon(stat)} ${statName(stat)} +${val}`);
+            });
+          }
+          // Set flags
+          if(c.set_flag) G.flags[c.set_flag] = true;
+          if(c.unset_flag) G.flags[c.unset_flag] = false;
+          
+          updateGameUI();
+          if(c.next) startScene(c.next);
+        });
+      }
+      choicesEl.appendChild(btn);
+    });
+  }
+
+  // Scroll to top
+  document.getElementById('screen-game').scrollTop = 0;
+}
+
+function statIcon(s){return {knowledge:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>',courage:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="#d4a040" stroke="#d4a040" stroke-width="1" style="vertical-align:middle"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',social:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 0C1.46 6.7 1.33 10.28 4 13l8 8 8-8c2.67-2.72 2.54-6.3.42-8.42z"/></svg>',skill:'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4a040" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle"><path d="M9 3h6v5l4 9H5l4-9V3z"/><line x1="9" y1="3" x2="15" y2="3"/><path d="M7 17h10" opacity="0.5"/></svg>'}[s]||'';}
+function statName(s){return {knowledge:'学识',courage:'勇气',social:'人缘',skill:'技巧'}[s]||s;}
+
+// === STAT GATING SYSTEM ===
+function checkRequirement(req) {
+  if (!req) return true;
+  if (req.stat && req.min) return G.stats[req.stat] >= req.min;
+  if (req.flag) return G.flags[req.flag];
+  if (req.not_flag) return !G.flags[req.not_flag];
+  if (req.house) return G.house === req.house;
+  return true;
+}
+
+function getRequirementText(req) {
+  if (req.stat && req.min) return `需要${statName(req.stat)} ${req.min}`;
+  if (req.flag) return '需要特定经历';
+  if (req.not_flag) return '特定条件下可选';
+  if (req.house) return `仅限${HOUSES[req.house]?.name || req.house}`;
+  return '';
+}
+
+// === SAVE/LOAD ===
+function saveGame(){
+  localStorage.setItem('hp_hogwarts_save', JSON.stringify(G));
+}
+
+function loadGame(){
+  try{
+    const data = JSON.parse(localStorage.getItem('hp_hogwarts_save'));
+    if(data && data.created){
+      G = data;
+      goScreen('game');
+    }
+  }catch(e){}
+}
+
+// === INIT ===
+(function init(){
+  const save = localStorage.getItem('hp_hogwarts_save');
+  if(save){
+    try{
+      const data = JSON.parse(save);
+      if(data && data.created){
+        document.getElementById('continueBtn').style.display='block';
+      }
+    }catch(e){}
+  }
+})();
+</script>
+</body>
+</html>

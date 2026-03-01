@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relic 收集者</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh;
+  color: #e0e0e0;
+  overflow-x: hidden;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Header */
+header {
+  text-align: center;
+  padding: 20px 0;
+}
+
+header h1 {
+  font-size: 2.2em;
+  background: linear-gradient(135deg, #ffd700, #ff8c00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 10px;
+}
+
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin-top: 15px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  background: rgba(255,255,255,0.1);
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 0.9em;
+}
+
+.stat-value {
+  font-weight: bold;
+  color: #ffd700;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 10px 18px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 25px;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-size: 0.95em;
+  color: #aaa;
+}
+
+.tab:hover { background: rgba(255,255,255,0.1); color: #fff; }
+.tab.active { background: rgba(255,215,0,0.2); border-color: #ffd700; color: #ffd700; }
+
+/* Section base */
+section { display: none; }
+section.active { display: block; }
+
+/* Explore Section */
+#explore-section {
+  text-align: center;
+  padding: 30px 20px;
+}
+
+.explore-btn {
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 4px solid #ffd700;
+  background: radial-gradient(circle at 30% 30%, #2a2a4a, #1a1a2e);
+  cursor: pointer;
+  font-size: 3.5em;
+  transition: all 0.3s;
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+}
+
+.explore-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 50px rgba(255, 215, 0, 0.5);
+}
+
+.explore-btn:active { transform: scale(0.95); }
+.explore-btn.cooldown { opacity: 0.6; cursor: not-allowed; }
+
+.explore-btn::after {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+  transform: rotate(45deg);
+  animation: shimmer 3s infinite;
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%) rotate(45deg); }
+  100% { transform: translateX(100%) rotate(45deg); }
+}
+
+.explore-text {
+  margin-top: 15px;
+  color: #888;
+  font-size: 0.9em;
+}
+
+.energy-bar {
+  width: 180px;
+  height: 8px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 4px;
+  margin: 15px auto;
+  overflow: hidden;
+}
+
+.energy-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4CAF50, #8BC34A);
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
+/* Result Card */
+.result-card {
+  display: none;
+  background: rgba(0,0,0,0.3);
+  border-radius: 20px;
+  padding: 25px;
+  margin-top: 25px;
+  text-align: center;
+  animation: fadeIn 0.5s;
+  border: 2px solid var(--rarity-color, #888);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.result-card.show { display: block; }
+
+.result-emoji {
+  font-size: 4em;
+  animation: bounce 0.5s;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+}
+
+.result-name {
+  font-size: 1.5em;
+  margin: 10px 0 5px;
+  color: var(--rarity-color, #fff);
+}
+
+.result-rarity {
+  font-size: 0.8em;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--rarity-color, #888);
+  margin-bottom: 10px;
+}
+
+.result-stats {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 10px 0;
+  font-size: 0.9em;
+}
+
+.result-stats span {
+  background: rgba(255,255,255,0.1);
+  padding: 5px 12px;
+  border-radius: 10px;
+}
+
+.result-desc {
+  color: #aaa;
+  line-height: 1.5;
+  font-style: italic;
+  font-size: 0.9em;
+}
+
+.result-status {
+  margin-top: 12px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  display: inline-block;
+  font-size: 0.85em;
+}
+
+.result-status.new { background: rgba(76, 175, 80, 0.3); color: #8BC34A; }
+.result-status.duplicate { background: rgba(158, 158, 158, 0.3); color: #9e9e9e; }
+
+/* Collection Section */
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px;
+  padding: 15px 0;
+}
+
+.relic-card {
+  background: rgba(255,255,255,0.05);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  padding: 15px 10px;
+  text-align: center;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.relic-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--rarity-color, #888);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.relic-card.locked { opacity: 0.4; filter: grayscale(1); }
+.relic-card.locked:hover { opacity: 0.5; }
+
+.relic-emoji { font-size: 2.2em; margin-bottom: 8px; }
+.relic-card.locked .relic-emoji { filter: blur(3px); }
+
+.relic-name { font-size: 0.85em; color: #fff; margin-bottom: 3px; }
+.relic-card.locked .relic-name { color: #666; }
+
+.relic-mini-stats {
+  font-size: 0.7em;
+  color: #888;
+  margin-top: 5px;
+}
+
+.relic-card .rarity-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--rarity-color, #888);
+  margin: 6px auto 0;
+}
+
+/* Progress bar */
+.progress-section {
+  padding: 15px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  margin-bottom: 15px;
+}
+
+.progress-title { margin-bottom: 10px; color: #888; font-size: 0.9em; }
+
+.progress-bar {
+  height: 16px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ffd700, #ff8c00);
+  border-radius: 8px;
+  transition: width 0.5s;
+}
+
+.progress-text { margin-top: 8px; font-size: 0.85em; }
+
+/* Daily Section */
+#daily-section { text-align: center; padding: 30px 20px; }
+
+.daily-box {
+  background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,140,0,0.1));
+  border: 2px solid #ffd700;
+  border-radius: 20px;
+  padding: 30px;
+  max-width: 350px;
+  margin: 0 auto;
+}
+
+.daily-title { font-size: 1.3em; color: #ffd700; margin-bottom: 8px; }
+.daily-desc { color: #aaa; margin-bottom: 20px; font-size: 0.9em; }
+
+.daily-btn {
+  padding: 12px 35px;
+  font-size: 1.1em;
+  background: linear-gradient(135deg, #ffd700, #ff8c00);
+  border: none;
+  border-radius: 25px;
+  color: #000;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.daily-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 5px 25px rgba(255,215,0,0.4);
+}
+
+.daily-btn:disabled {
+  background: #444;
+  color: #888;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.daily-timer { margin-top: 15px; color: #888; font-size: 0.85em; }
+
+/* ═══════════════════════════════════════════ */
+/* ADVENTURE SECTION - NEW! */
+/* ═══════════════════════════════════════════ */
+
+#adventure-section {
+  padding: 15px 0;
+}
+
+.adventure-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.adventure-header h2 {
+  color: #ff6b6b;
+  margin-bottom: 5px;
+}
+
+.adventure-header p {
+  color: #888;
+  font-size: 0.9em;
+}
+
+/* Team Selection */
+.team-section {
+  background: rgba(255,255,255,0.05);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.team-title {
+  color: #64c8ff;
+  margin-bottom: 15px;
+  font-size: 1em;
+}
+
+.team-slots {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.team-slot {
+  width: 80px;
+  height: 100px;
+  background: rgba(0,0,0,0.3);
+  border: 2px dashed rgba(255,255,255,0.2);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.team-slot:hover {
+  border-color: #64c8ff;
+  background: rgba(100,200,255,0.1);
+}
+
+.team-slot.filled {
+  border-style: solid;
+  border-color: var(--rarity-color, #888);
+}
+
+.team-slot .slot-emoji {
+  font-size: 2em;
+}
+
+.team-slot .slot-label {
+  font-size: 0.7em;
+  color: #666;
+  margin-top: 5px;
+}
+
+.team-slot.filled .slot-label {
+  color: #aaa;
+}
+
+.team-stats {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  padding: 10px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 10px;
+  font-size: 0.9em;
+}
+
+.team-stats span {
+  color: #ffd700;
+  font-weight: bold;
+}
+
+/* Relic Picker */
+.relic-picker {
+  display: none;
+  background: rgba(0,0,0,0.9);
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 100;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.relic-picker.show { display: block; }
+
+.picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.picker-header h3 { color: #64c8ff; }
+
+.picker-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.5em;
+  cursor: pointer;
+}
+
+.picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 10px;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.picker-item {
+  background: rgba(255,255,255,0.05);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.picker-item:hover {
+  border-color: var(--rarity-color);
+  transform: scale(1.05);
+}
+
+.picker-item.selected {
+  border-color: #22c55e;
+  background: rgba(34,197,94,0.2);
+}
+
+.picker-item .p-emoji { font-size: 1.8em; }
+.picker-item .p-name { font-size: 0.75em; margin-top: 5px; }
+.picker-item .p-stats { font-size: 0.65em; color: #888; margin-top: 3px; }
+
+/* Battle Area */
+.battle-area {
+  background: rgba(255,255,255,0.05);
+  border-radius: 15px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.enemy-display {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.enemy-sprite {
+  font-size: 4em;
+  animation: enemy-idle 2s ease-in-out infinite;
+}
+
+@keyframes enemy-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.enemy-name {
+  font-size: 1.2em;
+  color: #ff6b6b;
+  margin: 10px 0 5px;
+}
+
+.enemy-hp-bar {
+  width: 200px;
+  height: 12px;
+  background: rgba(0,0,0,0.5);
+  border-radius: 6px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+.enemy-hp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f87171);
+  transition: width 0.3s;
+}
+
+.enemy-hp-text {
+  font-size: 0.8em;
+  color: #888;
+  margin-top: 5px;
+}
+
+/* Battle Actions */
+.battle-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  padding: 12px 25px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1em;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.action-btn.attack {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+}
+
+.action-btn.skill {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: white;
+}
+
+.action-btn.start {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: white;
+}
+
+.action-btn:hover {
+  transform: scale(1.05);
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Battle Log */
+.battle-log {
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 15px;
+  max-height: 150px;
+  overflow-y: auto;
+  font-size: 0.85em;
+}
+
+.log-entry {
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.log-entry:last-child { border-bottom: none; }
+
+.log-damage { color: #ef4444; }
+.log-heal { color: #22c55e; }
+.log-skill { color: #a855f7; }
+.log-info { color: #64c8ff; }
+
+/* Stage Select */
+.stage-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.stage-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  background: rgba(255,255,255,0.05);
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.stage-item:hover:not(.locked) {
+  background: rgba(255,107,107,0.1);
+  border-color: #ff6b6b;
+}
+
+.stage-item.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stage-icon {
+  font-size: 2em;
+}
+
+.stage-info { flex: 1; }
+.stage-name { font-weight: bold; margin-bottom: 3px; }
+.stage-desc { font-size: 0.8em; color: #888; }
+
+.stage-reward {
+  text-align: right;
+  font-size: 0.85em;
+  color: #ffd700;
+}
+
+/* Victory/Defeat */
+.battle-result {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.9);
+  z-index: 200;
+  justify-content: center;
+  align-items: center;
+}
+
+.battle-result.show { display: flex; }
+
+.result-content {
+  text-align: center;
+  padding: 40px;
+}
+
+.result-title {
+  font-size: 2.5em;
+  margin-bottom: 20px;
+}
+
+.result-title.victory { color: #22c55e; }
+.result-title.defeat { color: #ef4444; }
+
+.result-rewards {
+  margin: 20px 0;
+  font-size: 1.2em;
+}
+
+.result-btn {
+  padding: 12px 30px;
+  background: linear-gradient(135deg, #64c8ff, #a855f7);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  font-size: 1em;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+/* Modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.85);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: #1a1a2e;
+  border: 2px solid var(--rarity-color, #888);
+  border-radius: 20px;
+  padding: 30px;
+  max-width: 350px;
+  width: 100%;
+  text-align: center;
+  animation: modalIn 0.3s ease;
+}
+
+@keyframes modalIn {
+  from { transform: scale(0.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.modal-emoji { font-size: 4em; }
+.modal-name { font-size: 1.4em; margin: 12px 0 5px; color: var(--rarity-color); }
+.modal-rarity { color: var(--rarity-color); font-size: 0.8em; text-transform: uppercase; letter-spacing: 2px; }
+.modal-stats-box {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  margin: 15px 0;
+  padding: 10px;
+  background: rgba(0,0,0,0.3);
+  border-radius: 10px;
+}
+.modal-stat { text-align: center; }
+.modal-stat-value { font-size: 1.3em; font-weight: bold; color: #ffd700; }
+.modal-stat-label { font-size: 0.7em; color: #888; }
+.modal-desc { margin-top: 15px; color: #aaa; line-height: 1.6; font-size: 0.9em; }
+.modal-skill { margin-top: 10px; padding: 10px; background: rgba(168,85,247,0.2); border-radius: 8px; }
+.modal-skill-name { color: #a855f7; font-weight: bold; }
+.modal-skill-desc { font-size: 0.8em; color: #aaa; margin-top: 3px; }
+.modal-lore { margin-top: 12px; font-style: italic; color: #666; font-size: 0.85em; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+
+/* Rarity colors */
+.common { --rarity-color: #8BC34A; }
+.uncommon { --rarity-color: #42A5F5; }
+.rare { --rarity-color: #AB47BC; }
+.epic { --rarity-color: #FF7043; }
+.legendary { --rarity-color: #FFD700; }
+
+/* Damage popup */
+.damage-popup {
+  position: fixed;
+  font-size: 1.8em;
+  font-weight: bold;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.5);
+  pointer-events: none;
+  animation: damageFloat 1s ease-out forwards;
+  z-index: 300;
+}
+
+@keyframes damageFloat {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-40px) scale(0.5); }
+}
+
+/* Confetti */
+.confetti {
+  position: fixed;
+  width: 10px; height: 10px;
+  top: -10px;
+  animation: confetti-fall 3s linear forwards;
+  z-index: 1000;
+}
+
+@keyframes confetti-fall {
+  to { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.9);
+  color: #fff;
+  padding: 12px 25px;
+  border-radius: 25px;
+  font-size: 0.9em;
+  z-index: 200;
+  animation: toast-in 0.3s, toast-out 0.3s 2.7s forwards;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 20px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes toast-out {
+  to { opacity: 0; transform: translate(-50%, -20px); }
+}
+
+/* Shake animation */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-10px); }
+  75% { transform: translateX(10px); }
+}
+
+.shake { animation: shake 0.3s ease-in-out; }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #444;
+  font-size: 0.8em;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1> Relic 收集者</h1>
+    <div class="stats">
+      <div class="stat"> <span class="stat-value" id="collected-count">0</span>/<span id="total-count">15</span></div>
+      <div class="stat"> <span class="stat-value" id="energy-count">10</span>/10</div>
+      <div class="stat"> <span class="stat-value" id="gold-count">0</span></div>
+      <div class="stat"> <span class="stat-value" id="streak-count">0</span>天</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="explore"> 探索</button>
+    <button class="tab" data-tab="collection"> 图鉴</button>
+    <button class="tab" data-tab="adventure"> 冒险</button>
+    <button class="tab" data-tab="daily"> 每日</button>
+  </div>
+
+  <!-- Explore Section -->
+  <section id="explore-section" class="active">
+    <button class="explore-btn" id="explore-btn"></button>
+    <div class="energy-bar">
+      <div class="energy-fill" id="energy-bar" style="width: 100%"></div>
+    </div>
+    <p class="explore-text">点击水晶球探索遗迹！每次消耗 1 能量</p>
+    
+    <div class="result-card" id="result-card">
+      <div class="result-emoji" id="result-emoji"></div>
+      <div class="result-name" id="result-name"></div>
+      <div class="result-rarity" id="result-rarity"></div>
+      <div class="result-stats" id="result-stats-display"></div>
+      <p class="result-desc" id="result-desc"></p>
+      <div class="result-status" id="result-status"></div>
+    </div>
+  </section>
+
+  <!-- Collection Section -->
+  <section id="collection-section">
+    <div class="progress-section">
+      <div class="progress-title">收集进度</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <div class="progress-text"><span id="progress-text">0</span>% 完成</div>
+    </div>
+    <div class="collection-grid" id="collection-grid"></div>
+  </section>
+
+  <!-- Adventure Section - NEW! -->
+  <section id="adventure-section">
+    <div class="adventure-header">
+      <h2> 冒险模式</h2>
+      <p>用你收集的 Relic 组队战斗！</p>
+    </div>
+
+    <!-- Team Selection -->
+    <div class="team-section">
+      <div class="team-title"> 我的队伍（点击选择 Relic）</div>
+      <div class="team-slots" id="team-slots">
+        <div class="team-slot" data-slot="0">
+          <span class="slot-emoji"></span>
+          <span class="slot-label">空位</span>
+        </div>
+        <div class="team-slot" data-slot="1">
+          <span class="slot-emoji"></span>
+          <span class="slot-label">空位</span>
+        </div>
+        <div class="team-slot" data-slot="2">
+          <span class="slot-emoji"></span>
+          <span class="slot-label">空位</span>
+        </div>
+      </div>
+      <div class="team-stats">
+        总攻击: <span id="team-atk">0</span> | 总防御: <span id="team-def">0</span> | 总血量: <span id="team-hp">0</span>
+      </div>
+    </div>
+
+    <!-- Stage Select / Battle -->
+    <div id="stage-select">
+      <div class="stage-grid" id="stage-grid"></div>
+    </div>
+
+    <div id="battle-view" style="display: none;">
+      <div class="battle-area">
+        <div class="enemy-display">
+          <div class="enemy-sprite" id="enemy-sprite"></div>
+          <div class="enemy-name" id="enemy-name">怪物</div>
+          <div class="enemy-hp-bar">
+            <div class="enemy-hp-fill" id="enemy-hp-fill" style="width: 100%"></div>
+          </div>
+          <div class="enemy-hp-text" id="enemy-hp-text">100/100</div>
+        </div>
+
+        <div class="battle-actions" id="battle-actions">
+          <button class="action-btn attack" id="btn-attack"> 攻击</button>
+          <button class="action-btn skill" id="btn-skill"> 技能</button>
+        </div>
+
+        <div class="battle-log" id="battle-log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Section -->
+  <section id="daily-section">
+    <div class="daily-box">
+      <div class="daily-title"> 每日宝箱</div>
+      <p class="daily-desc">每天一次免费抽取！必定 <span style="color:#AB47BC">稀有</span> 起步！</p>
+      <button class="daily-btn" id="daily-btn">开启宝箱！</button>
+      <div class="daily-timer" id="daily-timer"></div>
+    </div>
+  </section>
+
+  <footer> Made by Jerry for Leo — 2026</footer>
+</div>
+
+<!-- Relic Picker Modal -->
+<div class="relic-picker" id="relic-picker">
+  <div class="picker-header">
+    <h3>选择 Relic</h3>
+    <button class="picker-close" onclick="closePicker()"></button>
+  </div>
+  <div class="picker-grid" id="picker-grid"></div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<!-- Battle Result -->
+<div class="battle-result" id="battle-result">
+  <div class="result-content">
+    <div class="result-title" id="br-title">胜利!</div>
+    <div class="result-rewards" id="br-rewards"></div>
+    <button class="result-btn" onclick="closeBattleResult()">继续</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// RELIC DATA (with battle stats!)
+// ═══════════════════════════════════════════
+
+const RELICS = [
+  // Common - ATK: 5-10, DEF: 3-6, HP: 20-30
+  { id: 1, emoji: "", name: "古老石碑", rarity: "common", 
+    atk: 6, def: 5, hp: 25, skill: { name: "石化", desc: "降低敌人攻击 20%", effect: "debuff_atk" },
+    desc: "刻满神秘符文的石碑碎片。", lore: "「第一块石碑出土于沙漠深处。」" },
+  { id: 2, emoji: "", name: "陶土花瓶", rarity: "common",
+    atk: 5, def: 6, hp: 28, skill: { name: "守护", desc: "增加队伍防御 15%", effect: "buff_def" },
+    desc: "远古文明的陶器，保存完好。", lore: "「每一件器物都承载着故事。」" },
+  { id: 3, emoji: "", name: "锈蚀铜币", rarity: "common",
+    atk: 7, def: 4, hp: 22, skill: { name: "财运", desc: "战斗金币 +30%", effect: "gold_boost" },
+    desc: "年代久远的铜币。", lore: "「或许曾买过一顿热饭。」" },
+  { id: 4, emoji: "", name: "木质珠串", rarity: "common",
+    atk: 5, def: 4, hp: 30, skill: { name: "冥想", desc: "恢复 10% 血量", effect: "heal" },
+    desc: "被岁月打磨得光滑温润。", lore: "「默念千遍，方得心安。」" },
+  
+  // Uncommon - ATK: 10-18, DEF: 7-12, HP: 35-50
+  { id: 5, emoji: "", name: "青铜短剑", rarity: "uncommon",
+    atk: 18, def: 8, hp: 35, skill: { name: "利刃", desc: "造成 150% 攻击伤害", effect: "damage_150" },
+    desc: "青铜剑，泛着幽幽绿光。", lore: "「它的主人已无从知晓。」" },
+  { id: 6, emoji: "", name: "占卜水晶", rarity: "uncommon",
+    atk: 12, def: 10, hp: 45, skill: { name: "预知", desc: "下次攻击必定暴击", effect: "next_crit" },
+    desc: "能映照出持有者的命运。", lore: "「命运早已写就。」" },
+  { id: 7, emoji: "", name: "褪色卷轴", rarity: "uncommon",
+    atk: 14, def: 9, hp: 40, skill: { name: "智慧", desc: "增加队伍攻击 20%", effect: "buff_atk" },
+    desc: "绘有星象图的羊皮纸。", lore: "「答案就在星空之中。」" },
+  { id: 8, emoji: "", name: "仪式面具", rarity: "uncommon",
+    atk: 15, def: 12, hp: 38, skill: { name: "变身", desc: "随机增加一项属性 50%", effect: "random_buff" },
+    desc: "表情诡异而庄严的面具。", lore: "「戴上它，你就不再是你。」" },
+  
+  // Rare - ATK: 20-30, DEF: 15-22, HP: 55-75
+  { id: 9, emoji: "", name: "王者之冠", rarity: "rare",
+    atk: 25, def: 20, hp: 60, skill: { name: "威严", desc: "所有属性 +25%", effect: "all_buff" },
+    desc: "虽然宝石暗淡，依然威严。", lore: "「头戴王冠者，必承其重。」" },
+  { id: 10, emoji: "", name: "英雄圣杯", rarity: "rare",
+    atk: 22, def: 18, hp: 70, skill: { name: "圣光", desc: "恢复 30% 血量", effect: "heal_big" },
+    desc: "真正英雄才能持有的圣杯。", lore: "「杯中曾盛满胜利的美酒。」" },
+  { id: 11, emoji: "", name: "命运之钥", rarity: "rare",
+    atk: 28, def: 15, hp: 55, skill: { name: "解锁", desc: "造成 200% 攻击伤害", effect: "damage_200" },
+    desc: "能打开通往未来的门。", lore: "「门就在那里，只是你还没准备好。」" },
+  
+  // Epic - ATK: 35-50, DEF: 25-35, HP: 80-100
+  { id: 12, emoji: "", name: "龙牙战刃", rarity: "epic",
+    atk: 50, def: 25, hp: 80, skill: { name: "龙息", desc: "造成 250% 攻击伤害", effect: "damage_250" },
+    desc: "用巨龙牙齿锻造的神兵。", lore: "「屠龙者最终也会变成龙。」" },
+  { id: 13, emoji: "", name: "星辰碎片", rarity: "epic",
+    atk: 40, def: 30, hp: 95, skill: { name: "星爆", desc: "全队属性 +40%", effect: "team_buff" },
+    desc: "散发着神秘的光芒。", lore: "「当一颗星星陨落，一个愿望便会实现。」" },
+  
+  // Legendary - ATK: 60-80, DEF: 40-55, HP: 120-150
+  { id: 14, emoji: "", name: "月神之泪", rarity: "legendary",
+    atk: 65, def: 50, hp: 130, skill: { name: "月蚀", desc: "造成 300% 伤害并恢复 50% 血量", effect: "ultimate" },
+    desc: "月神的眼泪，凝结成永恒的宝石。", lore: "「她看着人间，从不言语，只是静静地流泪。」" },
+  { id: 15, emoji: "", name: "太阳心脏", rarity: "legendary",
+    atk: 80, def: 45, hp: 140, skill: { name: "烈焰", desc: "造成 350% 攻击伤害", effect: "mega_damage" },
+    desc: "蕴含着无尽的能量。", lore: "「据说拥有它的人，将永远不会感到寒冷。」" },
+];
+
+const RARITY_RATES = { common: 0.40, uncommon: 0.30, rare: 0.20, epic: 0.08, legendary: 0.02 };
+const RARITY_NAMES = { common: "普通", uncommon: "优秀", rare: "稀有", epic: "史诗", legendary: "传说" };
+
+// Adventure stages
+const STAGES = [
+  { id: 1, name: "史莱姆草原", desc: "新手冒险地", enemies: [
+    { emoji: "", name: "史莱姆", hp: 50, atk: 8, def: 3, gold: 15 }
+  ], unlock: 0 },
+  { id: 2, name: "哥布林营地", desc: "小心哥布林！", enemies: [
+    { emoji: "", name: "哥布林", hp: 80, atk: 12, def: 5, gold: 25 },
+    { emoji: "", name: "哥布林队长", hp: 120, atk: 18, def: 8, gold: 40 }
+  ], unlock: 1 },
+  { id: 3, name: "幽暗森林", desc: "狼群出没", enemies: [
+    { emoji: "", name: "野狼", hp: 100, atk: 20, def: 6, gold: 30 },
+    { emoji: "", name: "狼王", hp: 180, atk: 28, def: 12, gold: 60 }
+  ], unlock: 3 },
+  { id: 4, name: "骷髅墓穴", desc: "亡灵复苏", enemies: [
+    { emoji: "", name: "骷髅兵", hp: 150, atk: 25, def: 15, gold: 50 },
+    { emoji: "", name: "骷髅法师", hp: 120, atk: 35, def: 10, gold: 55 },
+    { emoji: "", name: "幽灵", hp: 200, atk: 30, def: 20, gold: 80 }
+  ], unlock: 5 },
+  { id: 5, name: "龙之巢穴", desc: "终极挑战！", enemies: [
+    { emoji: "", name: "幼龙", hp: 300, atk: 40, def: 25, gold: 120 },
+    { emoji: "", name: "远古巨龙", hp: 500, atk: 60, def: 40, gold: 250 }
+  ], unlock: 8 },
+];
+
+// ═══════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════
+
+let gameState = {
+  collected: [],
+  energy: 10,
+  maxEnergy: 10,
+  lastEnergyTime: Date.now(),
+  lastDailyTime: 0,
+  streak: 0,
+  lastStreakDate: null,
+  gold: 0,
+  team: [null, null, null],
+  stagesCleared: [],
+};
+
+// Battle state
+let battle = {
+  active: false,
+  stage: null,
+  enemyIndex: 0,
+  currentEnemy: null,
+  enemyHp: 0,
+  teamHp: 0,
+  teamMaxHp: 0,
+  skillUsed: false,
+  nextCrit: false,
+};
+
+// ═══════════════════════════════════════════
+// SAVE/LOAD
+// ═══════════════════════════════════════════
+
+function loadGame() {
+  const saved = localStorage.getItem('relic-collector-v2');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      gameState = { ...gameState, ...data };
+    } catch (e) {}
+  }
+  recoverEnergy();
+  checkStreak();
+  updateAllUI();
+}
+
+function saveGame() {
+  localStorage.setItem('relic-collector-v2', JSON.stringify(gameState));
+}
+
+// ═══════════════════════════════════════════
+// ENERGY SYSTEM
+// ═══════════════════════════════════════════
+
+function recoverEnergy() {
+  const now = Date.now();
+  const elapsed = now - gameState.lastEnergyTime;
+  const recovered = Math.floor(elapsed / (5 * 60 * 1000));
+  
+  if (recovered > 0) {
+    gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + recovered);
+    gameState.lastEnergyTime = now - (elapsed % (5 * 60 * 1000));
+    saveGame();
+  }
+  
+  updateEnergyUI();
+}
+
+function updateEnergyUI() {
+  document.getElementById('energy-count').textContent = gameState.energy;
+  document.getElementById('energy-bar').style.width = (gameState.energy / gameState.maxEnergy * 100) + '%';
+  
+  const btn = document.getElementById('explore-btn');
+  btn.classList.toggle('cooldown', gameState.energy <= 0);
+}
+
+setInterval(recoverEnergy, 60000);
+
+// ═══════════════════════════════════════════
+// STREAK
+// ═══════════════════════════════════════════
+
+function checkStreak() {
+  const today = new Date().toDateString();
+  const lastDate = gameState.lastStreakDate;
+  
+  if (!lastDate) {
+    gameState.streak = 1;
+    gameState.lastStreakDate = today;
+  } else if (lastDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    gameState.streak = (lastDate === yesterday) ? gameState.streak + 1 : 1;
+    gameState.lastStreakDate = today;
+  }
+  
+  document.getElementById('streak-count').textContent = gameState.streak;
+  saveGame();
+}
+
+// ═══════════════════════════════════════════
+// GACHA
+// ═══════════════════════════════════════════
+
+function rollRelic(guaranteeRare = false) {
+  let roll = Math.random();
+  let rarity;
+  
+  if (guaranteeRare) {
+    if (roll < 0.60) rarity = 'rare';
+    else if (roll < 0.90) rarity = 'epic';
+    else rarity = 'legendary';
+  } else {
+    if (roll < RARITY_RATES.common) rarity = 'common';
+    else if (roll < RARITY_RATES.common + RARITY_RATES.uncommon) rarity = 'uncommon';
+    else if (roll < RARITY_RATES.common + RARITY_RATES.uncommon + RARITY_RATES.rare) rarity = 'rare';
+    else if (roll < 1 - RARITY_RATES.legendary) rarity = 'epic';
+    else rarity = 'legendary';
+  }
+  
+  const pool = RELICS.filter(r => r.rarity === rarity);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function explore() {
+  if (gameState.energy <= 0) {
+    showToast(' 能量不足！');
+    return;
+  }
+  
+  gameState.energy--;
+  updateEnergyUI();
+  saveGame();
+  
+  showResult(rollRelic(false));
+}
+
+function dailyDraw() {
+  const today = new Date().setHours(0,0,0,0);
+  const lastDailyDay = new Date(gameState.lastDailyTime).setHours(0,0,0,0);
+  
+  if (lastDailyDay >= today) {
+    showToast(' 今日已领取！');
+    return;
+  }
+  
+  gameState.lastDailyTime = Date.now();
+  saveGame();
+  
+  showResult(rollRelic(true), true);
+  updateDailyUI();
+}
+
+// ═══════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════
+
+function updateAllUI() {
+  document.getElementById('collected-count').textContent = gameState.collected.length;
+  document.getElementById('total-count').textContent = RELICS.length;
+  document.getElementById('gold-count').textContent = gameState.gold;
+  document.getElementById('streak-count').textContent = gameState.streak;
+  updateEnergyUI();
+  updateCollectionUI();
+  updateDailyUI();
+  updateTeamUI();
+  updateStagesUI();
+}
+
+function showResult(relic, isDaily = false) {
+  const card = document.getElementById('result-card');
+  const isNew = !gameState.collected.includes(relic.id);
+  
+  document.getElementById('result-emoji').textContent = relic.emoji;
+  document.getElementById('result-name').textContent = relic.name;
+  document.getElementById('result-rarity').textContent = RARITY_NAMES[relic.rarity];
+  document.getElementById('result-stats-display').innerHTML = 
+    `<span>${relic.atk}</span><span>${relic.def}</span><span>${relic.hp}</span>`;
+  document.getElementById('result-desc').textContent = relic.desc;
+  
+  const statusEl = document.getElementById('result-status');
+  if (isNew) {
+    statusEl.className = 'result-status new';
+    statusEl.textContent = ' 新收集！';
+    gameState.collected.push(relic.id);
+    saveGame();
+    updateCollectionUI();
+    
+    if (relic.rarity === 'legendary') createConfetti();
+  } else {
+    statusEl.className = 'result-status duplicate';
+    statusEl.textContent = ' 已拥有 (+5 金币)';
+    gameState.gold += 5;
+    document.getElementById('gold-count').textContent = gameState.gold;
+    saveGame();
+  }
+  
+  card.className = 'result-card show ' + relic.rarity;
+  document.getElementById('collected-count').textContent = gameState.collected.length;
+}
+
+function updateCollectionUI() {
+  const grid = document.getElementById('collection-grid');
+  grid.innerHTML = '';
+  
+  RELICS.forEach(relic => {
+    const owned = gameState.collected.includes(relic.id);
+    const card = document.createElement('div');
+    card.className = `relic-card ${relic.rarity} ${owned ? '' : 'locked'}`;
+    card.innerHTML = `
+      <div class="relic-emoji">${owned ? relic.emoji : ''}</div>
+      <div class="relic-name">${owned ? relic.name : '???'}</div>
+      ${owned ? `<div class="relic-mini-stats">${relic.atk} ${relic.def} ${relic.hp}</div>` : ''}
+      <div class="rarity-dot"></div>
+    `;
+    
+    if (owned) card.onclick = () => showModal(relic);
+    grid.appendChild(card);
+  });
+  
+  const progress = Math.floor(gameState.collected.length / RELICS.length * 100);
+  document.getElementById('progress-fill').style.width = progress + '%';
+  document.getElementById('progress-text').textContent = progress;
+}
+
+function showModal(relic) {
+  const modal = document.getElementById('modal');
+  const content = document.getElementById('modal-content');
+  
+  content.className = 'modal ' + relic.rarity;
+  content.innerHTML = `
+    <div class="modal-emoji">${relic.emoji}</div>
+    <div class="modal-name">${relic.name}</div>
+    <div class="modal-rarity">${RARITY_NAMES[relic.rarity]}</div>
+    <div class="modal-stats-box">
+      <div class="modal-stat"><div class="modal-stat-value">${relic.atk}</div><div class="modal-stat-label">攻击</div></div>
+      <div class="modal-stat"><div class="modal-stat-value">${relic.def}</div><div class="modal-stat-label">防御</div></div>
+      <div class="modal-stat"><div class="modal-stat-value">${relic.hp}</div><div class="modal-stat-label">血量</div></div>
+    </div>
+    <div class="modal-skill">
+      <div class="modal-skill-name"> ${relic.skill.name}</div>
+      <div class="modal-skill-desc">${relic.skill.desc}</div>
+    </div>
+    <p class="modal-desc">${relic.desc}</p>
+    <p class="modal-lore">${relic.lore}</p>
+  `;
+  
+  modal.classList.add('show');
+}
+
+function updateDailyUI() {
+  const today = new Date().setHours(0,0,0,0);
+  const lastDailyDay = new Date(gameState.lastDailyTime).setHours(0,0,0,0);
+  
+  const btn = document.getElementById('daily-btn');
+  const timer = document.getElementById('daily-timer');
+  
+  if (lastDailyDay >= today) {
+    btn.disabled = true;
+    btn.textContent = '已领取 ';
+    const tomorrow = new Date(today + 86400000);
+    const diff = tomorrow - Date.now();
+    const hours = Math.floor(diff / 3600000);
+    const minutes = Math.floor((diff % 3600000) / 60000);
+    timer.textContent = `下次: ${hours}h ${minutes}m`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = '开启宝箱！';
+    timer.textContent = '今日可领取！';
+  }
+}
+
+// ═══════════════════════════════════════════
+// ADVENTURE SYSTEM
+// ═══════════════════════════════════════════
+
+let currentSlot = 0;
+
+function updateTeamUI() {
+  const slots = document.querySelectorAll('.team-slot');
+  let totalAtk = 0, totalDef = 0, totalHp = 0;
+  
+  slots.forEach((slot, i) => {
+    const relicId = gameState.team[i];
+    if (relicId) {
+      const relic = RELICS.find(r => r.id === relicId);
+      slot.className = `team-slot filled ${relic.rarity}`;
+      slot.innerHTML = `
+        <span class="slot-emoji">${relic.emoji}</span>
+        <span class="slot-label">${relic.name}</span>
+      `;
+      totalAtk += relic.atk;
+      totalDef += relic.def;
+      totalHp += relic.hp;
+    } else {
+      slot.className = 'team-slot';
+      slot.innerHTML = `<span class="slot-emoji"></span><span class="slot-label">空位</span>`;
+    }
+  });
+  
+  document.getElementById('team-atk').textContent = totalAtk;
+  document.getElementById('team-def').textContent = totalDef;
+  document.getElementById('team-hp').textContent = totalHp;
+}
+
+function openPicker(slot) {
+  currentSlot = slot;
+  const picker = document.getElementById('relic-picker');
+  const grid = document.getElementById('picker-grid');
+  grid.innerHTML = '';
+  
+  const owned = gameState.collected.map(id => RELICS.find(r => r.id === id));
+  
+  if (owned.length === 0) {
+    grid.innerHTML = '<p style="color:#888;text-align:center;grid-column:1/-1;">还没有收集任何 Relic！<br>去探索吧！</p>';
+  } else {
+    owned.forEach(relic => {
+      const inTeam = gameState.team.includes(relic.id);
+      const div = document.createElement('div');
+      div.className = `picker-item ${relic.rarity} ${inTeam ? 'selected' : ''}`;
+      div.innerHTML = `
+        <div class="p-emoji">${relic.emoji}</div>
+        <div class="p-name">${relic.name}</div>
+        <div class="p-stats">${relic.atk} ${relic.def}</div>
+      `;
+      div.onclick = () => selectRelic(relic.id);
+      grid.appendChild(div);
+    });
+  }
+  
+  picker.classList.add('show');
+}
+
+function closePicker() {
+  document.getElementById('relic-picker').classList.remove('show');
+}
+
+function selectRelic(relicId) {
+  // Remove from other slots if already in team
+  const existingSlot = gameState.team.indexOf(relicId);
+  if (existingSlot !== -1) {
+    gameState.team[existingSlot] = null;
+  }
+  
+  gameState.team[currentSlot] = relicId;
+  saveGame();
+  updateTeamUI();
+  closePicker();
+}
+
+function updateStagesUI() {
+  const grid = document.getElementById('stage-grid');
+  grid.innerHTML = '';
+  
+  STAGES.forEach(stage => {
+    const unlocked = gameState.collected.length >= stage.unlock;
+    const cleared = gameState.stagesCleared.includes(stage.id);
+    
+    const div = document.createElement('div');
+    div.className = `stage-item ${unlocked ? '' : 'locked'}`;
+    div.innerHTML = `
+      <div class="stage-icon">${unlocked ? (cleared ? '' : '') : ''}</div>
+      <div class="stage-info">
+        <div class="stage-name">${stage.name}</div>
+        <div class="stage-desc">${unlocked ? stage.desc : `需要 ${stage.unlock} 个 Relic`}</div>
+      </div>
+      <div class="stage-reward"> ${stage.enemies.reduce((s,e) => s + e.gold, 0)}</div>
+    `;
+    
+    if (unlocked) {
+      div.onclick = () => startBattle(stage);
+    }
+    
+    grid.appendChild(div);
+  });
+}
+
+// ═══════════════════════════════════════════
+// BATTLE SYSTEM
+// ═══════════════════════════════════════════
+
+function startBattle(stage) {
+  // Check team
+  const teamRelics = gameState.team.filter(id => id !== null);
+  if (teamRelics.length === 0) {
+    showToast('请先选择队伍！');
+    return;
+  }
+  
+  battle.active = true;
+  battle.stage = stage;
+  battle.enemyIndex = 0;
+  battle.skillUsed = false;
+  battle.nextCrit = false;
+  
+  // Calculate team stats
+  let totalHp = 0;
+  teamRelics.forEach(id => {
+    const r = RELICS.find(x => x.id === id);
+    totalHp += r.hp;
+  });
+  battle.teamHp = totalHp;
+  battle.teamMaxHp = totalHp;
+  
+  // Show battle view
+  document.getElementById('stage-select').style.display = 'none';
+  document.getElementById('battle-view').style.display = 'block';
+  document.getElementById('battle-log').innerHTML = '';
+  
+  spawnEnemy();
+}
+
+function spawnEnemy() {
+  if (battle.enemyIndex >= battle.stage.enemies.length) {
+    battleVictory();
+    return;
+  }
+  
+  battle.currentEnemy = battle.stage.enemies[battle.enemyIndex];
+  battle.enemyHp = battle.currentEnemy.hp;
+  
+  document.getElementById('enemy-sprite').textContent = battle.currentEnemy.emoji;
+  document.getElementById('enemy-name').textContent = battle.currentEnemy.name;
+  updateEnemyHpUI();
+  
+  addLog(`${battle.currentEnemy.emoji} ${battle.currentEnemy.name} 出现了！`, 'info');
+}
+
+function updateEnemyHpUI() {
+  const percent = (battle.enemyHp / battle.currentEnemy.hp) * 100;
+  document.getElementById('enemy-hp-fill').style.width = percent + '%';
+  document.getElementById('enemy-hp-text').textContent = `${Math.max(0, battle.enemyHp)}/${battle.currentEnemy.hp}`;
+}
+
+function getTeamStats() {
+  let atk = 0, def = 0;
+  gameState.team.filter(id => id).forEach(id => {
+    const r = RELICS.find(x => x.id === id);
+    atk += r.atk;
+    def += r.def;
+  });
+  return { atk, def };
+}
+
+function attack() {
+  if (!battle.active) return;
+  
+  const stats = getTeamStats();
+  let damage = Math.max(1, stats.atk - battle.currentEnemy.def);
+  
+  // Crit chance
+  let isCrit = battle.nextCrit || Math.random() < 0.15;
+  if (isCrit) {
+    damage = Math.floor(damage * 1.5);
+    battle.nextCrit = false;
+  }
+  
+  battle.enemyHp -= damage;
+  updateEnemyHpUI();
+  
+  showDamagePopup(damage, isCrit, true);
+  addLog(` 造成 ${damage} 点伤害${isCrit ? ' (暴击!)' : ''}`, 'damage');
+  
+  document.getElementById('enemy-sprite').parentElement.classList.add('shake');
+  setTimeout(() => document.getElementById('enemy-sprite').parentElement.classList.remove('shake'), 300);
+  
+  if (battle.enemyHp <= 0) {
+    addLog(` ${battle.currentEnemy.name} 被击败！`, 'info');
+    battle.enemyIndex++;
+    setTimeout(spawnEnemy, 800);
+  } else {
+    setTimeout(enemyAttack, 500);
+  }
+}
+
+function useSkill() {
+  if (!battle.active || battle.skillUsed) return;
+  
+  battle.skillUsed = true;
+  document.getElementById('btn-skill').disabled = true;
+  
+  // Get first relic's skill
+  const firstRelicId = gameState.team.find(id => id);
+  const relic = RELICS.find(r => r.id === firstRelicId);
+  const skill = relic.skill;
+  
+  addLog(` 发动技能: ${skill.name}！`, 'skill');
+  
+  switch (skill.effect) {
+    case 'damage_150':
+    case 'damage_200':
+    case 'damage_250':
+    case 'mega_damage':
+      const mult = skill.effect === 'damage_150' ? 1.5 : 
+                   skill.effect === 'damage_200' ? 2 : 
+                   skill.effect === 'damage_250' ? 2.5 : 3.5;
+      const stats = getTeamStats();
+      let dmg = Math.floor(stats.atk * mult);
+      battle.enemyHp -= dmg;
+      updateEnemyHpUI();
+      showDamagePopup(dmg, true, true);
+      addLog(` 技能造成 ${dmg} 点伤害！`, 'damage');
+      break;
+    case 'heal':
+    case 'heal_big':
+      const healAmt = skill.effect === 'heal' ? 0.1 : 0.3;
+      const heal = Math.floor(battle.teamMaxHp * healAmt);
+      battle.teamHp = Math.min(battle.teamMaxHp, battle.teamHp + heal);
+      addLog(` 恢复 ${heal} 点血量！`, 'heal');
+      break;
+    case 'next_crit':
+      battle.nextCrit = true;
+      addLog(' 下次攻击必定暴击！', 'skill');
+      break;
+    case 'ultimate':
+      const ultStats = getTeamStats();
+      let ultDmg = Math.floor(ultStats.atk * 3);
+      battle.enemyHp -= ultDmg;
+      updateEnemyHpUI();
+      showDamagePopup(ultDmg, true, true);
+      const ultHeal = Math.floor(battle.teamMaxHp * 0.5);
+      battle.teamHp = Math.min(battle.teamMaxHp, battle.teamHp + ultHeal);
+      addLog(` 月蚀！造成 ${ultDmg} 伤害，恢复 ${ultHeal} 血量！`, 'skill');
+      break;
+    default:
+      addLog(' 技能发动！', 'skill');
+  }
+  
+  if (battle.enemyHp <= 0) {
+    addLog(` ${battle.currentEnemy.name} 被击败！`, 'info');
+    battle.enemyIndex++;
+    setTimeout(spawnEnemy, 800);
+  } else {
+    setTimeout(enemyAttack, 500);
+  }
+}
+
+function enemyAttack() {
+  if (!battle.active || battle.enemyHp <= 0) return;
+  
+  const stats = getTeamStats();
+  let damage = Math.max(1, battle.currentEnemy.atk - stats.def);
+  
+  battle.teamHp -= damage;
+  showDamagePopup(damage, false, false);
+  addLog(`${battle.currentEnemy.emoji} 敌人造成 ${damage} 点伤害！`, 'damage');
+  
+  if (battle.teamHp <= 0) {
+    battleDefeat();
+  }
+}
+
+function battleVictory() {
+  battle.active = false;
+  
+  // Calculate rewards
+  const goldEarned = battle.stage.enemies.reduce((s, e) => s + e.gold, 0);
+  gameState.gold += goldEarned;
+  
+  if (!gameState.stagesCleared.includes(battle.stage.id)) {
+    gameState.stagesCleared.push(battle.stage.id);
+  }
+  
+  saveGame();
+  
+  const result = document.getElementById('battle-result');
+  document.getElementById('br-title').textContent = ' 胜利！';
+  document.getElementById('br-title').className = 'result-title victory';
+  document.getElementById('br-rewards').innerHTML = `
+    <div> ${battle.stage.name} 通关！</div>
+    <div> 获得 ${goldEarned} 金币</div>
+  `;
+  result.classList.add('show');
+  
+  createConfetti();
+}
+
+function battleDefeat() {
+  battle.active = false;
+  
+  const result = document.getElementById('battle-result');
+  document.getElementById('br-title').textContent = ' 失败...';
+  document.getElementById('br-title').className = 'result-title defeat';
+  document.getElementById('br-rewards').innerHTML = '<div>再接再厉！</div>';
+  result.classList.add('show');
+}
+
+function closeBattleResult() {
+  document.getElementById('battle-result').classList.remove('show');
+  document.getElementById('stage-select').style.display = 'block';
+  document.getElementById('battle-view').style.display = 'none';
+  document.getElementById('btn-skill').disabled = false;
+  updateAllUI();
+}
+
+function addLog(text, type) {
+  const log = document.getElementById('battle-log');
+  const entry = document.createElement('div');
+  entry.className = `log-entry log-${type}`;
+  entry.textContent = text;
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+}
+
+function showDamagePopup(amount, isCrit, isEnemy) {
+  const popup = document.createElement('div');
+  popup.className = 'damage-popup';
+  popup.textContent = isCrit ? `${amount}` : `-${amount}`;
+  popup.style.color = isEnemy ? '#ef4444' : '#ff6b6b';
+  popup.style.left = isEnemy ? '60%' : '40%';
+  popup.style.top = '25%';
+  document.body.appendChild(popup);
+  setTimeout(() => popup.remove(), 1000);
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+
+function showToast(message) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function createConfetti() {
+  const colors = ['#ffd700', '#ff8c00', '#ff6347', '#9370db', '#00ced1'];
+  for (let i = 0; i < 50; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.left = Math.random() * 100 + 'vw';
+    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.animationDelay = Math.random() * 2 + 's';
+    document.body.appendChild(confetti);
+    setTimeout(() => confetti.remove(), 5000);
+  }
+}
+
+// ═══════════════════════════════════════════
+// EVENT LISTENERS
+// ═══════════════════════════════════════════
+
+document.getElementById('explore-btn').onclick = explore;
+document.getElementById('daily-btn').onclick = dailyDraw;
+document.getElementById('btn-attack').onclick = attack;
+document.getElementById('btn-skill').onclick = useSkill;
+
+document.getElementById('modal').onclick = (e) => {
+  if (e.target.id === 'modal') {
+    document.getElementById('modal').classList.remove('show');
+  }
+};
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab + '-section').classList.add('active');
+  };
+});
+
+document.querySelectorAll('.team-slot').forEach(slot => {
+  slot.onclick = () => openPicker(parseInt(slot.dataset.slot));
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+
+loadGame();
+</script>
+
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

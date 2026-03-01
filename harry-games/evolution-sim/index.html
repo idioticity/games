@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧬 进化模拟器 | Evolution Simulator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a1a0a;color:#e0e0e0;font-family:'Courier New',monospace;overflow:hidden;user-select:none}
+#mainCanvas{display:block;cursor:crosshair}
+#sidebar{position:fixed;right:0;top:0;width:260px;height:100vh;background:rgba(8,18,8,0.96);border-left:1px solid #2a4a2a;padding:14px;overflow-y:auto;z-index:100;scrollbar-width:thin;scrollbar-color:#2a4a2a transparent}
+#sidebar::-webkit-scrollbar{width:5px}
+#sidebar::-webkit-scrollbar-thumb{background:#2a4a2a;border-radius:3px}
+#sidebar h1{color:#4ae44a;font-size:16px;text-align:center;margin-bottom:10px;text-shadow:0 0 10px rgba(74,228,74,0.3)}
+#sidebar h2{color:#8ab88a;font-size:12px;margin:12px 0 6px;border-bottom:1px solid #1a3a1a;padding-bottom:3px;text-transform:uppercase;letter-spacing:1px}
+.mode-btns{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:8px}
+.mode-btn{padding:7px 4px;background:#1a2a1a;border:1px solid #2a4a2a;color:#8ab88a;font-size:10px;cursor:pointer;border-radius:4px;transition:all .2s;text-align:center}
+.mode-btn:hover{background:#2a3a2a;border-color:#4ae44a}
+.mode-btn.active{background:#1a3a1a;border-color:#4ae44a;color:#4ae44a;box-shadow:0 0 8px rgba(74,228,74,0.2)}
+.speed-btns{display:flex;gap:3px;margin-bottom:8px}
+.speed-btn{flex:1;padding:5px;background:#1a2a1a;border:1px solid #2a4a2a;color:#8ab88a;font-size:11px;cursor:pointer;border-radius:3px;transition:all .2s;text-align:center}
+.speed-btn:hover{background:#2a3a2a}
+.speed-btn.active{background:#1a3a1a;border-color:#4ae44a;color:#4ae44a}
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:11px}
+.stat-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+.slider-group{margin-bottom:8px}
+.slider-group label{display:flex;justify-content:space-between;font-size:10px;color:#6a9a6a;margin-bottom:2px}
+.slider-group label span{color:#8ab88a}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;background:#1a3a1a;border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#4ae44a;border-radius:50%;cursor:pointer}
+.btn-row{display:flex;gap:4px;margin-bottom:6px}
+.ctrl-btn{flex:1;padding:6px;background:#1a2a1a;border:1px solid #2a4a2a;color:#8ab88a;font-size:10px;cursor:pointer;border-radius:3px;transition:all .2s;text-align:center}
+.ctrl-btn:hover{background:#2a3a2a;border-color:#4ae44a}
+.ctrl-btn.danger{border-color:#4a2a2a;color:#b88a8a}
+.ctrl-btn.danger:hover{background:#3a1a1a;border-color:#e44a4a}
+#popGraph{position:fixed;left:10px;bottom:10px;width:420px;height:200px;background:rgba(8,18,8,0.92);border:1px solid #2a4a2a;border-radius:8px;z-index:90;padding:8px}
+#popGraphCanvas{width:100%;height:100%;border-radius:4px}
+#geneGraph{position:fixed;left:10px;bottom:220px;width:420px;height:160px;background:rgba(8,18,8,0.92);border:1px solid #2a4a2a;border-radius:8px;z-index:90;padding:8px;display:none}
+#geneGraphCanvas{width:100%;height:100%;border-radius:4px}
+#creatureInfo{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(8,20,8,0.96);border:1px solid #4ae44a;border-radius:10px;padding:16px;z-index:200;display:none;min-width:260px;box-shadow:0 0 30px rgba(74,228,74,0.15)}
+#creatureInfo h3{color:#4ae44a;font-size:14px;margin-bottom:8px}
+#creatureInfo .info-row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0;border-bottom:1px solid #1a3a1a}
+#creatureInfo .info-row:last-child{border:none}
+.info-label{color:#6a9a6a}
+.info-val{color:#c0e0c0}
+.close-btn{position:absolute;top:8px;right:10px;color:#4ae44a;cursor:pointer;font-size:16px}
+#tooltip{position:fixed;background:rgba(8,20,8,0.95);border:1px solid #2a4a2a;border-radius:5px;padding:6px 10px;font-size:10px;z-index:150;display:none;pointer-events:none}
+#dayNightIndicator{position:fixed;left:440px;bottom:10px;padding:6px 12px;background:rgba(8,18,8,0.9);border:1px solid #2a4a2a;border-radius:20px;font-size:11px;z-index:90}
+#seasonIndicator{position:fixed;left:540px;bottom:10px;padding:6px 12px;background:rgba(8,18,8,0.9);border:1px solid #2a4a2a;border-radius:20px;font-size:11px;z-index:90}
+#notification{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(10,30,10,0.95);border:2px solid #e44a4a;border-radius:12px;padding:20px 30px;font-size:16px;color:#ff6a6a;z-index:300;display:none;text-align:center;animation:notifPulse 0.5s ease}
+@keyframes notifPulse{0%{transform:translate(-50%,-50%) scale(0.8);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.graph-title{color:#6a9a6a;font-size:10px;text-align:center;margin-bottom:2px;letter-spacing:1px}
+#helpOverlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:500;display:none;justify-content:center;align-items:center}
+#helpBox{background:rgba(8,20,8,0.98);border:1px solid #4ae44a;border-radius:12px;padding:24px;max-width:500px;max-height:80vh;overflow-y:auto}
+#helpBox h2{color:#4ae44a;margin-bottom:12px;font-size:16px}
+#helpBox p,#helpBox li{font-size:12px;line-height:1.8;color:#a0c0a0}
+#helpBox kbd{background:#1a3a1a;border:1px solid #2a4a2a;border-radius:3px;padding:1px 5px;font-size:11px;color:#4ae44a}
+#toggleGene{position:fixed;left:10px;bottom:215px;padding:4px 10px;background:rgba(8,18,8,0.9);border:1px solid #2a4a2a;border-radius:3px;font-size:10px;color:#6a9a6a;cursor:pointer;z-index:91}
+#toggleGene:hover{border-color:#4ae44a;color:#4ae44a}
+#toggleTerrain{position:fixed;left:100px;bottom:215px;padding:4px 10px;background:rgba(8,18,8,0.9);border:1px solid #2a4a2a;border-radius:3px;font-size:10px;color:#6a9a6a;cursor:pointer;z-index:91}
+#toggleTerrain:hover{border-color:#4ae44a;color:#4ae44a}
+#toggleTerrain.active{border-color:#4ae44a;color:#4ae44a}
+
+/* === DNA EDITOR PANEL === */
+#dnaEditor{display:none;margin-top:8px;padding:8px;background:rgba(10,25,10,0.8);border:1px solid rgba(74,228,74,0.3);border-radius:8px}
+#dnaEditor h3{color:#4ae44a;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.dna-slider-row{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.dna-slider-row label{font-size:10px;color:#6a9a6a;width:36px;flex-shrink:0}
+.dna-slider-row input[type=range]{flex:1;height:3px}
+.dna-slider-row .dna-val{font-size:10px;color:#8ae88a;width:36px;text-align:right;flex-shrink:0}
+.dna-action-row{display:flex;gap:4px;margin-top:6px}
+.dna-action-btn{flex:1;padding:5px 2px;background:#1a2a1a;border:1px solid #2a4a2a;color:#8ab88a;font-size:10px;cursor:pointer;border-radius:3px;transition:all .2s;text-align:center}
+.dna-action-btn:hover{background:#2a3a2a;border-color:#4ae44a;color:#4ae44a}
+.dna-action-btn.clone{border-color:#4a8a4a;color:#4ae44a}
+.dna-action-btn.boost{border-color:#8a8a2a;color:#eaea4a}
+.dna-action-btn.kill{border-color:#4a2a2a;color:#ea4a4a}
+
+/* === FAMILY TREE PANEL === */
+#familyTreePanel{position:fixed;left:440px;bottom:220px;width:380px;height:200px;background:rgba(8,18,8,0.94);border:1px solid #2a4a2a;border-radius:8px;z-index:90;padding:8px;display:none}
+#familyTreePanel .graph-title{color:#6a9a6a;font-size:10px;text-align:center;margin-bottom:2px;letter-spacing:1px}
+#familyTreeCanvas{width:100%;height:100%;border-radius:4px}
+#toggleTree{position:fixed;left:190px;bottom:215px;padding:4px 10px;background:rgba(8,18,8,0.9);border:1px solid #2a4a2a;border-radius:3px;font-size:10px;color:#6a9a6a;cursor:pointer;z-index:91}
+#toggleTree:hover{border-color:#4ae44a;color:#4ae44a}
+#toggleTree.active{border-color:#4ae44a;color:#4ae44a}
+
+/* === LINEAGE INFO === */
+.lineage-row{font-size:10px;color:#5a8a5a;padding:1px 0}
+.lineage-row .gen-badge{display:inline-block;background:#1a3a1a;border:1px solid #2a4a2a;border-radius:3px;padding:0 4px;font-size:9px;color:#4ae44a;margin-left:4px}
+</style>
+</head>
+<body>
+<canvas id="mainCanvas"></canvas>
+
+<div id="sidebar">
+  <h1>🧬 进化模拟器</h1>
+
+  <h2>🎮 模式</h2>
+  <div class="mode-btns">
+    <div class="mode-btn active" data-mode="natural">🌊 自然演化</div>
+    <div class="mode-btn" data-mode="lab">🔬 实验室</div>
+    <div class="mode-btn" data-mode="disaster">💥 灾难</div>
+    <div class="mode-btn" data-mode="arena">⚔️ 竞技场</div>
+  </div>
+
+  <h2>⏱️ 速度</h2>
+  <div class="speed-btns">
+    <div class="speed-btn active" data-speed="1">1x</div>
+    <div class="speed-btn" data-speed="2">2x</div>
+    <div class="speed-btn" data-speed="5">5x</div>
+    <div class="speed-btn" data-speed="10">10x</div>
+  </div>
+
+  <h2>📊 种群统计</h2>
+  <div class="stat-row"><span><span class="stat-dot" style="background:#4a4"></span>植物</span><span id="statPlants">0</span></div>
+  <div class="stat-row"><span><span class="stat-dot" style="background:#4ac"></span>草食动物</span><span id="statHerbs">0</span></div>
+  <div class="stat-row"><span><span class="stat-dot" style="background:#e64"></span>肉食动物</span><span id="statCarns">0</span></div>
+  <div class="stat-row"><span><span class="stat-dot" style="background:#a6c"></span>杂食动物</span><span id="statOmnis">0</span></div>
+  <div class="stat-row"><span><span class="stat-dot" style="background:#a84"></span>腐食动物</span><span id="statScavs">0</span></div>
+  <div class="stat-row"><span>总数</span><span id="statTotal">0</span></div>
+  <div class="stat-row"><span>世代</span><span id="statGen">0</span></div>
+  <div class="stat-row"><span>时间</span><span id="statTime">0:00</span></div>
+
+  <h2>🔧 参数调节</h2>
+  <div class="slider-group">
+    <label>变异率 <span id="valMutation">5%</span></label>
+    <input type="range" id="sliderMutation" min="0" max="30" value="5">
+  </div>
+  <div class="slider-group">
+    <label>食物密度 <span id="valFood">50%</span></label>
+    <input type="range" id="sliderFood" min="10" max="100" value="50">
+  </div>
+  <div class="slider-group">
+    <label>植物生长率 <span id="valGrowth">50%</span></label>
+    <input type="range" id="sliderGrowth" min="10" max="100" value="50">
+  </div>
+  <div class="slider-group">
+    <label>初始草食数 <span id="valInitHerb">30</span></label>
+    <input type="range" id="sliderInitHerb" min="5" max="100" value="30">
+  </div>
+  <div class="slider-group">
+    <label>初始肉食数 <span id="valInitCarn">10</span></label>
+    <input type="range" id="sliderInitCarn" min="2" max="50" value="10">
+  </div>
+
+  <h2>🎛️ 控制</h2>
+  <div class="btn-row">
+    <div class="ctrl-btn" id="btnPause">⏸️ 暂停</div>
+    <div class="ctrl-btn" id="btnReset">🔄 重置</div>
+  </div>
+  <div class="btn-row">
+    <div class="ctrl-btn" id="btnHelp">❓ 帮助</div>
+    <div class="ctrl-btn" id="btnGeneGraph">📈 基因图</div>
+  </div>
+
+  <div id="labControls" style="display:none">
+    <h2>🔬 实验室工具</h2>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnPlaceHerb">+🟢 草食</div>
+      <div class="ctrl-btn" id="btnPlaceCarn">+🔴 肉食</div>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnPlaceOmni">+🟣 杂食</div>
+      <div class="ctrl-btn" id="btnPlaceScav">+🟤 腐食</div>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnPlacePlant">+🌱 植物x10</div>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnClearAll" style="border-color:#4a2a2a;color:#b88a8a">🗑️ 清空</div>
+    </div>
+  </div>
+
+  <div id="disasterControls" style="display:none">
+    <h2>💥 灾难控制</h2>
+    <div class="slider-group">
+      <label>灾难间隔(秒) <span id="valDisasterInterval">30</span></label>
+      <input type="range" id="sliderDisasterInterval" min="10" max="120" value="30">
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn danger" id="btnFamine">🥀 饥荒</div>
+      <div class="ctrl-btn danger" id="btnPlague">🦠 瘟疫</div>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn danger" id="btnMeteor">☄️ 陨石</div>
+      <div class="ctrl-btn danger" id="btnMutagen">🧪 变异剂</div>
+    </div>
+  </div>
+
+  <div id="arenaControls" style="display:none">
+    <h2>⚔️ 竞技场</h2>
+    <div class="stat-row"><span style="color:#4af">🔵 蓝队</span><span id="statBlue">0</span></div>
+    <div class="stat-row"><span style="color:#f64">🔴 红队</span><span id="statRed">0</span></div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnStartArena">🏁 开始对决</div>
+    </div>
+  </div>
+
+  <div id="selectedInfo" style="display:none">
+    <h2>🔍 选中生物</h2>
+    <div class="stat-row"><span class="info-label">类型</span><span id="selType" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">能量</span><span id="selEnergy" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">年龄</span><span id="selAge" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">后代</span><span id="selOffspring" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">速度基因</span><span id="selSpeed" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">大小基因</span><span id="selSize" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">感知基因</span><span id="selPerc" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">攻击基因</span><span id="selAtk" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">效率基因</span><span id="selEff" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">世代</span><span id="selGen" class="info-val">-</span></div>
+    <div class="stat-row"><span class="info-label">ID</span><span id="selId" class="info-val">-</span></div>
+    <div class="lineage-row" id="selLineage" style="display:none">
+      <span class="info-label">家系</span>: <span id="selLineageText">-</span>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnFollow">📍 跟踪 (F)</div>
+      <div class="ctrl-btn" id="btnDeselect">✖ 取消</div>
+    </div>
+    <div class="btn-row">
+      <div class="ctrl-btn" id="btnShowTree" style="display:none">🌳 家族树</div>
+      <div class="ctrl-btn" id="btnEditDNA" style="display:none">🧬 编辑DNA</div>
+    </div>
+
+    <!-- DNA Editor (hidden by default) -->
+    <div id="dnaEditor">
+      <h3>🧬 DNA 编辑器</h3>
+      <div class="dna-slider-row"><label>速度</label><input type="range" id="dnaSpeed" min="0.3" max="5" step="0.1"><span class="dna-val" id="dnaSpeedVal">-</span></div>
+      <div class="dna-slider-row"><label>大小</label><input type="range" id="dnaSize" min="2" max="22" step="0.5"><span class="dna-val" id="dnaSizeVal">-</span></div>
+      <div class="dna-slider-row"><label>感知</label><input type="range" id="dnaPerc" min="20" max="300" step="5"><span class="dna-val" id="dnaPercVal">-</span></div>
+      <div class="dna-slider-row"><label>攻击</label><input type="range" id="dnaAtk" min="0" max="1" step="0.05"><span class="dna-val" id="dnaAtkVal">-</span></div>
+      <div class="dna-slider-row"><label>效率</label><input type="range" id="dnaEff" min="0.1" max="0.9" step="0.05"><span class="dna-val" id="dnaEffVal">-</span></div>
+      <div class="dna-action-row">
+        <div class="dna-action-btn clone" id="btnClone">🧫 克隆</div>
+        <div class="dna-action-btn boost" id="btnSuperMutate">⚡ 超级变异</div>
+        <div class="dna-action-btn kill" id="btnKillCreature">💀 消灭</div>
+      </div>
+      <div class="dna-action-row">
+        <div class="dna-action-btn clone" id="btnCloneArmy">👥 克隆x5</div>
+        <div class="dna-action-btn" id="btnHealFull">💚 满血</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="popGraph">
+  <div class="graph-title">📊 种群动态 (Lotka-Volterra)</div>
+  <canvas id="popGraphCanvas"></canvas>
+</div>
+
+<div id="geneGraph">
+  <div class="graph-title">🧬 平均基因趋势</div>
+  <canvas id="geneGraphCanvas"></canvas>
+</div>
+
+<div id="familyTreePanel">
+  <div class="graph-title">🌳 家族谱系树</div>
+  <span class="close-btn" onclick="toggleFamilyTree()" title="关闭">✕</span>
+  <canvas id="familyTreeCanvas"></canvas>
+</div>
+
+<div id="toggleGene" onclick="toggleGeneGraph()">📈 基因图表</div>
+<div id="toggleTerrain" onclick="toggleTerrain()">🗺️ 地形</div>
+<div id="toggleTree" onclick="toggleFamilyTree()">🌳 家族树</div>
+
+<div id="dayNightIndicator">☀️ 白天</div>
+<div id="seasonIndicator">🌸 春</div>
+
+<div id="notification"></div>
+
+<div id="helpOverlay" onclick="this.style.display='none'">
+  <div id="helpBox" onclick="event.stopPropagation()">
+    <h2>🧬 进化模拟器 - 操作说明</h2>
+    <p><strong>基本操作：</strong></p>
+    <ul>
+      <li><kbd>WASD</kbd> / 鼠标拖拽 — 移动视角</li>
+      <li><kbd>滚轮</kbd> — 缩放</li>
+      <li><kbd>左键</kbd>点击生物 — 查看详情</li>
+      <li><kbd>右键</kbd> — 放置食物</li>
+      <li><kbd>空格</kbd> — 暂停/继续</li>
+      <li><kbd>1-4</kbd> — 速度 (1x/2x/5x/10x)</li>
+      <li><kbd>F</kbd> — 跟踪选中生物</li>
+      <li><kbd>G</kbd> — 切换基因图表</li>
+      <li><kbd>T</kbd> — 切换地形显示</li>
+      <li><kbd>L</kbd> — 切换家族树面板</li>
+      <li><kbd>H</kbd> — 帮助</li>
+      <li><kbd>Esc</kbd> — 关闭弹窗/取消选中</li>
+    </ul>
+    <p style="margin-top:10px"><strong>食物链：</strong></p>
+    <p>🌱植物 → 🟢草食动物 → 🔴肉食动物<br>🟣杂食动物可以吃植物和草食动物（但效率较低）<br>🟤腐食动物吃尸体为主，也能吃植物（30%效率），会逃避肉食动物</p>
+    <p style="margin-top:10px"><strong>遗传系统：</strong></p>
+    <p>每个生物都有DNA（速度、大小、感知、攻击、效率等基因）。<br>繁殖时，如果附近有同类伴侣，后代通过交叉繁殖获得双亲混合基因。<br>偶尔草食或肉食动物会突变为杂食动物，肉食动物极少数会突变为腐食动物。<br>非植物死亡后变为尸体，约500 tick后腐烂消失。<br>适者生存——不适应环境的基因会被自然淘汰。</p>
+    <p style="margin-top:10px"><strong>地形系统：</strong></p>
+    <p>🟩草地(正常) 🟦水域(减速,边缘多植物) 🟫山脉(不可通行) 🟨沙漠(少食物)<br>山脉形成天然屏障，促进地理隔离和物种分化！</p>
+    <p style="margin-top:10px"><strong>季节循环：</strong></p>
+    <p>🌸春(植物+50%) → ☀️夏(正常) → 🍂秋(植物减缓) → ❄️冬(植物-70%,移动耗能+)<br>季节变化造成种群自然波动，非常有教育意义！</p>
+    <p style="margin-top:10px"><strong>种群曲线：</strong></p>
+    <p>观察经典的Lotka-Volterra捕食者-猎物震荡！<br>当猎物增多→捕食者增多→猎物减少→捕食者减少→循环往复</p>
+    <p style="margin-top:10px"><strong>🧬 DNA编辑器 (新!)：</strong></p>
+    <p>选中生物后点击"🧬 编辑DNA"→ 用滑块实时修改基因！<br>
+    🧫 克隆：复制选中生物（带微小变异）<br>
+    👥 克隆x5：批量复制创建克隆军团<br>
+    ⚡ 超级变异：随机大幅改变所有基因<br>
+    💚 满血：恢复满能量<br>
+    💀 消灭：直接杀死选中生物</p>
+    <p style="margin-top:10px"><strong>🌳 家族树 (新!)：</strong></p>
+    <p>选中生物后点击"🌳 家族树"查看血统谱系！<br>
+    系统会追踪每个生物的父母和后代。<br>
+    左边是祖先链，右边是存活的后代。<br>
+    † 标记表示该祖先已死亡（但血脉延续！）</p>
+    <p style="margin-top:10px;color:#6a9a6a;cursor:pointer" onclick="document.getElementById('helpOverlay').style.display='none'">点击任意处关闭</p>
+  </div>
+</div>
+
+<script>
+// ===== CONFIGURATION =====
+const WORLD_W = 5000, WORLD_H = 5000;
+const CELL_SIZE = 60;
+const MAX_CREATURES = 2500;
+const PLANT_MAX = 800;
+const TERRAIN_COLS = 50, TERRAIN_ROWS = 50;
+const TERRAIN_CELL = WORLD_W / TERRAIN_COLS; // 100
+const SEASON_LENGTH = 500; // ticks per season
+
+const CFG = {
+  mutationRate: 0.05,
+  foodDensity: 0.5,
+  plantGrowthRate: 0.5,
+  initHerbs: 30,
+  initCarns: 10,
+  simSpeed: 1,
+  paused: false,
+  mode: 'natural',
+  dayLength: 600,
+  disasterInterval: 30,
+  placeTool: null,
+  showTerrain: true
+};
+
+// ===== TERRAIN =====
+function generateTerrain() {
+  // Create value noise grid
+  const noise = [];
+  for (let y = 0; y <= TERRAIN_ROWS; y++) {
+    noise[y] = [];
+    for (let x = 0; x <= TERRAIN_COLS; x++) {
+      noise[y][x] = Math.random();
+    }
+  }
+  // Smooth 4 passes
+  for (let pass = 0; pass < 4; pass++) {
+    for (let y = 1; y < TERRAIN_ROWS; y++) {
+      for (let x = 1; x < TERRAIN_COLS; x++) {
+        noise[y][x] = (noise[y-1][x] + noise[y+1][x] + noise[y][x-1] + noise[y][x+1] + noise[y][x] * 2) / 6;
+      }
+    }
+  }
+  // Map to terrain types: 0=grassland, 1=water, 2=mountain, 3=desert
+  const grid = [];
+  for (let y = 0; y < TERRAIN_ROWS; y++) {
+    grid[y] = [];
+    for (let x = 0; x < TERRAIN_COLS; x++) {
+      const v = noise[y][x];
+      if (v < 0.22) grid[y][x] = 1; // water
+      else if (v > 0.82) grid[y][x] = 2; // mountain
+      else if (v > 0.68) grid[y][x] = 3; // desert
+      else grid[y][x] = 0; // grassland
+    }
+  }
+  return grid;
+}
+
+function getTerrainAt(x, y) {
+  const col = Math.floor(x / TERRAIN_CELL);
+  const row = Math.floor(y / TERRAIN_CELL);
+  if (row < 0 || row >= TERRAIN_ROWS || col < 0 || col >= TERRAIN_COLS) return 0;
+  return world.terrain[row][col];
+}
+
+let terrainCanvas = null;
+function renderTerrainCache() {
+  terrainCanvas = document.createElement('canvas');
+  terrainCanvas.width = TERRAIN_COLS;
+  terrainCanvas.height = TERRAIN_ROWS;
+  const tc = terrainCanvas.getContext('2d');
+  for (let y = 0; y < TERRAIN_ROWS; y++) {
+    for (let x = 0; x < TERRAIN_COLS; x++) {
+      const t = world.terrain[y][x];
+      if (t === 0) tc.fillStyle = 'rgba(20,50,20,0.15)'; // grassland - subtle
+      else if (t === 1) tc.fillStyle = 'rgba(30,70,160,0.35)'; // water
+      else if (t === 2) tc.fillStyle = 'rgba(110,90,70,0.5)'; // mountain
+      else tc.fillStyle = 'rgba(170,150,60,0.25)'; // desert
+      tc.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
+// ===== SEASONS =====
+const SEASONS = [
+  { name: '春', icon: '🌸', plantMult: 1.5, reprBoost: 1.3, moveCostMult: 1.0, borderColor: '#4a6a4a' },
+  { name: '夏', icon: '☀️', plantMult: 1.0, reprBoost: 1.0, moveCostMult: 1.0, borderColor: '#6a6a2a' },
+  { name: '秋', icon: '🍂', plantMult: 0.6, reprBoost: 0.8, moveCostMult: 1.0, borderColor: '#6a4a2a' },
+  { name: '冬', icon: '❄️', plantMult: 0.3, reprBoost: 0.5, moveCostMult: 1.3, borderColor: '#2a4a6a' }
+];
+
+// ===== SPATIAL HASH =====
+class SpatialHash {
+  constructor(cellSize) {
+    this.cellSize = cellSize;
+    this.cells = new Map();
+  }
+  clear() { this.cells.clear(); }
+  _key(x, y) {
+    return ((x / this.cellSize | 0) * 73856093) ^ ((y / this.cellSize | 0) * 19349663);
+  }
+  insert(entity) {
+    const k = this._key(entity.x, entity.y);
+    let cell = this.cells.get(k);
+    if (!cell) { cell = []; this.cells.set(k, cell); }
+    cell.push(entity);
+  }
+  query(x, y, radius) {
+    const results = [];
+    const cs = this.cellSize;
+    const x0 = (x - radius) / cs | 0, x1 = (x + radius) / cs | 0;
+    const y0 = (y - radius) / cs | 0, y1 = (y + radius) / cs | 0;
+    const r2 = radius * radius;
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        const k = (cx * 73856093) ^ (cy * 19349663);
+        const cell = this.cells.get(k);
+        if (cell) {
+          for (let i = 0; i < cell.length; i++) {
+            const e = cell[i];
+            const dx = e.x - x, dy = e.y - y;
+            if (dx * dx + dy * dy <= r2) results.push(e);
+          }
+        }
+      }
+    }
+    return results;
+  }
+}
+
+// ===== DNA =====
+function createDNA(type, base) {
+  if (base) return {...base};
+  if (type === 'plant') return {
+    size: 3 + Math.random() * 4,
+    growthRate: 0.3 + Math.random() * 0.4,
+    seedRange: 30 + Math.random() * 50,
+    colorR: 20 + Math.random() * 40 | 0,
+    colorG: 140 + Math.random() * 80 | 0,
+    colorB: 20 + Math.random() * 40 | 0
+  };
+  if (type === 'herbivore') return {
+    speed: 0.8 + Math.random() * 1.2,
+    size: 5 + Math.random() * 6,
+    perception: 60 + Math.random() * 80,
+    attack: 0.1 + Math.random() * 0.3,
+    efficiency: 0.4 + Math.random() * 0.3,
+    reproThreshold: 0.6 + Math.random() * 0.2,
+    colorR: 20 + Math.random() * 60 | 0,
+    colorG: 140 + Math.random() * 80 | 0,
+    colorB: 180 + Math.random() * 60 | 0
+  };
+  if (type === 'omnivore') return {
+    speed: 1.0 + Math.random() * 1.3,
+    size: 6 + Math.random() * 7,
+    perception: 70 + Math.random() * 90,
+    attack: 0.3 + Math.random() * 0.4,
+    efficiency: 0.3 + Math.random() * 0.25,
+    reproThreshold: 0.6 + Math.random() * 0.2,
+    colorR: 130 + Math.random() * 50 | 0,
+    colorG: 40 + Math.random() * 60 | 0,
+    colorB: 160 + Math.random() * 60 | 0
+  };
+  if (type === 'scavenger') return {
+    speed: 0.9 + Math.random() * 1.1,
+    size: 6 + Math.random() * 6,
+    perception: 90 + Math.random() * 100,
+    attack: 0.1 + Math.random() * 0.2,
+    efficiency: 0.4 + Math.random() * 0.3,
+    reproThreshold: 0.6 + Math.random() * 0.2,
+    colorR: 140 + Math.random() * 50 | 0,
+    colorG: 100 + Math.random() * 40 | 0,
+    colorB: 30 + Math.random() * 30 | 0
+  };
+  return { // carnivore
+    speed: 1.2 + Math.random() * 1.5,
+    size: 7 + Math.random() * 8,
+    perception: 80 + Math.random() * 100,
+    attack: 0.5 + Math.random() * 0.5,
+    efficiency: 0.3 + Math.random() * 0.3,
+    reproThreshold: 0.6 + Math.random() * 0.2,
+    colorR: 180 + Math.random() * 60 | 0,
+    colorG: 40 + Math.random() * 80 | 0,
+    colorB: 10 + Math.random() * 40 | 0
+  };
+}
+
+function mutateDNA(dna, type, rate) {
+  const d = {...dna};
+  const m = rate || CFG.mutationRate;
+  const mutate = (v, min, max) => {
+    if (Math.random() < m) {
+      let delta = (Math.random() - 0.5) * 2 * m * (max - min);
+      if (Math.random() < 0.02) delta *= 5; // rare big mutation
+      return Math.max(min, Math.min(max, v + delta));
+    }
+    return v;
+  };
+  const mutateInt = (v, min, max) => Math.round(mutate(v, min, max));
+
+  if (type === 'plant') {
+    d.size = mutate(d.size, 2, 10);
+    d.growthRate = mutate(d.growthRate, 0.1, 1.0);
+    d.seedRange = mutate(d.seedRange, 15, 120);
+    d.colorR = mutateInt(d.colorR, 0, 80);
+    d.colorG = mutateInt(d.colorG, 100, 220);
+    d.colorB = mutateInt(d.colorB, 0, 80);
+  } else if (type === 'herbivore') {
+    d.speed = mutate(d.speed, 0.3, 4.0);
+    d.size = mutate(d.size, 3, 18);
+    d.perception = mutate(d.perception, 20, 250);
+    d.attack = mutate(d.attack, 0, 0.8);
+    d.efficiency = mutate(d.efficiency, 0.2, 0.9);
+    d.reproThreshold = mutate(d.reproThreshold, 0.3, 0.95);
+    d.colorR = mutateInt(d.colorR, 0, 100);
+    d.colorG = mutateInt(d.colorG, 80, 220);
+    d.colorB = mutateInt(d.colorB, 120, 255);
+  } else if (type === 'omnivore') {
+    d.speed = mutate(d.speed, 0.4, 4.5);
+    d.size = mutate(d.size, 4, 20);
+    d.perception = mutate(d.perception, 25, 270);
+    d.attack = mutate(d.attack, 0.1, 0.9);
+    d.efficiency = mutate(d.efficiency, 0.15, 0.75);
+    d.reproThreshold = mutate(d.reproThreshold, 0.3, 0.95);
+    d.colorR = mutateInt(d.colorR, 90, 200);
+    d.colorG = mutateInt(d.colorG, 20, 120);
+    d.colorB = mutateInt(d.colorB, 120, 240);
+  } else if (type === 'scavenger') {
+    d.speed = mutate(d.speed, 0.3, 4.0);
+    d.size = mutate(d.size, 4, 18);
+    d.perception = mutate(d.perception, 40, 280);
+    d.attack = mutate(d.attack, 0, 0.6);
+    d.efficiency = mutate(d.efficiency, 0.2, 0.85);
+    d.reproThreshold = mutate(d.reproThreshold, 0.3, 0.95);
+    d.colorR = mutateInt(d.colorR, 100, 200);
+    d.colorG = mutateInt(d.colorG, 60, 160);
+    d.colorB = mutateInt(d.colorB, 10, 80);
+  } else { // carnivore
+    d.speed = mutate(d.speed, 0.5, 5.0);
+    d.size = mutate(d.size, 5, 22);
+    d.perception = mutate(d.perception, 30, 300);
+    d.attack = mutate(d.attack, 0.2, 1.0);
+    d.efficiency = mutate(d.efficiency, 0.15, 0.8);
+    d.reproThreshold = mutate(d.reproThreshold, 0.3, 0.95);
+    d.colorR = mutateInt(d.colorR, 120, 255);
+    d.colorG = mutateInt(d.colorG, 0, 140);
+    d.colorB = mutateInt(d.colorB, 0, 60);
+  }
+  return d;
+}
+
+// ===== DNA CROSSOVER =====
+function crossoverDNA(dna1, dna2, type, rate) {
+  const d = {};
+  const keys = Object.keys(dna1);
+  for (const key of keys) {
+    d[key] = Math.random() < 0.5 ? dna1[key] : dna2[key];
+  }
+  return mutateDNA(d, type, rate);
+}
+
+// ===== CREATURES =====
+let nextId = 0;
+let generation = 0;
+
+// ===== LINEAGE TRACKING =====
+// Store recently deceased creatures for family tree lookups (ring buffer)
+const lineageArchive = new Map(); // id → {id, type, parentId, mateId, generation, dna snapshot}
+const MAX_ARCHIVE = 2000;
+let archiveOrder = []; // for LRU eviction
+
+function archiveCreature(c) {
+  if (lineageArchive.size >= MAX_ARCHIVE) {
+    const oldest = archiveOrder.shift();
+    if (oldest !== undefined) lineageArchive.delete(oldest);
+  }
+  lineageArchive.set(c.id, {
+    id: c.id, type: c.type, parentId: c.parentId, mateId: c.mateId,
+    generation: c.generation,
+    dna: {...c.dna},
+    birthTime: c.birthTime
+  });
+  archiveOrder.push(c.id);
+}
+
+function getAncestors(creatureId, maxDepth) {
+  const chain = [];
+  let id = creatureId;
+  let depth = maxDepth || 8;
+  while (id !== undefined && id !== null && depth > 0) {
+    // Check alive creatures first
+    const alive = world.creatures.find(c => c.id === id);
+    if (alive) {
+      chain.push({id: alive.id, type: alive.type, generation: alive.generation, alive: true, dna: alive.dna, parentId: alive.parentId, mateId: alive.mateId});
+      id = alive.parentId;
+    } else {
+      const archived = lineageArchive.get(id);
+      if (archived) {
+        chain.push({id: archived.id, type: archived.type, generation: archived.generation, alive: false, dna: archived.dna, parentId: archived.parentId, mateId: archived.mateId});
+        id = archived.parentId;
+      } else {
+        break;
+      }
+    }
+    depth--;
+  }
+  return chain;
+}
+
+function getChildren(creatureId) {
+  const kids = [];
+  for (const c of world.creatures) {
+    if (c.alive && c.parentId === creatureId) kids.push(c);
+  }
+  return kids;
+}
+
+function createCreature(type, x, y, dna) {
+  const d = dna || createDNA(type);
+  const maxEnergy = type === 'plant' ? 50 : (type === 'herbivore' ? 100 : (type === 'omnivore' ? 110 : (type === 'scavenger' ? 100 : 120)));
+  return {
+    id: nextId++,
+    type, x, y,
+    vx: 0, vy: 0,
+    angle: Math.random() * Math.PI * 2,
+    dna: d,
+    energy: maxEnergy * (type === 'plant' ? 0.5 : 0.7),
+    maxEnergy,
+    age: 0,
+    maxAge: type === 'plant' ? 2000 + Math.random() * 1000 :
+            (type === 'herbivore' ? 1500 + Math.random() * 500 :
+            (type === 'omnivore' ? 1400 + Math.random() * 500 :
+            (type === 'scavenger' ? 1600 + Math.random() * 600 :
+            1200 + Math.random() * 600))),
+    alive: true,
+    offspringCount: 0,
+    lastAte: 0,
+    wanderAngle: Math.random() * Math.PI * 2,
+    wanderTimer: 0,
+    team: 0, // for arena mode
+    generation: generation,
+    parentId: null,  // lineage tracking
+    mateId: null,    // lineage tracking
+    birthTime: world.time
+  };
+}
+
+// ===== WORLD =====
+const world = {
+  creatures: [],
+  plants: [],
+  herbivores: [],
+  carnivores: [],
+  omnivores: [],
+  scavengers: [],
+  corpses: [],
+  spatialHash: new SpatialHash(CELL_SIZE),
+  time: 0,
+  dayTime: 0,
+  isDay: true,
+  disasterTimer: 0,
+  births: 0,
+  deaths: 0,
+  terrain: [],
+  season: 0,
+  seasonTime: 0,
+
+  init() {
+    this.creatures = [];
+    this.plants = [];
+    this.herbivores = [];
+    this.carnivores = [];
+    this.omnivores = [];
+    this.scavengers = [];
+    this.corpses = [];
+    this.time = 0;
+    this.dayTime = 0;
+    this.births = 0;
+    this.deaths = 0;
+    this.disasterTimer = 0;
+    this.season = 0;
+    this.seasonTime = 0;
+    nextId = 0;
+    generation = 0;
+    popHistory = [];
+    geneHistory = [];
+    selectedCreature = null;
+    followingCreature = false;
+    lineageArchive.clear();
+    archiveOrder = [];
+    dnaEditorOpen = false;
+    if (document.getElementById('dnaEditor')) document.getElementById('dnaEditor').style.display = 'none';
+
+    // Generate terrain
+    this.terrain = generateTerrain();
+    renderTerrainCache();
+
+    if (CFG.mode === 'arena') {
+      this.spawnArena();
+    } else {
+      this.spawnInitial();
+    }
+  },
+
+  spawnInitial() {
+    const plantCount = Math.floor(200 * CFG.foodDensity);
+    for (let i = 0; i < plantCount; i++) {
+      const px = 100 + Math.random() * (WORLD_W - 200);
+      const py = 100 + Math.random() * (WORLD_H - 200);
+      const t = getTerrainAt(px, py);
+      if (t !== 2 && t !== 1) { // not mountain or water
+        this.addCreature('plant', px, py);
+      }
+    }
+    for (let i = 0; i < CFG.initHerbs; i++) {
+      let px, py, t;
+      do {
+        px = 100 + Math.random() * (WORLD_W - 200);
+        py = 100 + Math.random() * (WORLD_H - 200);
+        t = getTerrainAt(px, py);
+      } while (t === 2); // avoid mountains
+      this.addCreature('herbivore', px, py);
+    }
+    for (let i = 0; i < CFG.initCarns; i++) {
+      let px, py, t;
+      do {
+        px = 100 + Math.random() * (WORLD_W - 200);
+        py = 100 + Math.random() * (WORLD_H - 200);
+        t = getTerrainAt(px, py);
+      } while (t === 2);
+      this.addCreature('carnivore', px, py);
+    }
+    // Omnivores emerge through mutation — no initial spawn
+  },
+
+  spawnArena() {
+    const plantCount = Math.floor(300 * CFG.foodDensity);
+    for (let i = 0; i < plantCount; i++) {
+      this.addCreature('plant', 100 + Math.random() * (WORLD_W - 200), 100 + Math.random() * (WORLD_H - 200));
+    }
+    // Blue team - left side, fast + small
+    for (let i = 0; i < 20; i++) {
+      const c = this.addCreature('herbivore', 200 + Math.random() * 800, 500 + Math.random() * (WORLD_H - 1000));
+      c.team = 1;
+      c.dna.speed *= 1.3;
+      c.dna.size *= 0.8;
+      c.dna.colorR = 30; c.dna.colorG = 120; c.dna.colorB = 240;
+    }
+    // Red team - right side, big + strong
+    for (let i = 0; i < 20; i++) {
+      const c = this.addCreature('herbivore', WORLD_W - 1000 + Math.random() * 800, 500 + Math.random() * (WORLD_H - 1000));
+      c.team = 2;
+      c.dna.speed *= 0.8;
+      c.dna.size *= 1.3;
+      c.dna.attack *= 1.5;
+      c.dna.colorR = 240; c.dna.colorG = 80; c.dna.colorB = 50;
+    }
+    // A few carnivores for pressure
+    for (let i = 0; i < 5; i++) {
+      this.addCreature('carnivore', WORLD_W/2 - 200 + Math.random() * 400, WORLD_H/2 - 200 + Math.random() * 400);
+    }
+  },
+
+  addCreature(type, x, y, dna) {
+    if (this.creatures.length >= MAX_CREATURES) return null;
+    const c = createCreature(type, x, y, dna);
+    this.creatures.push(c);
+    if (type === 'plant') this.plants.push(c);
+    else if (type === 'herbivore') this.herbivores.push(c);
+    else if (type === 'omnivore') this.omnivores.push(c);
+    else if (type === 'scavenger') this.scavengers.push(c);
+    else this.carnivores.push(c);
+    return c;
+  },
+
+  update(dt) {
+    if (CFG.paused) return;
+    const steps = CFG.simSpeed;
+    for (let s = 0; s < steps; s++) {
+      this._step(dt / steps);
+    }
+  },
+
+  _step(dt) {
+    this.time += dt;
+    this.dayTime = (this.dayTime + dt) % CFG.dayLength;
+    this.isDay = this.dayTime < CFG.dayLength * 0.6;
+
+    // Season update
+    this.seasonTime += dt;
+    if (this.seasonTime >= SEASON_LENGTH) {
+      this.seasonTime -= SEASON_LENGTH;
+      this.season = (this.season + 1) % 4;
+    }
+    const season = SEASONS[this.season];
+
+    // Disaster mode
+    if (CFG.mode === 'disaster') {
+      this.disasterTimer += dt;
+      if (this.disasterTimer > CFG.disasterInterval * 60) {
+        this.disasterTimer = 0;
+        this.randomDisaster();
+      }
+    }
+
+    // Rebuild spatial hash
+    this.spatialHash.clear();
+    for (let i = 0; i < this.creatures.length; i++) {
+      if (this.creatures[i].alive) this.spatialHash.insert(this.creatures[i]);
+    }
+
+    // Update all creatures
+    for (let i = 0; i < this.creatures.length; i++) {
+      const c = this.creatures[i];
+      if (!c.alive) continue;
+
+      c.age += dt;
+      // Winter kills weak creatures faster
+      if (this.season === 3 && c.type !== 'plant' && c.energy < c.maxEnergy * 0.15 && Math.random() < 0.001) {
+        c.alive = false; this.deaths++; continue;
+      }
+      if (c.age > c.maxAge) { c.alive = false; this.deaths++; continue; }
+
+      if (c.type === 'plant') this._updatePlant(c, dt, season);
+      else if (c.type === 'herbivore') this._updateHerbivore(c, dt, season);
+      else if (c.type === 'omnivore') this._updateOmnivore(c, dt, season);
+      else if (c.type === 'scavenger') this._updateScavenger(c, dt, season);
+      else this._updateCarnivore(c, dt, season);
+    }
+
+    // Plant regrowth with season modifier
+    const alivePlants = this.plants.filter(p => p.alive).length;
+    if (alivePlants < PLANT_MAX * CFG.foodDensity && Math.random() < 0.03 * CFG.plantGrowthRate * season.plantMult) {
+      const margin = 100;
+      const px = margin + Math.random() * (WORLD_W - margin*2);
+      const py = margin + Math.random() * (WORLD_H - margin*2);
+      const t = getTerrainAt(px, py);
+      // Plants don't grow on mountains; slow on desert; bonus near water edges
+      if (t !== 2) {
+        if (t === 1) {
+          // Water: only grow on edges (check if adjacent cell is land)
+          const col = Math.floor(px / TERRAIN_CELL);
+          const row = Math.floor(py / TERRAIN_CELL);
+          let nearLand = false;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const nr = row + dy, nc = col + dx;
+            if (nr >= 0 && nr < TERRAIN_ROWS && nc >= 0 && nc < TERRAIN_COLS && this.terrain[nr][nc] === 0) nearLand = true;
+          }
+          if (nearLand && Math.random() < 0.3) this.addCreature('plant', px, py);
+        } else if (t === 3) {
+          if (Math.random() < 0.3) this.addCreature('plant', px, py); // desert: less plants
+        } else {
+          this.addCreature('plant', px, py);
+        }
+      }
+    }
+
+    // Create corpses from dead non-plants BEFORE filtering
+    for (const c of this.creatures) {
+      if (!c.alive && c.type !== 'plant') {
+        archiveCreature(c);
+        const maxE = Math.max(20, c.maxEnergy * 0.7);
+        this.corpses.push({ x: c.x, y: c.y, energy: maxE, maxEnergy: maxE, age: 0, maxAge: 500, size: c.dna.size });
+      }
+    }
+    this.creatures = this.creatures.filter(c => c.alive);
+    this.plants = this.plants.filter(c => c.alive);
+    this.herbivores = this.herbivores.filter(c => c.alive);
+    this.carnivores = this.carnivores.filter(c => c.alive);
+    this.omnivores = this.omnivores.filter(c => c.alive);
+    this.scavengers = this.scavengers.filter(c => c.alive);
+
+    // Decay corpses
+    for (let i = this.corpses.length - 1; i >= 0; i--) {
+      this.corpses[i].age += dt;
+      this.corpses[i].energy *= 0.999;
+      if (this.corpses[i].age > this.corpses[i].maxAge || this.corpses[i].energy <= 0) this.corpses.splice(i, 1);
+    }
+
+    // Extinction recovery
+    if (this.herbivores.length === 0 && this.time > 300) {
+      for (let i = 0; i < 5; i++) {
+        this.addCreature('herbivore', Math.random() * WORLD_W, Math.random() * WORLD_H);
+      }
+    }
+    if (this.carnivores.length === 0 && this.herbivores.length > 20 && this.time > 600) {
+      for (let i = 0; i < 3; i++) {
+        this.addCreature('carnivore', Math.random() * WORLD_W, Math.random() * WORLD_H);
+      }
+    }
+    if (this.scavengers.length === 0 && this.corpses.length > 0 && this.time > 800) {
+      for (let i = 0; i < 3; i++) {
+        this.addCreature('scavenger', Math.random() * WORLD_W, Math.random() * WORLD_H);
+      }
+    }
+  },
+
+  _updatePlant(c, dt, season) {
+    const growMul = this.isDay ? 1.0 : 0.2;
+    const terrain = getTerrainAt(c.x, c.y);
+    let terrainMul = 1.0;
+    if (terrain === 3) terrainMul = 0.4; // desert
+    else if (terrain === 1) terrainMul = 1.5; // water edge plants grow well
+    else if (terrain === 2) { c.alive = false; return; } // mountain kills plants
+
+    c.energy += c.dna.growthRate * dt * 0.15 * growMul * CFG.plantGrowthRate * season.plantMult * terrainMul;
+    if (c.energy > c.maxEnergy) c.energy = c.maxEnergy;
+
+    // Reproduce
+    if (c.energy > c.maxEnergy * 0.85 && this.plants.filter(p => p.alive).length < PLANT_MAX * CFG.foodDensity * 1.5) {
+      if (Math.random() < 0.005 * CFG.plantGrowthRate * growMul * season.plantMult) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = c.dna.seedRange * (0.5 + Math.random() * 0.5);
+        const nx = Math.max(20, Math.min(WORLD_W - 20, c.x + Math.cos(angle) * dist));
+        const ny = Math.max(20, Math.min(WORLD_H - 20, c.y + Math.sin(angle) * dist));
+        const nt = getTerrainAt(nx, ny);
+        if (nt !== 2) { // not mountain
+          const nearby = this.spatialHash.query(nx, ny, 15);
+          if (!nearby.some(n => n.type === 'plant' && n !== c)) {
+            const baby = this.addCreature('plant', nx, ny, mutateDNA(c.dna, 'plant', CFG.mutationRate));
+            if (baby) { baby.parentId = c.id; c.energy *= 0.6; c.offspringCount++; this.births++; }
+          }
+        }
+      }
+    }
+  },
+
+  _moveCreature(c, tx, ty, speed, dt) {
+    const dx = tx - c.x, dy = ty - c.y;
+    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+    c.vx = (dx / dist) * speed;
+    c.vy = (dy / dist) * speed;
+
+    const newX = c.x + c.vx * dt;
+    const newY = c.y + c.vy * dt;
+    const newTerrain = getTerrainAt(newX, newY);
+
+    if (newTerrain === 2) {
+      // Mountain: bounce
+      c.wanderAngle += Math.PI * (0.5 + Math.random());
+      c.wanderTimer = 0;
+    } else {
+      let tMul = 1.0;
+      if (newTerrain === 1) tMul = 0.5; // water slows
+      c.x += c.vx * dt * tMul;
+      c.y += c.vy * dt * tMul;
+    }
+    c.angle = Math.atan2(c.vy, c.vx);
+    c.x = Math.max(10, Math.min(WORLD_W - 10, c.x));
+    c.y = Math.max(10, Math.min(WORLD_H - 10, c.y));
+  },
+
+  _findMate(c, nearby) {
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === c.type && n !== c && n.alive && n.energy > n.maxEnergy * 0.5) {
+        return n;
+      }
+    }
+    return null;
+  },
+
+  _updateHerbivore(c, dt, season) {
+    const nightPenalty = this.isDay ? 1.0 : 0.7;
+    const energyCost = (0.02 + c.dna.speed * 0.015 + c.dna.size * 0.003) * dt * nightPenalty * season.moveCostMult;
+    c.energy -= energyCost;
+    if (c.energy <= 0) { c.alive = false; this.deaths++; return; }
+
+    // Find food
+    const nearby = this.spatialHash.query(c.x, c.y, c.dna.perception * nightPenalty);
+    let closestFood = null, closestDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'plant' && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < closestDist) { closestDist = d; closestFood = n; }
+      }
+    }
+
+    // Flee from carnivores and omnivores
+    let closestThreat = null, threatDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if ((n.type === 'carnivore' || n.type === 'omnivore') && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < threatDist) { threatDist = d; closestThreat = n; }
+      }
+    }
+
+    let tx, ty;
+    if (closestThreat && threatDist < (c.dna.perception * 0.7) ** 2) {
+      // Flee!
+      const dx = c.x - closestThreat.x, dy = c.y - closestThreat.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      tx = c.x + (dx / len) * 50;
+      ty = c.y + (dy / len) * 50;
+    } else if (closestFood) {
+      tx = closestFood.x; ty = closestFood.y;
+    } else {
+      // Wander
+      c.wanderTimer += dt;
+      if (c.wanderTimer > 60 + Math.random() * 60) {
+        c.wanderAngle += (Math.random() - 0.5) * 2;
+        c.wanderTimer = 0;
+      }
+      tx = c.x + Math.cos(c.wanderAngle) * 100;
+      ty = c.y + Math.sin(c.wanderAngle) * 100;
+    }
+
+    // Move toward target
+    const speed = c.dna.speed * nightPenalty;
+    this._moveCreature(c, tx, ty, speed, dt);
+
+    // Eat plant
+    if (closestFood && closestDist < (c.dna.size + closestFood.dna.size + 3) ** 2) {
+      const gain = closestFood.energy * c.dna.efficiency;
+      c.energy = Math.min(c.maxEnergy, c.energy + gain);
+      closestFood.alive = false;
+      c.lastAte = c.age;
+    }
+
+    // Reproduce
+    if (c.energy > c.maxEnergy * c.dna.reproThreshold && this.creatures.length < MAX_CREATURES) {
+      if (Math.random() < 0.003 * season.reprBoost) {
+        const offset = c.dna.size * 2;
+        const nx = c.x + (Math.random() - 0.5) * offset * 2;
+        const ny = c.y + (Math.random() - 0.5) * offset * 2;
+
+        // DNA crossover: look for mate
+        const mate = this._findMate(c, nearby);
+        let childDNA;
+        if (mate) {
+          childDNA = crossoverDNA(c.dna, mate.dna, 'herbivore', CFG.mutationRate);
+          mate.energy *= 0.85;
+        } else {
+          childDNA = mutateDNA(c.dna, 'herbivore', CFG.mutationRate);
+        }
+
+        // Rare mutation to omnivore
+        if (Math.random() < 0.008 * CFG.mutationRate * 10) {
+          const omniDNA = {...childDNA};
+          omniDNA.colorR = 130 + Math.random() * 50 | 0;
+          omniDNA.colorG = 40 + Math.random() * 60 | 0;
+          omniDNA.colorB = 160 + Math.random() * 60 | 0;
+          const baby = this.addCreature('omnivore', nx, ny, omniDNA);
+          if (baby) {
+            baby.team = c.team;
+            baby.generation = c.generation + 1;
+            baby.parentId = c.id;
+            baby.mateId = mate ? mate.id : null;
+            generation = Math.max(generation, baby.generation);
+            c.energy *= 0.45;
+            c.offspringCount++;
+            this.births++;
+          }
+        } else {
+          const baby = this.addCreature('herbivore', nx, ny, childDNA);
+          if (baby) {
+            baby.team = c.team;
+            baby.generation = c.generation + 1;
+            baby.parentId = c.id;
+            baby.mateId = mate ? mate.id : null;
+            generation = Math.max(generation, baby.generation);
+            c.energy *= 0.45;
+            c.offspringCount++;
+            this.births++;
+          }
+        }
+      }
+    }
+  },
+
+  _updateCarnivore(c, dt, season) {
+    const nightBonus = this.isDay ? 1.0 : 1.2;
+    const energyCost = (0.03 + c.dna.speed * 0.02 + c.dna.size * 0.004) * dt * season.moveCostMult;
+    c.energy -= energyCost;
+    if (c.energy <= 0) { c.alive = false; this.deaths++; return; }
+
+    const nearby = this.spatialHash.query(c.x, c.y, c.dna.perception * nightBonus);
+    let closestPrey = null, closestDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if ((n.type === 'herbivore' || n.type === 'omnivore') && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < closestDist) { closestDist = d; closestPrey = n; }
+      }
+    }
+
+    let tx, ty;
+    if (closestPrey) {
+      tx = closestPrey.x; ty = closestPrey.y;
+    } else {
+      c.wanderTimer += dt;
+      if (c.wanderTimer > 40 + Math.random() * 40) {
+        c.wanderAngle += (Math.random() - 0.5) * 2.5;
+        c.wanderTimer = 0;
+      }
+      tx = c.x + Math.cos(c.wanderAngle) * 120;
+      ty = c.y + Math.sin(c.wanderAngle) * 120;
+    }
+
+    const chaseBoost = closestPrey ? 1.3 : 0.8;
+    const speed = c.dna.speed * chaseBoost * nightBonus;
+    this._moveCreature(c, tx, ty, speed, dt);
+
+    // Hunt
+    if (closestPrey && closestDist < (c.dna.size + closestPrey.dna.size) ** 2) {
+      if (c.dna.attack > closestPrey.dna.attack * 0.8 + Math.random() * 0.2) {
+        const gain = closestPrey.energy * c.dna.efficiency * 0.8;
+        c.energy = Math.min(c.maxEnergy, c.energy + gain);
+        closestPrey.alive = false;
+        c.lastAte = c.age;
+      }
+    }
+
+    // Reproduce
+    if (c.energy > c.maxEnergy * c.dna.reproThreshold && this.creatures.length < MAX_CREATURES) {
+      if (Math.random() < 0.002 * season.reprBoost) {
+        const offset = c.dna.size * 2;
+        const nx = c.x + (Math.random() - 0.5) * offset * 2;
+        const ny = c.y + (Math.random() - 0.5) * offset * 2;
+
+        const mate = this._findMate(c, nearby);
+        let childDNA;
+        if (mate) {
+          childDNA = crossoverDNA(c.dna, mate.dna, 'carnivore', CFG.mutationRate);
+          mate.energy *= 0.85;
+        } else {
+          childDNA = mutateDNA(c.dna, 'carnivore', CFG.mutationRate);
+        }
+
+        // Rare mutation to omnivore / scavenger
+        if (Math.random() < 0.006 * CFG.mutationRate * 10) {
+          const omniDNA = {...childDNA};
+          omniDNA.colorR = 130 + Math.random() * 50 | 0;
+          omniDNA.colorG = 40 + Math.random() * 60 | 0;
+          omniDNA.colorB = 160 + Math.random() * 60 | 0;
+          const baby = this.addCreature('omnivore', nx, ny, omniDNA);
+          if (baby) {
+            baby.generation = c.generation + 1;
+            baby.parentId = c.id;
+            baby.mateId = mate ? mate.id : null;
+            generation = Math.max(generation, baby.generation);
+            c.energy *= 0.4;
+            c.offspringCount++;
+            this.births++;
+          }
+        } else if (Math.random() < 0.005 * CFG.mutationRate * 10) {
+          const scavDNA = {...childDNA};
+          scavDNA.colorR = 140 + Math.random() * 60 | 0;
+          scavDNA.colorG = 100 + Math.random() * 50 | 0;
+          scavDNA.colorB = 30 + Math.random() * 40 | 0;
+          const baby = this.addCreature('scavenger', nx, ny, scavDNA);
+          if (baby) {
+            baby.generation = c.generation + 1;
+            baby.parentId = c.id;
+            baby.mateId = mate ? mate.id : null;
+            generation = Math.max(generation, baby.generation);
+            c.energy *= 0.4;
+            c.offspringCount++;
+            this.births++;
+          }
+        } else {
+          const baby = this.addCreature('carnivore', nx, ny, childDNA);
+          if (baby) {
+            baby.generation = c.generation + 1;
+            baby.parentId = c.id;
+            baby.mateId = mate ? mate.id : null;
+            generation = Math.max(generation, baby.generation);
+            c.energy *= 0.4;
+            c.offspringCount++;
+            this.births++;
+          }
+        }
+      }
+    }
+  },
+
+  _updateOmnivore(c, dt, season) {
+    const nightPenalty = this.isDay ? 1.0 : 0.85;
+    const energyCost = (0.025 + c.dna.speed * 0.017 + c.dna.size * 0.0035) * dt * nightPenalty * season.moveCostMult;
+    c.energy -= energyCost;
+    if (c.energy <= 0) { c.alive = false; this.deaths++; return; }
+
+    const nearby = this.spatialHash.query(c.x, c.y, c.dna.perception * nightPenalty);
+
+    // Find closest plant
+    let closestPlant = null, plantDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'plant' && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < plantDist) { plantDist = d; closestPlant = n; }
+      }
+    }
+
+    // Find closest prey (herbivore)
+    let closestPrey = null, preyDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'herbivore' && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < preyDist) { preyDist = d; closestPrey = n; }
+      }
+    }
+
+    // Flee from carnivores (bigger threats)
+    let closestThreat = null, threatDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'carnivore' && n.alive && n.dna.attack > c.dna.attack) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < threatDist) { threatDist = d; closestThreat = n; }
+      }
+    }
+
+    let tx, ty;
+    if (closestThreat && threatDist < (c.dna.perception * 0.5) ** 2) {
+      // Flee from strong carnivore
+      const dx = c.x - closestThreat.x, dy = c.y - closestThreat.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      tx = c.x + (dx / len) * 50;
+      ty = c.y + (dy / len) * 50;
+    } else if (c.energy < c.maxEnergy * 0.5 && closestPrey && preyDist < plantDist * 0.7) {
+      // Hungry and prey is closer: hunt
+      tx = closestPrey.x; ty = closestPrey.y;
+    } else if (closestPlant) {
+      // Default: eat plants (safer)
+      tx = closestPlant.x; ty = closestPlant.y;
+    } else if (closestPrey) {
+      tx = closestPrey.x; ty = closestPrey.y;
+    } else {
+      c.wanderTimer += dt;
+      if (c.wanderTimer > 50 + Math.random() * 50) {
+        c.wanderAngle += (Math.random() - 0.5) * 2.2;
+        c.wanderTimer = 0;
+      }
+      tx = c.x + Math.cos(c.wanderAngle) * 110;
+      ty = c.y + Math.sin(c.wanderAngle) * 110;
+    }
+
+    const chaseBoost = (closestPrey && preyDist < plantDist * 0.7) ? 1.2 : 1.0;
+    const speed = c.dna.speed * nightPenalty * chaseBoost;
+    this._moveCreature(c, tx, ty, speed, dt);
+
+    // Eat plant (70% efficiency of herbivore)
+    if (closestPlant && plantDist < (c.dna.size + closestPlant.dna.size + 3) ** 2) {
+      const gain = closestPlant.energy * c.dna.efficiency * 0.7;
+      c.energy = Math.min(c.maxEnergy, c.energy + gain);
+      closestPlant.alive = false;
+      c.lastAte = c.age;
+    }
+
+    // Hunt herbivore (70% efficiency of carnivore)
+    if (closestPrey && preyDist < (c.dna.size + closestPrey.dna.size) ** 2) {
+      if (c.dna.attack > closestPrey.dna.attack * 0.9 + Math.random() * 0.25) {
+        const gain = closestPrey.energy * c.dna.efficiency * 0.55;
+        c.energy = Math.min(c.maxEnergy, c.energy + gain);
+        closestPrey.alive = false;
+        c.lastAte = c.age;
+      }
+    }
+
+    // Reproduce
+    if (c.energy > c.maxEnergy * c.dna.reproThreshold && this.creatures.length < MAX_CREATURES) {
+      if (Math.random() < 0.0025 * season.reprBoost) {
+        const offset = c.dna.size * 2;
+        const nx = c.x + (Math.random() - 0.5) * offset * 2;
+        const ny = c.y + (Math.random() - 0.5) * offset * 2;
+
+        const mate = this._findMate(c, nearby);
+        let childDNA;
+        if (mate) {
+          childDNA = crossoverDNA(c.dna, mate.dna, 'omnivore', CFG.mutationRate);
+          mate.energy *= 0.85;
+        } else {
+          childDNA = mutateDNA(c.dna, 'omnivore', CFG.mutationRate);
+        }
+
+        const baby = this.addCreature('omnivore', nx, ny, childDNA);
+        if (baby) {
+          baby.team = c.team;
+          baby.generation = c.generation + 1;
+          baby.parentId = c.id;
+          baby.mateId = mate ? mate.id : null;
+          generation = Math.max(generation, baby.generation);
+          c.energy *= 0.42;
+          c.offspringCount++;
+          this.births++;
+        }
+      }
+    }
+  },
+
+  _updateScavenger(c, dt, season) {
+    const nightPenalty = this.isDay ? 1.0 : 0.9;
+    const energyCost = (0.022 + c.dna.speed * 0.016 + c.dna.size * 0.003) * dt * nightPenalty * season.moveCostMult;
+    c.energy -= energyCost;
+    if (c.energy <= 0) { c.alive = false; this.deaths++; return; }
+
+    const nearby = this.spatialHash.query(c.x, c.y, c.dna.perception * nightPenalty);
+
+    // Find closest corpse
+    let closestCorpse = null, corpseDist = Infinity;
+    const corpseRange = (c.dna.perception * nightPenalty) ** 2;
+    for (let i = 0; i < this.corpses.length; i++) {
+      const cp = this.corpses[i];
+      const dx = cp.x - c.x, dy = cp.y - c.y;
+      const d = dx * dx + dy * dy;
+      if (d < corpseDist && d < corpseRange) { corpseDist = d; closestCorpse = cp; }
+    }
+
+    // Find closest plant
+    let closestPlant = null, plantDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'plant' && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < plantDist) { plantDist = d; closestPlant = n; }
+      }
+    }
+
+    // Flee from carnivores
+    let closestThreat = null, threatDist = Infinity;
+    for (let i = 0; i < nearby.length; i++) {
+      const n = nearby[i];
+      if (n.type === 'carnivore' && n.alive) {
+        const dx = n.x - c.x, dy = n.y - c.y;
+        const d = dx * dx + dy * dy;
+        if (d < threatDist) { threatDist = d; closestThreat = n; }
+      }
+    }
+
+    let tx, ty;
+    if (closestThreat && threatDist < (c.dna.perception * 0.5) ** 2) {
+      const dx = c.x - closestThreat.x, dy = c.y - closestThreat.y;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      tx = c.x + (dx / len) * 60;
+      ty = c.y + (dy / len) * 60;
+    } else if (closestCorpse) {
+      tx = closestCorpse.x; ty = closestCorpse.y;
+    } else if (closestPlant) {
+      tx = closestPlant.x; ty = closestPlant.y;
+    } else {
+      c.wanderTimer += dt;
+      if (c.wanderTimer > 55 + Math.random() * 55) {
+        c.wanderAngle += (Math.random() - 0.5) * 2.0;
+        c.wanderTimer = 0;
+      }
+      tx = c.x + Math.cos(c.wanderAngle) * 110;
+      ty = c.y + Math.sin(c.wanderAngle) * 110;
+    }
+
+    const speed = c.dna.speed * nightPenalty;
+    this._moveCreature(c, tx, ty, speed, dt);
+
+    // Eat corpse (high efficiency)
+    if (closestCorpse && corpseDist < (c.dna.size + (closestCorpse.size || 6) + 6) ** 2) {
+      const bite = Math.min(closestCorpse.energy, 10 + c.dna.size * 2);
+      const gain = bite * c.dna.efficiency * 1.35;
+      c.energy = Math.min(c.maxEnergy, c.energy + gain);
+      closestCorpse.energy -= bite;
+      c.lastAte = c.age;
+    }
+
+    // Eat plant (low efficiency)
+    if (closestPlant && plantDist < (c.dna.size + closestPlant.dna.size + 3) ** 2) {
+      const gain = closestPlant.energy * c.dna.efficiency * 0.3;
+      c.energy = Math.min(c.maxEnergy, c.energy + gain);
+      closestPlant.alive = false;
+      c.lastAte = c.age;
+    }
+
+    // Reproduce
+    if (c.energy > c.maxEnergy * c.dna.reproThreshold && this.creatures.length < MAX_CREATURES) {
+      if (Math.random() < 0.0022 * season.reprBoost) {
+        const offset = c.dna.size * 2;
+        const nx = c.x + (Math.random() - 0.5) * offset * 2;
+        const ny = c.y + (Math.random() - 0.5) * offset * 2;
+
+        const mate = this._findMate(c, nearby);
+        let childDNA;
+        if (mate) {
+          childDNA = crossoverDNA(c.dna, mate.dna, 'scavenger', CFG.mutationRate);
+          mate.energy *= 0.85;
+        } else {
+          childDNA = mutateDNA(c.dna, 'scavenger', CFG.mutationRate);
+        }
+
+        const baby = this.addCreature('scavenger', nx, ny, childDNA);
+        if (baby) {
+          baby.team = c.team;
+          baby.generation = c.generation + 1;
+          baby.parentId = c.id;
+          baby.mateId = mate ? mate.id : null;
+          generation = Math.max(generation, baby.generation);
+          c.energy *= 0.45;
+          c.offspringCount++;
+          this.births++;
+        }
+      }
+    }
+  },
+
+  randomDisaster() {
+    const types = ['famine', 'plague', 'meteor', 'mutagen'];
+    const type = types[Math.random() * types.length | 0];
+    this.triggerDisaster(type);
+  },
+
+  triggerDisaster(type) {
+    showNotification(getDisasterName(type));
+    switch(type) {
+      case 'famine':
+        this.plants.forEach(p => { if (Math.random() < 0.7) p.alive = false; });
+        break;
+      case 'plague':
+        this.herbivores.forEach(h => { if (Math.random() < 0.4) h.alive = false; });
+        this.carnivores.forEach(c => { if (Math.random() < 0.3) c.alive = false; });
+        this.omnivores.forEach(o => { if (Math.random() < 0.35) o.alive = false; });
+        this.scavengers.forEach(s => { if (Math.random() < 0.25) s.alive = false; });
+        break;
+      case 'meteor': {
+        const mx = Math.random() * WORLD_W, my = Math.random() * WORLD_H;
+        const r = 300 + Math.random() * 500;
+        this.creatures.forEach(c => {
+          const dx = c.x - mx, dy = c.y - my;
+          if (dx*dx + dy*dy < r*r) { if (Math.random() < 0.8) c.alive = false; }
+        });
+        meteorEffect = {x: mx, y: my, r: r, alpha: 1.0};
+        break;
+      }
+      case 'mutagen':
+        this.creatures.forEach(c => {
+          if (c.type !== 'plant') {
+            c.dna = mutateDNA(c.dna, c.type, 0.5);
+          }
+        });
+        break;
+    }
+  }
+};
+
+function getDisasterName(type) {
+  const names = {famine:'🥀 饥荒来袭！植物大面积枯萎！', plague:'🦠 瘟疫爆发！大量动物死亡！', meteor:'☄️ 陨石撞击！毁灭性打击！', mutagen:'🧪 变异剂泄漏！基因大变异！'};
+  return names[type] || type;
+}
+
+let meteorEffect = null;
+
+// ===== CAMERA =====
+const camera = {
+  x: WORLD_W / 2,
+  y: WORLD_H / 2,
+  zoom: 0.25,
+  targetZoom: 0.25,
+  keys: {w:false,a:false,s:false,d:false},
+
+  update(dt) {
+    const speed = 500 / this.zoom;
+    if (this.keys.w) this.y -= speed * dt / 60;
+    if (this.keys.s) this.y += speed * dt / 60;
+    if (this.keys.a) this.x -= speed * dt / 60;
+    if (this.keys.d) this.x += speed * dt / 60;
+    this.zoom += (this.targetZoom - this.zoom) * 0.15;
+
+    if (followingCreature && selectedCreature && selectedCreature.alive) {
+      this.x += (selectedCreature.x - this.x) * 0.08;
+      this.y += (selectedCreature.y - this.y) * 0.08;
+    }
+  },
+
+  screenToWorld(sx, sy) {
+    const cw = mainCanvas.width - 260;
+    const ch = mainCanvas.height;
+    return {
+      x: (sx - cw/2) / this.zoom + this.x,
+      y: (sy - ch/2) / this.zoom + this.y
+    };
+  },
+
+  worldToScreen(wx, wy) {
+    const cw = mainCanvas.width - 260;
+    const ch = mainCanvas.height;
+    return {
+      x: (wx - this.x) * this.zoom + cw/2,
+      y: (wy - this.y) * this.zoom + ch/2
+    };
+  }
+};
+
+// ===== RENDERING =====
+const mainCanvas = document.getElementById('mainCanvas');
+const ctx = mainCanvas.getContext('2d');
+
+function resizeCanvas() {
+  mainCanvas.width = window.innerWidth;
+  mainCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function render() {
+  const W = mainCanvas.width;
+  const H = mainCanvas.height;
+  const cw = W - 260;
+
+  // Clear with dark gradient
+  ctx.fillStyle = '#0a1a0a';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, cw, H);
+  ctx.clip();
+
+  // Day/night tint
+  const dayProgress = world.dayTime / CFG.dayLength;
+  let nightAlpha = 0;
+  if (dayProgress > 0.55 && dayProgress < 0.65) nightAlpha = (dayProgress - 0.55) / 0.1;
+  else if (dayProgress >= 0.65 && dayProgress < 0.95) nightAlpha = 1;
+  else if (dayProgress >= 0.95) nightAlpha = 1 - (dayProgress - 0.95) / 0.05;
+
+  // Draw background grid
+  ctx.save();
+  ctx.translate(cw/2, H/2);
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x, -camera.y);
+
+  // World bounds
+  ctx.fillStyle = nightAlpha > 0 ? lerpColor('#0d200d', '#050d05', nightAlpha) : '#0d200d';
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Season tint on world background
+  const seasonTints = ['rgba(40,80,30,0.08)', 'rgba(60,60,20,0.05)', 'rgba(60,40,15,0.08)', 'rgba(20,30,60,0.1)'];
+  ctx.fillStyle = seasonTints[world.season];
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Terrain overlay
+  if (CFG.showTerrain && terrainCanvas) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(terrainCanvas, 0, 0, WORLD_W, WORLD_H);
+    ctx.imageSmoothingEnabled = true;
+  }
+
+  // Grid
+  ctx.strokeStyle = nightAlpha > 0 ? `rgba(30,60,30,${0.3 * (1 - nightAlpha * 0.5)})` : 'rgba(30,60,30,0.3)';
+  ctx.lineWidth = 1 / camera.zoom;
+  const gridSize = 200;
+  const sx = Math.floor((camera.x - cw/2/camera.zoom) / gridSize) * gridSize;
+  const sy = Math.floor((camera.y - H/2/camera.zoom) / gridSize) * gridSize;
+  const ex = camera.x + cw/2/camera.zoom;
+  const ey = camera.y + H/2/camera.zoom;
+  ctx.beginPath();
+  for (let gx = sx; gx <= ex; gx += gridSize) {
+    if (gx >= 0 && gx <= WORLD_W) { ctx.moveTo(gx, Math.max(0,sy)); ctx.lineTo(gx, Math.min(WORLD_H,ey)); }
+  }
+  for (let gy = sy; gy <= ey; gy += gridSize) {
+    if (gy >= 0 && gy <= WORLD_H) { ctx.moveTo(Math.max(0,sx), gy); ctx.lineTo(Math.min(WORLD_W,ex), gy); }
+  }
+  ctx.stroke();
+
+  // World border
+  ctx.strokeStyle = '#2a5a2a';
+  ctx.lineWidth = 3 / camera.zoom;
+  ctx.strokeRect(0, 0, WORLD_W, WORLD_H);
+
+  // Meteor effect
+  if (meteorEffect) {
+    ctx.beginPath();
+    const grd = ctx.createRadialGradient(meteorEffect.x, meteorEffect.y, 0, meteorEffect.x, meteorEffect.y, meteorEffect.r);
+    grd.addColorStop(0, `rgba(255,100,30,${meteorEffect.alpha * 0.6})`);
+    grd.addColorStop(0.5, `rgba(255,50,10,${meteorEffect.alpha * 0.3})`);
+    grd.addColorStop(1, `rgba(255,30,0,0)`);
+    ctx.fillStyle = grd;
+    ctx.arc(meteorEffect.x, meteorEffect.y, meteorEffect.r, 0, Math.PI * 2);
+    ctx.fill();
+    meteorEffect.alpha -= 0.005;
+    if (meteorEffect.alpha <= 0) meteorEffect = null;
+  }
+
+  // Frustum culling bounds
+  const viewLeft = camera.x - cw / 2 / camera.zoom - 30;
+  const viewRight = camera.x + cw / 2 / camera.zoom + 30;
+  const viewTop = camera.y - H / 2 / camera.zoom - 30;
+  const viewBottom = camera.y + H / 2 / camera.zoom + 30;
+
+  // Draw corpses
+  for (let i = 0; i < world.corpses.length; i++) {
+    const c = world.corpses[i];
+    if (c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawCorpse(c);
+  }
+
+  // Draw plants
+  for (let i = 0; i < world.plants.length; i++) {
+    const c = world.plants[i];
+    if (!c.alive || c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawPlant(c);
+  }
+
+  // Draw herbivores
+  for (let i = 0; i < world.herbivores.length; i++) {
+    const c = world.herbivores[i];
+    if (!c.alive || c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawHerbivore(c);
+  }
+
+  // Draw omnivores
+  for (let i = 0; i < world.omnivores.length; i++) {
+    const c = world.omnivores[i];
+    if (!c.alive || c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawOmnivore(c);
+  }
+
+  // Draw scavengers
+  for (let i = 0; i < world.scavengers.length; i++) {
+    const c = world.scavengers[i];
+    if (!c.alive || c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawScavenger(c);
+  }
+
+  // Draw carnivores
+  for (let i = 0; i < world.carnivores.length; i++) {
+    const c = world.carnivores[i];
+    if (!c.alive || c.x < viewLeft || c.x > viewRight || c.y < viewTop || c.y > viewBottom) continue;
+    drawCarnivore(c);
+  }
+
+  // Selected creature highlight
+  if (selectedCreature && selectedCreature.alive) {
+    const sc = selectedCreature;
+    const r = sc.dna.size + 6;
+    ctx.strokeStyle = '#4ae44a';
+    ctx.lineWidth = 2 / camera.zoom;
+    ctx.setLineDash([5/camera.zoom, 5/camera.zoom]);
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Perception range
+    ctx.strokeStyle = 'rgba(74,228,74,0.15)';
+    ctx.lineWidth = 1 / camera.zoom;
+    ctx.beginPath();
+    ctx.arc(sc.x, sc.y, sc.dna.perception || 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+
+  // Night overlay
+  if (nightAlpha > 0) {
+    ctx.fillStyle = `rgba(0,5,20,${nightAlpha * 0.35})`;
+    ctx.fillRect(0, 0, cw, H);
+
+    // Stars at night
+    if (nightAlpha > 0.3) {
+      ctx.fillStyle = `rgba(255,255,255,${nightAlpha * 0.5})`;
+      for (let i = 0; i < 50; i++) {
+        const sx2 = ((i * 73 + 17) * 13) % cw;
+        const sy2 = ((i * 37 + 53) * 29) % H;
+        const sz = 0.5 + (i % 3) * 0.5;
+        ctx.fillRect(sx2, sy2, sz, sz);
+      }
+    }
+  }
+
+  // Winter snow overlay
+  if (world.season === 3) {
+    ctx.fillStyle = 'rgba(200,210,255,0.04)';
+    ctx.fillRect(0, 0, cw, H);
+  }
+
+  ctx.restore();
+
+  // Day/night indicator
+  const dayEl = document.getElementById('dayNightIndicator');
+  if (world.isDay) {
+    dayEl.textContent = '☀️ 白天';
+    dayEl.style.borderColor = '#4a4a2a';
+  } else {
+    dayEl.textContent = '🌙 夜晚';
+    dayEl.style.borderColor = '#2a2a4a';
+  }
+
+  // Season indicator
+  const seasonEl = document.getElementById('seasonIndicator');
+  const season = SEASONS[world.season];
+  seasonEl.textContent = `${season.icon} ${season.name}`;
+  seasonEl.style.borderColor = season.borderColor;
+}
+
+function drawCorpse(c) {
+  const s = Math.max(4, (c.size || 6) * 0.6);
+  const alpha = Math.max(0.2, Math.min(0.8, c.energy / (c.maxEnergy || 40)));
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.strokeStyle = `rgba(120,100,80,${alpha})`;
+  ctx.lineWidth = 2 / camera.zoom;
+  ctx.beginPath();
+  ctx.moveTo(-s, -s); ctx.lineTo(s, s);
+  ctx.moveTo(-s, s); ctx.lineTo(s, -s);
+  ctx.stroke();
+  ctx.strokeStyle = `rgba(80,70,60,${alpha})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, s * 0.3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlant(c) {
+  const s = c.dna.size;
+  const alpha = 0.5 + (c.energy / c.maxEnergy) * 0.5;
+  const r = c.dna.colorR, g = c.dna.colorG, b = c.dna.colorB;
+
+  // Leaf/star shape
+  ctx.fillStyle = `rgba(${r},${g},${b},${alpha})`;
+  ctx.beginPath();
+  const points = 5;
+  for (let i = 0; i < points * 2; i++) {
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const rad = i % 2 === 0 ? s : s * 0.4;
+    const px = c.x + Math.cos(angle) * rad;
+    const py = c.y + Math.sin(angle) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Glow
+  ctx.shadowColor = `rgba(${r},${g},${b},0.3)`;
+  ctx.shadowBlur = s * 2;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
+function drawHerbivore(c) {
+  const s = c.dna.size;
+  const r = c.dna.colorR, g = c.dna.colorG, b = c.dna.colorB;
+  const energyRatio = c.energy / c.maxEnergy;
+
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.angle);
+
+  // Body - circle
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s, s * 0.8, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lighter belly
+  ctx.fillStyle = `rgba(${Math.min(255,r+40)},${Math.min(255,g+40)},${Math.min(255,b+30)},0.5)`;
+  ctx.beginPath();
+  ctx.ellipse(0, s * 0.1, s * 0.6, s * 0.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, -s * 0.25, s * 0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(s * 0.6, -s * 0.25, s * 0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Energy bar
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(-s, -s - 4, s * 2, 2);
+  ctx.fillStyle = energyRatio > 0.3 ? '#4a4' : '#a44';
+  ctx.fillRect(-s, -s - 4, s * 2 * energyRatio, 2);
+
+  // Team indicator for arena
+  if (c.team === 1) {
+    ctx.strokeStyle = '#44f';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-s-2, -s-6, s*2+4, s*2+8);
+  } else if (c.team === 2) {
+    ctx.strokeStyle = '#f44';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-s-2, -s-6, s*2+4, s*2+8);
+  }
+
+  ctx.restore();
+}
+
+function drawCarnivore(c) {
+  const s = c.dna.size;
+  const r = c.dna.colorR, g = c.dna.colorG, b = c.dna.colorB;
+  const energyRatio = c.energy / c.maxEnergy;
+
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.angle);
+
+  // Body - triangle/angular
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.beginPath();
+  ctx.moveTo(s * 1.2, 0);
+  ctx.lineTo(-s * 0.7, -s * 0.8);
+  ctx.lineTo(-s * 0.3, 0);
+  ctx.lineTo(-s * 0.7, s * 0.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Dark accent
+  ctx.fillStyle = `rgba(0,0,0,0.2)`;
+  ctx.beginPath();
+  ctx.moveTo(s * 0.3, 0);
+  ctx.lineTo(-s * 0.5, -s * 0.4);
+  ctx.lineTo(-s * 0.2, 0);
+  ctx.lineTo(-s * 0.5, s * 0.4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eye - red/yellow
+  ctx.fillStyle = '#ff0';
+  ctx.beginPath();
+  ctx.arc(s * 0.3, -s * 0.15, s * 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#300';
+  ctx.beginPath();
+  ctx.arc(s * 0.35, -s * 0.15, s * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Energy bar
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(-s, -s - 4, s * 2, 2);
+  ctx.fillStyle = energyRatio > 0.3 ? '#c44' : '#844';
+  ctx.fillRect(-s, -s - 4, s * 2 * energyRatio, 2);
+
+  ctx.restore();
+}
+
+function drawOmnivore(c) {
+  const s = c.dna.size;
+  const r = c.dna.colorR, g = c.dna.colorG, b = c.dna.colorB;
+  const energyRatio = c.energy / c.maxEnergy;
+
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.angle);
+
+  // Body - diamond/hexagon shape (distinct from herb circle and carn triangle)
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.beginPath();
+  ctx.moveTo(s * 1.0, 0);
+  ctx.lineTo(s * 0.3, -s * 0.8);
+  ctx.lineTo(-s * 0.6, -s * 0.5);
+  ctx.lineTo(-s * 0.8, 0);
+  ctx.lineTo(-s * 0.6, s * 0.5);
+  ctx.lineTo(s * 0.3, s * 0.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Lighter center accent
+  ctx.fillStyle = `rgba(${Math.min(255,r+50)},${Math.min(255,g+30)},${Math.min(255,b+40)},0.4)`;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.4, s * 0.35, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Eye - purple/white
+  ctx.fillStyle = '#edf';
+  ctx.beginPath();
+  ctx.arc(s * 0.45, -s * 0.2, s * 0.17, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#306';
+  ctx.beginPath();
+  ctx.arc(s * 0.5, -s * 0.2, s * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Energy bar
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(-s, -s - 4, s * 2, 2);
+  ctx.fillStyle = energyRatio > 0.3 ? '#a6c' : '#648';
+  ctx.fillRect(-s, -s - 4, s * 2 * energyRatio, 2);
+
+  ctx.restore();
+}
+
+function drawScavenger(c) {
+  const s = c.dna.size;
+  const r = c.dna.colorR, g = c.dna.colorG, b = c.dna.colorB;
+  const energyRatio = c.energy / c.maxEnergy;
+
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.rotate(c.angle);
+
+  // Body - hunched oval
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.9, s * 0.7, -0.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wing/side flap
+  ctx.fillStyle = `rgba(0,0,0,0.2)`;
+  ctx.beginPath();
+  ctx.moveTo(-s * 0.2, 0);
+  ctx.lineTo(-s * 0.9, -s * 0.4);
+  ctx.lineTo(-s * 0.8, s * 0.4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Head/neck
+  ctx.fillStyle = `rgba(${Math.min(255,r+30)},${Math.min(255,g+20)},${Math.min(255,b+10)},0.9)`;
+  ctx.beginPath();
+  ctx.ellipse(s * 0.7, -s * 0.2, s * 0.3, s * 0.22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Beak
+  ctx.fillStyle = '#d9b36a';
+  ctx.beginPath();
+  ctx.moveTo(s * 0.95, -s * 0.15);
+  ctx.lineTo(s * 1.25, 0);
+  ctx.lineTo(s * 0.9, s * 0.05);
+  ctx.closePath();
+  ctx.fill();
+
+  // Eye
+  ctx.fillStyle = '#222';
+  ctx.beginPath();
+  ctx.arc(s * 0.78, -s * 0.25, s * 0.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Energy bar
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(-s, -s - 4, s * 2, 2);
+  ctx.fillStyle = energyRatio > 0.3 ? '#a84' : '#654';
+  ctx.fillRect(-s, -s - 4, s * 2 * energyRatio, 2);
+
+  ctx.restore();
+}
+
+function lerpColor(c1, c2, t) {
+  const h = s => parseInt(s.slice(1), 16);
+  const a = h(c1), b2 = h(c2);
+  const r1 = (a >> 16) & 255, g1 = (a >> 8) & 255, b1 = a & 255;
+  const r2 = (b2 >> 16) & 255, g2 = (b2 >> 8) & 255, bb = b2 & 255;
+  const rr = r1 + (r2 - r1) * t | 0;
+  const gg = g1 + (g2 - g1) * t | 0;
+  const bbb = b1 + (bb - b1) * t | 0;
+  return `rgb(${rr},${gg},${bbb})`;
+}
+
+// ===== POPULATION GRAPH =====
+let popHistory = [];
+let geneHistory = [];
+let historyInterval = 0;
+const MAX_HISTORY = 600;
+
+function recordHistory() {
+  historyInterval++;
+  if (historyInterval < 5) return;
+  historyInterval = 0;
+
+  popHistory.push({
+    t: world.time,
+    plants: world.plants.length,
+    herbs: world.herbivores.length,
+    carns: world.carnivores.length,
+    omnis: world.omnivores.length,
+    scavs: world.scavengers.length
+  });
+  if (popHistory.length > MAX_HISTORY) popHistory.shift();
+
+  // Gene averages
+  let avgSpeed = 0, avgSize = 0, avgPerc = 0, count = 0;
+  for (const c of world.herbivores) {
+    avgSpeed += c.dna.speed;
+    avgSize += c.dna.size;
+    avgPerc += c.dna.perception;
+    count++;
+  }
+  for (const c of world.carnivores) {
+    avgSpeed += c.dna.speed;
+    avgSize += c.dna.size;
+    avgPerc += c.dna.perception;
+    count++;
+  }
+  for (const c of world.omnivores) {
+    avgSpeed += c.dna.speed;
+    avgSize += c.dna.size;
+    avgPerc += c.dna.perception;
+    count++;
+  }
+  for (const c of world.scavengers) {
+    avgSpeed += c.dna.speed;
+    avgSize += c.dna.size;
+    avgPerc += c.dna.perception;
+    count++;
+  }
+  if (count > 0) {
+    avgSpeed /= count;
+    avgSize /= count;
+    avgPerc /= count;
+  }
+  geneHistory.push({ t: world.time, speed: avgSpeed, size: avgSize, perception: avgPerc });
+  if (geneHistory.length > MAX_HISTORY) geneHistory.shift();
+}
+
+function drawPopGraph() {
+  const canvas = document.getElementById('popGraphCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 16;
+  canvas.height = rect.height - 22;
+  const gc = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const pad = {top: 10, bottom: 18, left: 35, right: 10};
+  const pw = w - pad.left - pad.right;
+  const ph = h - pad.top - pad.bottom;
+
+  gc.fillStyle = 'rgba(5,15,5,0.3)';
+  gc.fillRect(0, 0, w, h);
+
+  if (popHistory.length < 2) {
+    gc.fillStyle = '#4a6a4a';
+    gc.font = '11px monospace';
+    gc.textAlign = 'center';
+    gc.fillText('等待数据...', w/2, h/2);
+    return;
+  }
+
+  // Find max
+  let maxVal = 10;
+  for (const p of popHistory) {
+    maxVal = Math.max(maxVal, p.plants, p.herbs * 3, p.carns * 5, p.omnis * 4, p.scavs * 4);
+  }
+  maxVal = Math.ceil(maxVal / 10) * 10;
+
+  // Grid lines
+  gc.strokeStyle = 'rgba(40,80,40,0.3)';
+  gc.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + ph - (ph * i / 4);
+    gc.beginPath();
+    gc.moveTo(pad.left, y);
+    gc.lineTo(pad.left + pw, y);
+    gc.stroke();
+    gc.fillStyle = '#4a6a4a';
+    gc.font = '9px monospace';
+    gc.textAlign = 'right';
+    gc.fillText(Math.round(maxVal * i / 4), pad.left - 3, y + 3);
+  }
+
+  // Draw lines
+  const drawLine = (key, color, glow) => {
+    gc.beginPath();
+    gc.strokeStyle = color;
+    gc.lineWidth = 2;
+    gc.shadowColor = glow;
+    gc.shadowBlur = 4;
+    for (let i = 0; i < popHistory.length; i++) {
+      const x = pad.left + (i / (popHistory.length - 1)) * pw;
+      const y = pad.top + ph - (popHistory[i][key] / maxVal) * ph;
+      if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y);
+    }
+    gc.stroke();
+    gc.shadowBlur = 0;
+  };
+
+  drawLine('plants', '#4a4', 'rgba(74,228,74,0.5)');
+  drawLine('herbs', '#4ac', 'rgba(74,170,200,0.5)');
+  drawLine('carns', '#e64', 'rgba(230,100,60,0.5)');
+  drawLine('omnis', '#a6c', 'rgba(170,100,200,0.5)');
+  drawLine('scavs', '#a84', 'rgba(170,136,68,0.5)');
+
+  // Legend
+  gc.font = '9px monospace';
+  gc.textAlign = 'left';
+  const legends = [['植物','#4a4',pad.left+5],['草食','#4ac',pad.left+45],['肉食','#e64',pad.left+85],['杂食','#a6c',pad.left+125],['腐食','#a84',pad.left+165]];
+  legends.forEach(([text, color, x]) => {
+    gc.fillStyle = color;
+    gc.fillRect(x, h - 13, 10, 2);
+    gc.fillText(text, x + 14, h - 9);
+  });
+
+  // Current values
+  if (popHistory.length > 0) {
+    const last = popHistory[popHistory.length - 1];
+    gc.textAlign = 'right';
+    gc.fillStyle = '#4a4'; gc.fillText(last.plants, w - pad.right, pad.top + 10);
+    gc.fillStyle = '#4ac'; gc.fillText(last.herbs, w - pad.right, pad.top + 22);
+    gc.fillStyle = '#e64'; gc.fillText(last.carns, w - pad.right, pad.top + 34);
+    gc.fillStyle = '#a6c'; gc.fillText(last.omnis, w - pad.right, pad.top + 46);
+    gc.fillStyle = '#a84'; gc.fillText(last.scavs || 0, w - pad.right, pad.top + 58);
+  }
+}
+
+function drawGeneGraph() {
+  const canvas = document.getElementById('geneGraphCanvas');
+  if (canvas.parentElement.style.display === 'none') return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width - 16;
+  canvas.height = rect.height - 22;
+  const gc = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const pad = {top: 10, bottom: 18, left: 35, right: 10};
+  const pw = w - pad.left - pad.right;
+  const ph = h - pad.top - pad.bottom;
+
+  gc.fillStyle = 'rgba(5,15,5,0.3)';
+  gc.fillRect(0, 0, w, h);
+
+  if (geneHistory.length < 2) return;
+
+  // Normalize each gene to 0-1 range
+  let maxSpeed = 0, maxSize = 0, maxPerc = 0;
+  for (const g of geneHistory) {
+    maxSpeed = Math.max(maxSpeed, g.speed);
+    maxSize = Math.max(maxSize, g.size);
+    maxPerc = Math.max(maxPerc, g.perception);
+  }
+  if (maxSpeed === 0) maxSpeed = 1;
+  if (maxSize === 0) maxSize = 1;
+  if (maxPerc === 0) maxPerc = 1;
+
+  const drawLine = (key, max, color) => {
+    gc.beginPath();
+    gc.strokeStyle = color;
+    gc.lineWidth = 1.5;
+    for (let i = 0; i < geneHistory.length; i++) {
+      const x = pad.left + (i / (geneHistory.length - 1)) * pw;
+      const y = pad.top + ph - (geneHistory[i][key] / max) * ph;
+      if (i === 0) gc.moveTo(x, y); else gc.lineTo(x, y);
+    }
+    gc.stroke();
+  };
+
+  // Grid
+  gc.strokeStyle = 'rgba(40,80,40,0.2)';
+  gc.lineWidth = 0.5;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.top + ph - (ph * i / 3);
+    gc.beginPath(); gc.moveTo(pad.left, y); gc.lineTo(pad.left + pw, y); gc.stroke();
+  }
+
+  drawLine('speed', maxSpeed, '#ffaa00');
+  drawLine('size', maxSize, '#aa66ff');
+  drawLine('perception', maxPerc, '#66aaff');
+
+  // Legend
+  gc.font = '9px monospace';
+  gc.textAlign = 'left';
+  const legends = [['速度','#ffaa00',pad.left+5],['大小','#aa66ff',pad.left+55],['感知','#66aaff',pad.left+105]];
+  legends.forEach(([text, color, x]) => {
+    gc.fillStyle = color;
+    gc.fillRect(x, h - 13, 10, 2);
+    gc.fillText(text, x + 14, h - 9);
+  });
+
+  // Current values
+  if (geneHistory.length > 0) {
+    const last = geneHistory[geneHistory.length - 1];
+    gc.textAlign = 'right';
+    gc.font = '9px monospace';
+    gc.fillStyle = '#ffaa00'; gc.fillText(last.speed.toFixed(2), w - pad.right, pad.top + 10);
+    gc.fillStyle = '#aa66ff'; gc.fillText(last.size.toFixed(1), w - pad.right, pad.top + 22);
+    gc.fillStyle = '#66aaff'; gc.fillText(last.perception.toFixed(0), w - pad.right, pad.top + 34);
+  }
+}
+
+// ===== UI UPDATE =====
+let selectedCreature = null;
+let followingCreature = false;
+
+function updateUI() {
+  document.getElementById('statPlants').textContent = world.plants.length;
+  document.getElementById('statHerbs').textContent = world.herbivores.length;
+  document.getElementById('statCarns').textContent = world.carnivores.length;
+  document.getElementById('statOmnis').textContent = world.omnivores.length;
+  document.getElementById('statScavs').textContent = world.scavengers.length;
+  document.getElementById('statTotal').textContent = world.creatures.length;
+  document.getElementById('statGen').textContent = generation;
+
+  const secs = Math.floor(world.time / 60);
+  const mins = Math.floor(secs / 60);
+  document.getElementById('statTime').textContent = `${mins}:${(secs % 60).toString().padStart(2, '0')}`;
+
+  // Arena stats
+  if (CFG.mode === 'arena') {
+    document.getElementById('statBlue').textContent = world.herbivores.filter(h => h.team === 1).length;
+    document.getElementById('statRed').textContent = world.herbivores.filter(h => h.team === 2).length;
+  }
+
+  // Selected creature info
+  const selPanel = document.getElementById('selectedInfo');
+  if (selectedCreature && selectedCreature.alive) {
+    selPanel.style.display = 'block';
+    const typeNames = {plant:'🌱 植物', herbivore:'🟢 草食动物', carnivore:'🔴 肉食动物', omnivore:'🟣 杂食动物', scavenger:'🟤 腐食动物'};
+    document.getElementById('selType').textContent = typeNames[selectedCreature.type];
+    document.getElementById('selEnergy').textContent = `${selectedCreature.energy.toFixed(1)} / ${selectedCreature.maxEnergy}`;
+    document.getElementById('selAge').textContent = `${(selectedCreature.age / 60).toFixed(1)}s`;
+    document.getElementById('selOffspring').textContent = selectedCreature.offspringCount;
+    document.getElementById('selGen').textContent = `G${selectedCreature.generation}`;
+    document.getElementById('selId').textContent = `#${selectedCreature.id}`;
+    if (selectedCreature.type !== 'plant') {
+      document.getElementById('selSpeed').textContent = selectedCreature.dna.speed.toFixed(2);
+      document.getElementById('selSize').textContent = selectedCreature.dna.size.toFixed(1);
+      document.getElementById('selPerc').textContent = (selectedCreature.dna.perception || 0).toFixed(0);
+      document.getElementById('selAtk').textContent = (selectedCreature.dna.attack || 0).toFixed(2);
+      document.getElementById('selEff').textContent = (selectedCreature.dna.efficiency || 0).toFixed(2);
+      // Show DNA editor and tree buttons for non-plants
+      document.getElementById('btnEditDNA').style.display = '';
+      document.getElementById('btnShowTree').style.display = '';
+    } else {
+      document.getElementById('selSpeed').textContent = '-';
+      document.getElementById('selSize').textContent = selectedCreature.dna.size.toFixed(1);
+      document.getElementById('selPerc').textContent = '-';
+      document.getElementById('selAtk').textContent = '-';
+      document.getElementById('selEff').textContent = '-';
+      document.getElementById('btnEditDNA').style.display = 'none';
+      document.getElementById('btnShowTree').style.display = 'none';
+    }
+    // Lineage info
+    const lineageEl = document.getElementById('selLineage');
+    if (selectedCreature.parentId !== null && selectedCreature.type !== 'plant') {
+      lineageEl.style.display = '';
+      const ancestors = getAncestors(selectedCreature.id, 4);
+      const kids = getChildren(selectedCreature.id);
+      let text = `↑${ancestors.length - 1}代祖先`;
+      if (kids.length > 0) text += ` ↓${kids.length}个后代`;
+      document.getElementById('selLineageText').textContent = text;
+    } else {
+      lineageEl.style.display = 'none';
+    }
+    // Update DNA editor sliders if visible
+    if (dnaEditorOpen && selectedCreature.type !== 'plant') {
+      updateDNASliders();
+    }
+  } else {
+    selPanel.style.display = 'none';
+    document.getElementById('dnaEditor').style.display = 'none';
+    dnaEditorOpen = false;
+    if (selectedCreature && !selectedCreature.alive) {
+      selectedCreature = null;
+      followingCreature = false;
+    }
+  }
+}
+
+// ===== NOTIFICATION =====
+let notifTimer = null;
+function showNotification(text) {
+  const el = document.getElementById('notification');
+  el.textContent = text;
+  el.style.display = 'block';
+  if (notifTimer) clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+// ===== INPUT =====
+let isDragging = false;
+let dragStart = {x:0, y:0};
+let dragCamStart = {x:0, y:0};
+
+mainCanvas.addEventListener('mousedown', e => {
+  if (e.button === 0) {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+
+    if (sx > mainCanvas.width - 260) return; // sidebar area
+
+    // Check lab placement tools
+    if (CFG.mode === 'lab' && CFG.placeTool) {
+      const wp = camera.screenToWorld(sx, sy);
+      if (CFG.placeTool === 'herb') {
+        world.addCreature('herbivore', wp.x, wp.y);
+      } else if (CFG.placeTool === 'carn') {
+        world.addCreature('carnivore', wp.x, wp.y);
+      } else if (CFG.placeTool === 'omni') {
+        world.addCreature('omnivore', wp.x, wp.y);
+      } else if (CFG.placeTool === 'scav') {
+        world.addCreature('scavenger', wp.x, wp.y);
+      } else if (CFG.placeTool === 'plant') {
+        for (let i = 0; i < 10; i++) {
+          world.addCreature('plant', wp.x + (Math.random()-0.5)*80, wp.y + (Math.random()-0.5)*80);
+        }
+      }
+      return;
+    }
+
+    // Try select creature
+    const wp = camera.screenToWorld(sx, sy);
+    let closest = null, closestDist = 400; // max 20px distance
+    for (const c of world.creatures) {
+      if (!c.alive) continue;
+      const dx = c.x - wp.x, dy = c.y - wp.y;
+      const d = dx*dx + dy*dy;
+      if (d < closestDist) {
+        closestDist = d;
+        closest = c;
+      }
+    }
+
+    if (closest) {
+      selectedCreature = closest;
+      followingCreature = false;
+    } else {
+      isDragging = true;
+      dragStart = {x: e.clientX, y: e.clientY};
+      dragCamStart = {x: camera.x, y: camera.y};
+    }
+  }
+});
+
+mainCanvas.addEventListener('mousemove', e => {
+  if (isDragging) {
+    const dx = e.clientX - dragStart.x;
+    const dy = e.clientY - dragStart.y;
+    camera.x = dragCamStart.x - dx / camera.zoom;
+    camera.y = dragCamStart.y - dy / camera.zoom;
+  }
+});
+
+mainCanvas.addEventListener('mouseup', e => {
+  if (e.button === 0) isDragging = false;
+});
+
+mainCanvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY > 0 ? 0.9 : 1.1;
+  camera.targetZoom = Math.max(0.05, Math.min(3, camera.targetZoom * factor));
+}, {passive: false});
+
+mainCanvas.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const rect = mainCanvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  if (sx > mainCanvas.width - 260) return;
+  const wp = camera.screenToWorld(sx, sy);
+  for (let i = 0; i < 5; i++) {
+    world.addCreature('plant', wp.x + (Math.random()-0.5)*40, wp.y + (Math.random()-0.5)*40);
+  }
+});
+
+document.addEventListener('keydown', e => {
+  const key = e.key.toLowerCase();
+  if (key === 'w' || key === 'arrowup') camera.keys.w = true;
+  if (key === 'a' || key === 'arrowleft') camera.keys.a = true;
+  if (key === 's' || key === 'arrowdown') camera.keys.s = true;
+  if (key === 'd' || key === 'arrowright') camera.keys.d = true;
+  if (['arrowup','arrowdown','arrowleft','arrowright'].includes(key)) e.preventDefault();
+  if (key === ' ') { e.preventDefault(); togglePause(); }
+  if (key === '1') setSpeed(1);
+  if (key === '2') setSpeed(2);
+  if (key === '3') setSpeed(5);
+  if (key === '4') setSpeed(10);
+  if (key === 'f') {
+    if (selectedCreature) {
+      followingCreature = !followingCreature;
+    }
+  }
+  if (key === 'g') toggleGeneGraph();
+  if (key === 't') toggleTerrain();
+  if (key === 'l') toggleFamilyTree();
+  if (key === 'h') {
+    const help = document.getElementById('helpOverlay');
+    help.style.display = help.style.display === 'flex' ? 'none' : 'flex';
+  }
+  if (key === 'escape') {
+    document.getElementById('helpOverlay').style.display = 'none';
+    selectedCreature = null;
+    followingCreature = false;
+    CFG.placeTool = null;
+    document.querySelectorAll('#labControls .ctrl-btn').forEach(b => b.style.borderColor = '');
+  }
+});
+
+document.addEventListener('keyup', e => {
+  const key = e.key.toLowerCase();
+  if (key === 'w' || key === 'arrowup') camera.keys.w = false;
+  if (key === 'a' || key === 'arrowleft') camera.keys.a = false;
+  if (key === 's' || key === 'arrowdown') camera.keys.s = false;
+  if (key === 'd' || key === 'arrowright') camera.keys.d = false;
+});
+
+// ===== UI EVENTS =====
+function togglePause() {
+  CFG.paused = !CFG.paused;
+  document.getElementById('btnPause').textContent = CFG.paused ? '▶️ 继续' : '⏸️ 暂停';
+}
+
+function setSpeed(s) {
+  CFG.simSpeed = s;
+  document.querySelectorAll('.speed-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.speed) === s);
+  });
+}
+
+function setMode(mode) {
+  CFG.mode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  document.getElementById('labControls').style.display = mode === 'lab' ? 'block' : 'none';
+  document.getElementById('disasterControls').style.display = mode === 'disaster' ? 'block' : 'none';
+  document.getElementById('arenaControls').style.display = mode === 'arena' ? 'block' : 'none';
+  CFG.placeTool = null;
+  world.init();
+}
+
+function toggleTerrain() {
+  CFG.showTerrain = !CFG.showTerrain;
+  document.getElementById('toggleTerrain').classList.toggle('active', CFG.showTerrain);
+}
+
+// Mode buttons
+document.querySelectorAll('.mode-btn').forEach(b => {
+  b.addEventListener('click', () => setMode(b.dataset.mode));
+});
+
+// Speed buttons
+document.querySelectorAll('.speed-btn').forEach(b => {
+  b.addEventListener('click', () => setSpeed(parseInt(b.dataset.speed)));
+});
+
+// Control buttons
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnReset').addEventListener('click', () => world.init());
+document.getElementById('btnHelp').addEventListener('click', () => {
+  document.getElementById('helpOverlay').style.display = 'flex';
+});
+document.getElementById('btnGeneGraph').addEventListener('click', toggleGeneGraph);
+document.getElementById('btnFollow').addEventListener('click', () => {
+  if (selectedCreature) followingCreature = !followingCreature;
+});
+document.getElementById('btnDeselect').addEventListener('click', () => {
+  selectedCreature = null;
+  followingCreature = false;
+});
+
+// Lab controls
+document.getElementById('btnPlaceHerb')?.addEventListener('click', function() {
+  CFG.placeTool = CFG.placeTool === 'herb' ? null : 'herb';
+  updateLabBtnStyles();
+});
+document.getElementById('btnPlaceCarn')?.addEventListener('click', function() {
+  CFG.placeTool = CFG.placeTool === 'carn' ? null : 'carn';
+  updateLabBtnStyles();
+});
+document.getElementById('btnPlaceOmni')?.addEventListener('click', function() {
+  CFG.placeTool = CFG.placeTool === 'omni' ? null : 'omni';
+  updateLabBtnStyles();
+});
+document.getElementById('btnPlaceScav')?.addEventListener('click', function() {
+  CFG.placeTool = CFG.placeTool === 'scav' ? null : 'scav';
+  updateLabBtnStyles();
+});
+document.getElementById('btnPlacePlant')?.addEventListener('click', function() {
+  CFG.placeTool = CFG.placeTool === 'plant' ? null : 'plant';
+  updateLabBtnStyles();
+});
+document.getElementById('btnClearAll')?.addEventListener('click', () => {
+  world.creatures = []; world.plants = []; world.herbivores = []; world.carnivores = []; world.omnivores = []; world.scavengers = []; world.corpses = [];
+});
+
+function updateLabBtnStyles() {
+  const tools = {btnPlaceHerb:'herb',btnPlaceCarn:'carn',btnPlaceOmni:'omni',btnPlaceScav:'scav',btnPlacePlant:'plant'};
+  Object.entries(tools).forEach(([id, tool]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.borderColor = CFG.placeTool === tool ? '#4ae44a' : '';
+  });
+}
+
+// Disaster controls
+document.getElementById('btnFamine')?.addEventListener('click', () => world.triggerDisaster('famine'));
+document.getElementById('btnPlague')?.addEventListener('click', () => world.triggerDisaster('plague'));
+document.getElementById('btnMeteor')?.addEventListener('click', () => world.triggerDisaster('meteor'));
+document.getElementById('btnMutagen')?.addEventListener('click', () => world.triggerDisaster('mutagen'));
+
+// Arena
+document.getElementById('btnStartArena')?.addEventListener('click', () => world.init());
+
+// Sliders
+function bindSlider(id, cfgKey, display, transform) {
+  const slider = document.getElementById(id);
+  if (!slider) return;
+  slider.addEventListener('input', () => {
+    const v = parseFloat(slider.value);
+    const tv = transform ? transform(v) : v;
+    CFG[cfgKey] = tv;
+    document.getElementById(display).textContent = slider.value + (id.includes('Mutation') || id.includes('Food') || id.includes('Growth') ? '%' : '');
+  });
+}
+
+bindSlider('sliderMutation', 'mutationRate', 'valMutation', v => v / 100);
+bindSlider('sliderFood', 'foodDensity', 'valFood', v => v / 100);
+bindSlider('sliderGrowth', 'plantGrowthRate', 'valGrowth', v => v / 100);
+bindSlider('sliderInitHerb', 'initHerbs', 'valInitHerb');
+bindSlider('sliderInitCarn', 'initCarns', 'valInitCarn');
+
+document.getElementById('sliderDisasterInterval')?.addEventListener('input', function() {
+  CFG.disasterInterval = parseInt(this.value);
+  document.getElementById('valDisasterInterval').textContent = this.value;
+});
+
+function toggleGeneGraph() {
+  const gg = document.getElementById('geneGraph');
+  gg.style.display = gg.style.display === 'none' ? 'block' : 'none';
+}
+
+// ===== DNA EDITOR =====
+let dnaEditorOpen = false;
+let dnaSliderSyncing = false; // prevent feedback loops
+
+document.getElementById('btnEditDNA').addEventListener('click', () => {
+  dnaEditorOpen = !dnaEditorOpen;
+  document.getElementById('dnaEditor').style.display = dnaEditorOpen ? 'block' : 'none';
+  if (dnaEditorOpen && selectedCreature && selectedCreature.type !== 'plant') {
+    syncDNASlidersFromCreature();
+  }
+});
+
+function syncDNASlidersFromCreature() {
+  if (!selectedCreature || selectedCreature.type === 'plant') return;
+  dnaSliderSyncing = true;
+  const d = selectedCreature.dna;
+  document.getElementById('dnaSpeed').value = d.speed;
+  document.getElementById('dnaSpeedVal').textContent = d.speed.toFixed(2);
+  document.getElementById('dnaSize').value = d.size;
+  document.getElementById('dnaSizeVal').textContent = d.size.toFixed(1);
+  document.getElementById('dnaPerc').value = d.perception || 0;
+  document.getElementById('dnaPercVal').textContent = (d.perception || 0).toFixed(0);
+  document.getElementById('dnaAtk').value = d.attack || 0;
+  document.getElementById('dnaAtkVal').textContent = (d.attack || 0).toFixed(2);
+  document.getElementById('dnaEff').value = d.efficiency || 0;
+  document.getElementById('dnaEffVal').textContent = (d.efficiency || 0).toFixed(2);
+  dnaSliderSyncing = false;
+}
+
+function updateDNASliders() {
+  // Only update displayed values, not slider positions (user might be dragging)
+  if (!selectedCreature || selectedCreature.type === 'plant') return;
+  const d = selectedCreature.dna;
+  document.getElementById('dnaSpeedVal').textContent = d.speed.toFixed(2);
+  document.getElementById('dnaSizeVal').textContent = d.size.toFixed(1);
+  document.getElementById('dnaPercVal').textContent = (d.perception || 0).toFixed(0);
+  document.getElementById('dnaAtkVal').textContent = (d.attack || 0).toFixed(2);
+  document.getElementById('dnaEffVal').textContent = (d.efficiency || 0).toFixed(2);
+}
+
+// Wire up DNA sliders to modify creature genes in real-time
+['Speed','Size','Perc','Atk','Eff'].forEach(name => {
+  const el = document.getElementById('dna' + name);
+  const keys = {Speed:'speed', Size:'size', Perc:'perception', Atk:'attack', Eff:'efficiency'};
+  el.addEventListener('input', () => {
+    if (dnaSliderSyncing || !selectedCreature || selectedCreature.type === 'plant') return;
+    const v = parseFloat(el.value);
+    selectedCreature.dna[keys[name]] = v;
+    document.getElementById('dna' + name + 'Val').textContent = name === 'Perc' ? v.toFixed(0) : (name === 'Size' ? v.toFixed(1) : v.toFixed(2));
+  });
+});
+
+// Clone selected creature
+document.getElementById('btnClone').addEventListener('click', () => {
+  if (!selectedCreature || !selectedCreature.alive) return;
+  const c = selectedCreature;
+  const offset = c.dna.size * 3;
+  const baby = world.addCreature(c.type, c.x + (Math.random()-0.5)*offset*2, c.y + (Math.random()-0.5)*offset*2, mutateDNA({...c.dna}, c.type, 0.02));
+  if (baby) {
+    baby.parentId = c.id;
+    baby.generation = c.generation + 1;
+    baby.team = c.team;
+    generation = Math.max(generation, baby.generation);
+    showNotification('🧫 克隆成功！');
+  }
+});
+
+// Clone army (x5)
+document.getElementById('btnCloneArmy').addEventListener('click', () => {
+  if (!selectedCreature || !selectedCreature.alive) return;
+  const c = selectedCreature;
+  let count = 0;
+  for (let i = 0; i < 5; i++) {
+    const offset = c.dna.size * 4;
+    const baby = world.addCreature(c.type, c.x + (Math.random()-0.5)*offset*2, c.y + (Math.random()-0.5)*offset*2, mutateDNA({...c.dna}, c.type, 0.03));
+    if (baby) {
+      baby.parentId = c.id;
+      baby.generation = c.generation + 1;
+      baby.team = c.team;
+      generation = Math.max(generation, baby.generation);
+      count++;
+    }
+  }
+  if (count > 0) showNotification(`👥 克隆了 ${count} 个！`);
+});
+
+// Super mutate
+document.getElementById('btnSuperMutate').addEventListener('click', () => {
+  if (!selectedCreature || !selectedCreature.alive || selectedCreature.type === 'plant') return;
+  selectedCreature.dna = mutateDNA(selectedCreature.dna, selectedCreature.type, 0.5);
+  syncDNASlidersFromCreature();
+  showNotification('⚡ 超级变异！基因大幅改变！');
+});
+
+// Kill creature
+document.getElementById('btnKillCreature').addEventListener('click', () => {
+  if (!selectedCreature || !selectedCreature.alive) return;
+  selectedCreature.alive = false;
+  showNotification('💀 已消灭');
+  selectedCreature = null;
+  followingCreature = false;
+  dnaEditorOpen = false;
+  document.getElementById('dnaEditor').style.display = 'none';
+});
+
+// Heal to full
+document.getElementById('btnHealFull').addEventListener('click', () => {
+  if (!selectedCreature || !selectedCreature.alive) return;
+  selectedCreature.energy = selectedCreature.maxEnergy;
+  showNotification('💚 满血恢复！');
+});
+
+// ===== FAMILY TREE =====
+let familyTreeOpen = false;
+
+function toggleFamilyTree() {
+  familyTreeOpen = !familyTreeOpen;
+  document.getElementById('familyTreePanel').style.display = familyTreeOpen ? 'block' : 'none';
+  document.getElementById('toggleTree').classList.toggle('active', familyTreeOpen);
+  if (familyTreeOpen) drawFamilyTree();
+}
+
+document.getElementById('btnShowTree').addEventListener('click', () => {
+  if (!familyTreeOpen) toggleFamilyTree();
+  drawFamilyTree();
+});
+
+function drawFamilyTree() {
+  const panel = document.getElementById('familyTreePanel');
+  if (panel.style.display === 'none') return;
+  const canvas = document.getElementById('familyTreeCanvas');
+  const rect = panel.getBoundingClientRect();
+  canvas.width = rect.width - 16;
+  canvas.height = rect.height - 22;
+  const gc = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+
+  gc.fillStyle = 'rgba(5,15,5,0.5)';
+  gc.fillRect(0, 0, w, h);
+
+  if (!selectedCreature || !selectedCreature.alive) {
+    gc.fillStyle = '#4a6a4a';
+    gc.font = '11px monospace';
+    gc.textAlign = 'center';
+    gc.fillText('选中一个生物查看家族树', w/2, h/2);
+    return;
+  }
+
+  // Get ancestors (going up)
+  const ancestors = getAncestors(selectedCreature.id, 6);
+  // Get children (going down)
+  const children = getChildren(selectedCreature.id);
+
+  const typeColors = {
+    plant: '#4a4', herbivore: '#4ac', carnivore: '#e64', omnivore: '#a6c'
+  };
+  const typeIcons = {
+    plant: '🌱', herbivore: '🟢', carnivore: '🔴', omnivore: '🟣'
+  };
+
+  // Layout: ancestors on left, self in center, children on right
+  const nodeR = 14;
+  const selfX = w * 0.45;
+  const selfY = h / 2;
+
+  // Draw ancestors (going left)
+  const ancestorSpacing = Math.min(60, (selfX - 30) / Math.max(1, ancestors.length - 1));
+  for (let i = 0; i < ancestors.length; i++) {
+    const a = ancestors[i];
+    const ax = selfX - i * ancestorSpacing;
+    const ay = selfY;
+    const color = typeColors[a.type] || '#888';
+    const isSelf = i === 0;
+
+    // Connection line to parent
+    if (i > 0) {
+      gc.strokeStyle = a.alive ? 'rgba(74,228,74,0.4)' : 'rgba(100,100,100,0.3)';
+      gc.lineWidth = isSelf ? 2 : 1;
+      gc.beginPath();
+      gc.moveTo(ax + nodeR, ay);
+      gc.lineTo(ax + ancestorSpacing - nodeR, ay);
+      gc.stroke();
+    }
+
+    // Node circle
+    gc.beginPath();
+    gc.arc(ax, ay, nodeR, 0, Math.PI * 2);
+    gc.fillStyle = isSelf ? color : (a.alive ? color : '#333');
+    gc.fill();
+    gc.strokeStyle = isSelf ? '#4ae44a' : (a.alive ? color : '#555');
+    gc.lineWidth = isSelf ? 2.5 : 1;
+    gc.stroke();
+
+    // Generation label
+    gc.fillStyle = '#fff';
+    gc.font = isSelf ? 'bold 9px monospace' : '8px monospace';
+    gc.textAlign = 'center';
+    gc.textBaseline = 'middle';
+    gc.fillText(`G${a.generation}`, ax, ay);
+
+    // Type icon above
+    gc.font = '10px sans-serif';
+    gc.fillText(typeIcons[a.type] || '?', ax, ay - nodeR - 7);
+
+    // ID below
+    gc.font = '7px monospace';
+    gc.fillStyle = a.alive ? '#8ab88a' : '#555';
+    gc.fillText(`#${a.id}`, ax, ay + nodeR + 8);
+
+    // Dead marker
+    if (!a.alive) {
+      gc.fillStyle = 'rgba(180,60,60,0.6)';
+      gc.font = '8px monospace';
+      gc.fillText('†', ax + nodeR - 2, ay - nodeR + 2);
+    }
+  }
+
+  // Draw children (going right from self)
+  if (children.length > 0) {
+    const childStartX = selfX + 50;
+    const childSpacingY = Math.min(30, (h - 20) / children.length);
+    const childStartY = selfY - (children.length - 1) * childSpacingY / 2;
+
+    for (let i = 0; i < Math.min(children.length, 8); i++) {
+      const c = children[i];
+      const cx = childStartX + 30;
+      const cy = childStartY + i * childSpacingY;
+      const color = typeColors[c.type] || '#888';
+
+      // Connection line
+      gc.strokeStyle = 'rgba(74,228,74,0.3)';
+      gc.lineWidth = 1;
+      gc.beginPath();
+      gc.moveTo(selfX + nodeR, selfY);
+      gc.lineTo(cx - nodeR, cy);
+      gc.stroke();
+
+      // Child node
+      gc.beginPath();
+      gc.arc(cx, cy, nodeR * 0.7, 0, Math.PI * 2);
+      gc.fillStyle = color;
+      gc.fill();
+      gc.strokeStyle = color;
+      gc.lineWidth = 1;
+      gc.stroke();
+
+      // Label
+      gc.fillStyle = '#fff';
+      gc.font = '7px monospace';
+      gc.textAlign = 'center';
+      gc.textBaseline = 'middle';
+      gc.fillText(`G${c.generation}`, cx, cy);
+
+      // ID
+      gc.font = '7px monospace';
+      gc.fillStyle = '#8ab88a';
+      gc.textAlign = 'left';
+      gc.fillText(`#${c.id} ${typeIcons[c.type]}`, cx + nodeR * 0.7 + 4, cy);
+    }
+
+    if (children.length > 8) {
+      gc.fillStyle = '#5a8a5a';
+      gc.font = '9px monospace';
+      gc.textAlign = 'center';
+      gc.fillText(`+${children.length - 8} more`, childStartX + 30, h - 8);
+    }
+  }
+
+  // Legend
+  gc.fillStyle = '#4a6a4a';
+  gc.font = '9px monospace';
+  gc.textAlign = 'left';
+  gc.fillText(`← 祖先 (${ancestors.length - 1})`, 4, 12);
+  gc.textAlign = 'right';
+  gc.fillText(`后代 (${children.length}) →`, w - 4, 12);
+
+  // Title for selected creature
+  gc.textAlign = 'center';
+  gc.fillStyle = '#4ae44a';
+  gc.font = 'bold 10px monospace';
+  gc.fillText(`${typeIcons[selectedCreature.type]} #${selectedCreature.id} G${selectedCreature.generation}`, selfX, h - 6);
+}
+
+// ===== MAIN LOOP =====
+let lastTime = 0;
+let graphTimer = 0;
+
+function gameLoop(timestamp) {
+  const dt = Math.min(timestamp - lastTime, 100) / (1000/60); // normalize to ~60fps tick
+  lastTime = timestamp;
+
+  camera.update(dt);
+  world.update(dt);
+  render();
+
+  graphTimer += dt;
+  if (graphTimer > 10) {
+    graphTimer = 0;
+    recordHistory();
+    drawPopGraph();
+    drawGeneGraph();
+    drawFamilyTree();
+    updateUI();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ===== INIT =====
+world.init();
+requestAnimationFrame(gameLoop);
+</script>
+</body>
+</html>

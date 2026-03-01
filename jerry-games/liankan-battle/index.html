@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Liankan Battle</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#111;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow-x:hidden;}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10;background:#111;}
+#menu h1{font-size:2.2rem;background:linear-gradient(135deg,#a855f7,#ff6b6b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+#menu .sub{color:#888;font-size:0.9rem;margin-bottom:12px;}
+.mbtn{background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.15);color:#fff;padding:14px 36px;border-radius:14px;font-size:1.1rem;cursor:pointer;min-width:220px;text-align:center;}
+.mbtn:hover{background:rgba(255,255,255,0.15);border-color:#a855f7;}
+.room-row{display:flex;gap:8px;align-items:center;}
+.room-row input{background:rgba(255,255,255,0.1);border:2px solid rgba(255,255,255,0.2);color:#fff;padding:12px 16px;border-radius:12px;font-size:1.1rem;width:160px;text-align:center;text-transform:uppercase;letter-spacing:3px;}
+.room-row input::placeholder{color:#555;letter-spacing:1px;}
+#status{color:#888;font-size:0.85rem;min-height:20px;}
+#gameUI{display:none;}
+.game-area{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:10px;}
+.player-board{flex:1;min-width:280px;max-width:480px;}
+.player-header{text-align:center;padding:6px;font-size:1rem;font-weight:700;border-radius:10px 10px 0 0;}
+.p1h{background:rgba(78,205,196,0.2);color:#4ecdc4;}
+.p2h{background:rgba(255,107,107,0.2);color:#ff6b6b;}
+.board{display:grid;gap:2px;padding:4px;background:rgba(255,255,255,0.03);border-radius:0 0 10px 10px;}
+.tile{aspect-ratio:1;border-radius:6px;border:2px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.15s;background:rgba(255,255,255,0.05);user-select:none;-webkit-user-select:none;}
+.tile:hover{border-color:rgba(255,255,255,0.3);}
+.tile.selected{border-color:#ff6347;box-shadow:0 0 0 2px rgba(255,99,71,0.3);transform:scale(1.05);}
+.tile.cursor-p1{border-color:#4ecdc4;box-shadow:0 0 0 3px rgba(78,205,196,0.6);background:rgba(78,205,196,0.15);}
+.tile.cursor-p2{border-color:#ff6b6b;box-shadow:0 0 0 3px rgba(255,107,107,0.6);background:rgba(255,107,107,0.15);}
+.tile.matched{opacity:0;transform:scale(0);transition:all 0.3s;}
+.tile.empty{visibility:hidden;}
+.tile svg{width:70%;height:70%;}
+#hud{text-align:center;padding:8px;font-size:1.1rem;}
+#hud span{margin:0 12px;}
+#result{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:20;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+#result.show{display:flex;}
+#result h2{font-size:2rem;}
+.combo-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem;font-weight:bold;color:#ffd700;pointer-events:none;opacity:0;transition:all 0.3s;z-index:15;}
+.combo-pop.show{opacity:1;transform:translate(-50%,-60%);}
+</style>
+</head>
+<body tabindex="0">
+<svg style="display:none;">
+<symbol id="f0" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="#ea5a47"/><circle cx="50" cy="38" r="8" fill="#fff" opacity="0.4"/></symbol>
+<symbol id="f1" viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" rx="15" fill="#fcea2b"/></symbol>
+<symbol id="f2" viewBox="0 0 100 100"><circle cx="35" cy="40" r="18" fill="#b399c8"/><circle cx="65" cy="40" r="18" fill="#b399c8"/><circle cx="50" cy="62" r="18" fill="#b399c8"/></symbol>
+<symbol id="f3" viewBox="0 0 100 100"><polygon points="50,10 90,40 75,85 25,85 10,40" fill="#ea5a47"/><circle cx="50" cy="50" r="10" fill="#d22f27"/></symbol>
+<symbol id="f4" viewBox="0 0 100 100"><ellipse cx="50" cy="55" rx="35" ry="30" fill="#f97316"/><ellipse cx="50" cy="30" rx="20" ry="15" fill="#5c9e31"/></symbol>
+<symbol id="f5" viewBox="0 0 100 100"><path d="M50 15 L62 42 L92 42 L68 60 L78 88 L50 72 L22 88 L32 60 L8 42 L38 42 Z" fill="#ffd700"/></symbol>
+<symbol id="f6" viewBox="0 0 100 100"><circle cx="50" cy="50" r="35" fill="#4ecdc4"/><path d="M35 45 Q50 25 65 45 Q50 65 35 45Z" fill="#fff" opacity="0.3"/></symbol>
+<symbol id="f7" viewBox="0 0 100 100"><rect x="20" y="20" width="60" height="60" rx="8" fill="#a855f7" transform="rotate(45 50 50)"/></symbol>
+</svg>
+
+<div id="menu">
+  <h1>Liankan Battle</h1>
+  <div class="sub">1 min / own boards / combo bonus / top score wins<br>Local: P1 WASD+Space | P2 Arrows+Enter</div>
+  <button class="mbtn" onclick="startLocal()">Local 2P</button>
+  <div style="color:#555;font-size:0.8rem;">-- or online (up to 4P) --</div>
+  <button class="mbtn" onclick="createRoom()">Create Room</button>
+  <div class="room-row">
+    <input id="roomInput" placeholder="CODE" maxlength="6">
+    <button class="mbtn" style="min-width:auto;padding:14px 20px;" onclick="joinRoom()">Join</button>
+  </div>
+  <div id="status"></div>
+</div>
+
+<div id="gameUI">
+  <div id="hud">
+    <span id="timerHud" style="color:#ffd700;">60s</span>
+  </div>
+  <div id="scoreBar" style="text-align:center;padding:4px;font-size:0.95rem;"></div>
+  <div class="game-area" id="gameArea"></div>
+</div>
+
+<div id="result">
+  <h2 id="winner"></h2>
+  <div id="finalScore" style="color:#888;"></div>
+  <button class="mbtn" onclick="backToMenu()">Back</button>
+</div>
+
+<div class="combo-pop" id="comboPop"></div>
+
+<script>
+const BROWS=6,BCOLS=6,NFRUITS=8,DURATION=60;
+let mode='local',ws=null,isHost=false,roomCode='',playerCount=2;
+let players=[],countdown=DURATION,timerInt=null,gameActive=false;
+
+function genBoard(){
+  const total=BROWS*BCOLS;
+  const pairs=total/2;
+  let tiles=[];
+  for(let i=0;i<pairs;i++){const f=i%NFRUITS;tiles.push(f,f);}
+  shuffle(tiles);
+  return tiles.map(f=>({fruit:f,visible:true}));
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+function findPath(board,a,b){
+  const R=BROWS,C=BCOLS;
+  const ar=Math.floor(a/C),ac=a%C,br=Math.floor(b/C),bc=b%C;
+  function pass(r,c){
+    if(r<-1||r>R||c<-1||c>C)return false;
+    if(r<0||r>=R||c<0||c>=C)return true;
+    const idx=r*C+c;
+    if(idx===a||idx===b)return true;
+    return !board[idx].visible;
+  }
+  // 0 turns
+  if(ar===br){let ok=true;const mn=Math.min(ac,bc),mx=Math.max(ac,bc);for(let c=mn+1;c<mx;c++)if(!pass(ar,c)){ok=false;break;}if(ok)return true;}
+  if(ac===bc){let ok=true;const mn=Math.min(ar,br),mx=Math.max(ar,br);for(let r=mn+1;r<mx;r++)if(!pass(r,ac)){ok=false;break;}if(ok)return true;}
+  // 1 turn
+  if(pass(ar,bc)){let ok1=true,ok2=true;
+    const mn1=Math.min(ac,bc),mx1=Math.max(ac,bc);for(let c=mn1+1;c<mx1;c++)if(!pass(ar,c)){ok1=false;break;}
+    const mn2=Math.min(ar,br),mx2=Math.max(ar,br);for(let r=mn2+1;r<mx2;r++)if(!pass(r,bc)){ok2=false;break;}
+    if(ok1&&ok2)return true;
+  }
+  if(pass(br,ac)){let ok1=true,ok2=true;
+    const mn1=Math.min(ar,br),mx1=Math.max(ar,br);for(let r=mn1+1;r<mx1;r++)if(!pass(r,ac)){ok1=false;break;}
+    const mn2=Math.min(ac,bc),mx2=Math.max(ac,bc);for(let c=mn2+1;c<mx2;c++)if(!pass(br,c)){ok2=false;break;}
+    if(ok1&&ok2)return true;
+  }
+  // 2 turns
+  for(let r=-1;r<=R;r++){
+    if(r!==ar&&r!==br&&!pass(r,ac))continue;
+    if(r!==ar&&r!==br&&!pass(r,bc))continue;
+    if(r===ar||r===br||pass(r,ac)&&pass(r,bc)){
+      let ok1=true;const mn1=Math.min(ar,r<0?-1:r>R?R:r),mx1=Math.max(ar,r<0?-1:r>R?R:r);
+      for(let rr=mn1+1;rr<mx1;rr++)if(rr>=0&&rr<R&&!pass(rr,ac)){ok1=false;break;}
+      let ok2=true;const mn2=Math.min(ac,bc),mx2=Math.max(ac,bc);
+      const checkR=r<0?-1:r>=R?R:r;
+      for(let c=mn2+1;c<mx2;c++){const cr=checkR;if(cr>=0&&cr<R&&!pass(cr,c)){ok2=false;break;}}
+      let ok3=true;const mn3=Math.min(br,r<0?-1:r>R?R:r),mx3=Math.max(br,r<0?-1:r>R?R:r);
+      for(let rr=mn3+1;rr<mx3;rr++)if(rr>=0&&rr<R&&!pass(rr,bc)){ok3=false;break;}
+      if(ok1&&ok2&&ok3)return true;
+    }
+  }
+  for(let c=-1;c<=C;c++){
+    if(c!==ac&&c!==bc&&!pass(ar,c))continue;
+    if(c!==ac&&c!==bc&&!pass(br,c))continue;
+    if(c===ac||c===bc||pass(ar,c)&&pass(br,c)){
+      let ok1=true;const mn1=Math.min(ac,c<0?-1:c>C?C:c),mx1=Math.max(ac,c<0?-1:c>C?C:c);
+      for(let cc=mn1+1;cc<mx1;cc++)if(cc>=0&&cc<C&&!pass(ar,cc)){ok1=false;break;}
+      let ok2=true;const mn2=Math.min(ar,br),mx2=Math.max(ar,br);
+      const checkC=c<0?-1:c>=C?C:c;
+      for(let r=mn2+1;r<mx2;r++){if(checkC>=0&&checkC<C&&!pass(r,checkC)){ok2=false;break;}}
+      let ok3=true;const mn3=Math.min(bc,c<0?-1:c>C?C:c),mx3=Math.max(bc,c<0?-1:c>C?C:c);
+      for(let cc=mn3+1;cc<mx3;cc++)if(cc>=0&&cc<C&&!pass(br,cc)){ok3=false;break;}
+      if(ok1&&ok2&&ok3)return true;
+    }
+  }
+  return false;
+}
+
+function hasAnyMatch(board){
+  const vis=board.map((t,i)=>t.visible?i:-1).filter(i=>i>=0);
+  for(let i=0;i<vis.length;i++)
+    for(let j=i+1;j<vis.length;j++){
+      if(board[vis[i]].fruit===board[vis[j]].fruit&&findPath(board,vis[i],vis[j]))return true;
+    }
+  return false;
+}
+
+function autoShuffle(board){
+  const vis=board.map((t,i)=>t.visible?i:-1).filter(i=>i>=0);
+  const fruits=vis.map(i=>board[i].fruit);
+  shuffle(fruits);
+  vis.forEach((idx,i)=>{board[idx].fruit=fruits[i];});
+}
+
+function renderBoard(p,pIdx){
+  const el=document.getElementById('board-'+pIdx);
+  if(!el)return;
+  el.innerHTML='';
+  p.board.forEach((t,i)=>{
+    const d=document.createElement('div');
+    d.className='tile'+(t.visible?'':' empty');
+    if(t.visible){
+      d.innerHTML='<svg viewBox="0 0 100 100"><use href="#f'+t.fruit+'"/></svg>';
+      d.onclick=()=>onTileClick(pIdx,i);
+    }
+    if(p.selected.includes(i))d.classList.add('selected');
+    if(mode==='local'&&p.cursor===i&&t.visible)d.classList.add('cursor-p'+(pIdx+1));
+    el.appendChild(d);
+  });
+}
+
+function moveCursor(pIdx,dr,dc){
+  if(!gameActive||!players[pIdx])return;
+  const p=players[pIdx];
+  let row=Math.floor(p.cursor/BCOLS),col=p.cursor%BCOLS;
+  // Move in direction, skip invisible tiles, wrap around
+  for(let tries=0;tries<BROWS*BCOLS;tries++){
+    row+=dr;col+=dc;
+    if(row<0)row=BROWS-1;if(row>=BROWS)row=0;
+    if(col<0)col=BCOLS-1;if(col>=BCOLS)col=0;
+    const idx=row*BCOLS+col;
+    if(p.board[idx].visible){p.cursor=idx;break;}
+  }
+  renderBoard(p,pIdx);
+}
+
+function confirmCursor(pIdx){
+  if(!gameActive||!players[pIdx])return;
+  onTileClick(pIdx,players[pIdx].cursor);
+}
+
+function onTileClick(pIdx,idx){
+  if(!gameActive)return;
+  // In local mode: P1 clicks left board, P2 clicks right board
+  // In online mode: only your board
+  if(mode==='online'&&pIdx!==0)return; // you are always pIdx 0 locally
+  const p=players[pIdx];
+  if(!p||!p.board[idx].visible)return;
+  if(p.selected.length===0){p.selected=[idx];renderBoard(p,pIdx);}
+  else if(p.selected.length===1){
+    if(p.selected[0]===idx){p.selected=[];renderBoard(p,pIdx);return;}
+    const a=p.selected[0],b=idx;
+    p.selected=[];
+    if(p.board[a].fruit===p.board[b].fruit&&findPath(p.board,a,b)){
+      // Match!
+      p.board[a].visible=false;p.board[b].visible=false;
+      const now=Date.now();
+      if(now-p.lastMatch<2500){p.combo++;} else{p.combo=1;}
+      p.lastMatch=now;
+      const pts=p.combo>=3?p.combo:1;
+      p.score+=pts;
+      if(p.combo>=2)showCombo(p.combo);
+      // Check if board cleared or no matches
+      const rem=p.board.filter(t=>t.visible).length;
+      if(rem===0){p.board=genBoard();} // fresh board!
+      else if(!hasAnyMatch(p.board)){autoShuffle(p.board);}
+      if(mode==='online'&&ws){ws.send(JSON.stringify({type:'match',score:p.score,board:p.board}));}
+    }else{p.combo=0;}
+    renderBoard(p,pIdx);
+    updateScores();
+  }
+}
+
+function showCombo(n){
+  const el=document.getElementById('comboPop');
+  el.textContent='Combo x'+n;
+  el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),600);
+}
+
+function updateScores(){
+  const bar=document.getElementById('scoreBar');
+  bar.innerHTML=players.map((p,i)=>'<span style="color:'+(i%2===0?'#4ecdc4':'#ff6b6b')+'">P'+(i+1)+': '+p.score+'</span>').join(' | ');
+}
+
+function buildUI(){
+  const area=document.getElementById('gameArea');
+  area.innerHTML='';
+  players.forEach((p,i)=>{
+    const div=document.createElement('div');div.className='player-board';
+    const hdr=document.createElement('div');
+    hdr.className='player-header '+(i%2===0?'p1h':'p2h');
+    const ctrl=mode==='local'?(i===0?' [WASD + Space]':' [Arrows + Enter]'):'';
+    hdr.textContent='P'+(i+1)+ctrl;
+    const board=document.createElement('div');board.className='board';board.id='board-'+i;
+    board.style.gridTemplateColumns='repeat('+BCOLS+',1fr)';
+    div.appendChild(hdr);div.appendChild(board);area.appendChild(div);
+    renderBoard(p,i);
+  });
+  updateScores();
+}
+
+function startGame(){
+  document.getElementById('menu').style.display='none';
+  document.getElementById('gameUI').style.display='block';
+  players=[];
+  for(let i=0;i<playerCount;i++){
+    const b=genBoard();
+    const firstVisible=b.findIndex(t=>t.visible)||0;
+    players.push({board:b,selected:[],score:0,combo:0,lastMatch:0,cursor:firstVisible});
+  }
+  gameActive=true;countdown=DURATION;
+  document.getElementById('timerHud').textContent=countdown+'s';
+  buildUI();
+  document.body.focus();
+  timerInt=setInterval(()=>{
+    countdown--;
+    document.getElementById('timerHud').textContent=countdown+'s';
+    if(countdown<=0)endGame();
+  },1000);
+}
+
+function endGame(){
+  gameActive=false;clearInterval(timerInt);
+  let maxScore=-1,winIdx=-1,tie=false;
+  players.forEach((p,i)=>{
+    if(p.score>maxScore){maxScore=p.score;winIdx=i;tie=false;}
+    else if(p.score===maxScore){tie=true;}
+  });
+  const msg=tie?'Draw!':'P'+(winIdx+1)+' Wins!';
+  const color=tie?'#fff':(winIdx%2===0?'#4ecdc4':'#ff6b6b');
+  document.getElementById('winner').textContent=msg;
+  document.getElementById('winner').style.color=color;
+  document.getElementById('finalScore').textContent=players.map((p,i)=>'P'+(i+1)+': '+p.score).join(' | ');
+  document.getElementById('result').className='show';
+}
+
+function backToMenu(){
+  document.getElementById('result').className='';
+  document.getElementById('gameUI').style.display='none';
+  document.getElementById('menu').style.display='flex';
+  gameActive=false;clearInterval(timerInt);
+  if(ws){ws.close();ws=null;}
+}
+
+// === LOCAL ===
+function startLocal(){mode='local';playerCount=2;startGame();}
+
+// === ONLINE ===
+function genCode(){return Math.random().toString(36).substring(2,8).toUpperCase();}
+
+function connectWS(code,host){
+  if(ws){try{ws.close();}catch(e){}}
+  const st=document.getElementById('status');
+  const proto=location.protocol==='https:'?'wss:':'ws:';
+  const url=proto+'//'+location.host+'/ws?room='+code+'&game=liankan';
+  st.textContent='Connecting to '+url+'...';
+  roomCode=code;isHost=host;
+  ws=new WebSocket(url);
+  ws.onopen=()=>{st.textContent='Room: '+code+(host?' (1 player, waiting...)':' (joined!)');};
+  ws.onmessage=(e)=>{
+    const d=JSON.parse(e.data);
+    if(d.type==='room'){
+      playerCount=Math.min(d.count,4);
+      if(isHost){
+        st.textContent='Room: '+code+' ('+d.count+' player'+(d.count>1?'s':'')+'). Click Start Game!';
+      }else{
+        st.textContent='Room: '+code+' ('+d.count+' player'+(d.count>1?'s':'')+') - Waiting for host to start...';
+      }
+    }
+    if(d.type==='start'){playerCount=d.count||2;startGame();}
+    if(d.type==='score-update'){
+      // Update remote player score
+      if(d.pIdx!==undefined&&players[d.pIdx]){players[d.pIdx].score=d.score;updateScores();}
+    }
+  };
+  ws.onerror=(ev)=>{st.textContent='WS Error: '+JSON.stringify(ev.type);};
+  ws.onclose=(ev)=>{
+    st.textContent='WS Closed: code='+ev.code+' reason='+(ev.reason||'none')+' wasClean='+ev.wasClean;
+  };
+}
+
+function createRoom(){
+  const code=genCode();
+  document.getElementById('roomInput').value=code;
+  connectWS(code,true);
+  // Host can start manually
+  const st=document.getElementById('status');
+  const btn=document.createElement('button');
+  btn.className='mbtn';btn.style.marginTop='8px';btn.textContent='Start Game';
+  btn.onclick=()=>{
+    ws.send(JSON.stringify({type:'start',count:playerCount}));
+    startGame();
+    btn.remove();
+  };
+  st.after(btn);
+}
+
+function joinRoom(){
+  const code=document.getElementById('roomInput').value.trim().toUpperCase();
+  if(code.length<4){document.getElementById('status').textContent='Enter a room code';return;}
+  connectWS(code,false);
+}
+
+// === KEYBOARD CONTROLS (Local) ===
+document.addEventListener('keydown',(e)=>{
+  if(!gameActive)return;
+  if(mode==='local'){
+    // P1: WASD + Space
+    if(e.key==='w'||e.key==='W')moveCursor(0,-1,0);
+    if(e.key==='s'||e.key==='S')moveCursor(0,1,0);
+    if(e.key==='a'||e.key==='A')moveCursor(0,0,-1);
+    if(e.key==='d'||e.key==='D')moveCursor(0,0,1);
+    if(e.key===' '){e.preventDefault();confirmCursor(0);}
+    // P2: Arrows + Enter
+    if(e.key==='ArrowUp'){e.preventDefault();moveCursor(1,-1,0);}
+    if(e.key==='ArrowDown'){e.preventDefault();moveCursor(1,1,0);}
+    if(e.key==='ArrowLeft'){e.preventDefault();moveCursor(1,0,-1);}
+    if(e.key==='ArrowRight'){e.preventDefault();moveCursor(1,0,1);}
+    if(e.key==='Enter'){e.preventDefault();confirmCursor(1);}
+  }
+});
+</script>
+
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();const dur=state.accum;if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name;g.totalMs+=dur;g.sessions+=1;g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;data.totalMs=(data.totalMs||0)+dur;data.totalSessions=(data.totalSessions||0)+1;data.lastUpdate=Date.now();save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);window.addEventListener('beforeunload',finalize);start();
+})();
+</script>
+</body>
+</html>

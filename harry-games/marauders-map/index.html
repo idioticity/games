@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🗺️ 活点地图 — Marauder's Map</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English:ital@0;1&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  background: #2a1f14;
+  font-family: 'IM Fell English', serif;
+  color: #3d2b1f;
+  overflow-x: hidden;
+}
+
+/* === PARCHMENT TEXTURE === */
+.parchment {
+  min-height: 100vh;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 28px,
+      rgba(139, 115, 85, 0.03) 28px,
+      rgba(139, 115, 85, 0.03) 29px
+    ),
+    radial-gradient(ellipse at 20% 50%, rgba(180, 150, 100, 0.15), transparent 50%),
+    radial-gradient(ellipse at 80% 30%, rgba(160, 130, 80, 0.1), transparent 40%),
+    radial-gradient(ellipse at 50% 80%, rgba(140, 110, 70, 0.12), transparent 50%),
+    linear-gradient(180deg, #e8d5b7 0%, #f0e0c8 15%, #e5d0a8 50%, #dcc498 80%, #d4b888 100%);
+  padding: 30px 20px 60px;
+  position: relative;
+}
+
+/* Burnt edges */
+.parchment::before,
+.parchment::after {
+  content: '';
+  position: fixed;
+  left: 0; right: 0;
+  height: 40px;
+  z-index: 100;
+  pointer-events: none;
+}
+.parchment::before {
+  top: 0;
+  background: linear-gradient(180deg, #2a1f14 0%, rgba(42, 31, 20, 0.6) 40%, transparent);
+}
+.parchment::after {
+  bottom: 0;
+  background: linear-gradient(0deg, #2a1f14 0%, rgba(42, 31, 20, 0.6) 40%, transparent);
+}
+
+/* === INK STAINS (decorative) === */
+.ink-stain {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(50, 30, 15, 0.06), transparent 70%);
+  pointer-events: none;
+}
+
+/* === OATH SCREEN === */
+.oath-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #e8d5b7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.8s;
+}
+.oath-screen.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+.oath-text {
+  font-family: 'IM Fell English', serif;
+  font-style: italic;
+  font-size: 20px;
+  color: transparent;
+  text-align: center;
+  line-height: 2;
+  max-width: 500px;
+  padding: 0 30px;
+}
+.oath-text span {
+  display: inline;
+  color: transparent;
+  transition: color 0.6s ease;
+}
+.oath-text span.visible {
+  color: #3d2b1f;
+}
+.oath-hint {
+  margin-top: 40px;
+  font-size: 13px;
+  color: #a08060;
+  font-style: italic;
+  animation: pulse-hint 2s ease-in-out infinite;
+}
+@keyframes pulse-hint {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+/* Wand tip */
+.wand-tap {
+  position: fixed;
+  width: 8px;
+  height: 8px;
+  background: radial-gradient(circle, rgba(80, 50, 20, 0.4), transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 201;
+  animation: tap-fade 1s ease-out forwards;
+}
+@keyframes tap-fade {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+/* === HEADER === */
+.map-header {
+  text-align: center;
+  margin: 30px 0 10px;
+  position: relative;
+}
+.map-title {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 32px;
+  color: #3d2b1f;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+  letter-spacing: 3px;
+}
+.map-subtitle {
+  font-style: italic;
+  color: #7a6048;
+  font-size: 14px;
+  margin-top: 5px;
+  letter-spacing: 1px;
+}
+.map-authors {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #a08060;
+  font-style: italic;
+  line-height: 1.8;
+}
+
+/* Decorative divider */
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  margin: 25px auto;
+  max-width: 400px;
+  color: #8a7050;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #8a7050, transparent);
+}
+
+/* === GAME CARDS (map locations) === */
+.locations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 25px;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 10px;
+}
+
+.location-card {
+  position: relative;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.15), transparent 50%),
+    rgba(210, 185, 145, 0.4);
+  border: 1.5px solid #b09070;
+  border-radius: 8px;
+  padding: 22px;
+  text-decoration: none;
+  color: #3d2b1f;
+  transition: all 0.3s;
+  cursor: pointer;
+  display: block;
+}
+.location-card:hover {
+  background:
+    linear-gradient(135deg, rgba(255,255,255,0.25), transparent 50%),
+    rgba(210, 185, 145, 0.6);
+  border-color: #8a6030;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(60, 40, 15, 0.15);
+}
+
+.loc-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.loc-icon {
+  font-size: 28px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #b09070;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+.loc-name {
+  font-family: 'Cinzel Decorative', serif;
+  font-size: 16px;
+  color: #3d2b1f;
+}
+.loc-desc {
+  font-size: 13px;
+  color: #7a6048;
+  font-style: italic;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+/* Stats within card */
+.loc-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.loc-stat {
+  background: rgba(60, 40, 15, 0.08);
+  border: 1px solid rgba(138, 112, 80, 0.3);
+  border-radius: 12px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: #5a4030;
+}
+.loc-stat strong {
+  color: #3d2b1f;
+}
+
+.no-data {
+  font-size: 12px;
+  color: #a08060;
+  font-style: italic;
+}
+
+/* Footprints */
+.footprints {
+  position: absolute;
+  font-size: 10px;
+  opacity: 0.15;
+  pointer-events: none;
+  letter-spacing: 5px;
+}
+
+/* === FOOTER === */
+.map-footer {
+  text-align: center;
+  margin-top: 40px;
+  padding: 20px 0;
+}
+.map-footer p {
+  font-style: italic;
+  color: #a08060;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.mischief-btn {
+  margin-top: 15px;
+  padding: 10px 25px;
+  font-family: 'IM Fell English', serif;
+  font-size: 15px;
+  font-style: italic;
+  background: transparent;
+  border: 1.5px solid #b09070;
+  color: #7a6048;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.mischief-btn:hover {
+  background: rgba(60, 40, 15, 0.08);
+  border-color: #8a6030;
+  color: #3d2b1f;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 15px;
+  color: #a08060;
+  text-decoration: none;
+  font-size: 13px;
+  font-style: italic;
+  transition: color 0.2s;
+}
+.back-link:hover { color: #3d2b1f; }
+
+/* House colors for sorting result */
+.house-G { color: #9b1b30; }
+.house-S { color: #1a5c2e; }
+.house-R { color: #0a3d7a; }
+.house-H { color: #c49a20; }
+
+/* === ANIMATIONS === */
+@keyframes ink-appear {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.location-card {
+  animation: ink-appear 0.6s ease-out both;
+}
+.location-card:nth-child(1) { animation-delay: 0.1s; }
+.location-card:nth-child(2) { animation-delay: 0.25s; }
+.location-card:nth-child(3) { animation-delay: 0.4s; }
+.location-card:nth-child(4) { animation-delay: 0.55s; }
+
+/* Mobile */
+@media (max-width: 600px) {
+  .map-title { font-size: 24px; }
+  .locations { gap: 18px; }
+  .location-card { padding: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Oath Screen -->
+<div class="oath-screen" id="oathScreen">
+  <div class="oath-text" id="oathText">
+    <span>"我庄严宣誓</span><br>
+    <span>我没干好事。"</span><br><br>
+    <span>— 月亮脸、虫尾巴、大脚板、尖头叉子</span>
+  </div>
+  <div class="oath-hint">轻触地图以施咒...</div>
+</div>
+
+<!-- Main Map -->
+<div class="parchment" id="mapContent" style="display:none;">
+  <!-- Decorative ink stains -->
+  <div class="ink-stain" style="width:200px;height:200px;top:10%;left:-5%;"></div>
+  <div class="ink-stain" style="width:150px;height:150px;top:60%;right:-3%;"></div>
+  <div class="ink-stain" style="width:120px;height:120px;bottom:5%;left:30%;"></div>
+
+  <!-- Scattered footprints -->
+  <div class="footprints" style="top:15%;left:8%;transform:rotate(-20deg);">👣 👣 👣</div>
+  <div class="footprints" style="top:45%;right:5%;transform:rotate(35deg);">👣 👣</div>
+  <div class="footprints" style="bottom:20%;left:15%;transform:rotate(10deg);">👣 👣 👣 👣</div>
+
+  <header class="map-header">
+    <div class="map-title">活点地图</div>
+    <div class="map-subtitle">The Marauder's Map</div>
+    <div class="map-authors">
+      Messrs Moony, Wormtail, Padfoot &amp; Prongs<br>
+      Purveyors of Aids to Magical Mischief-Makers
+    </div>
+  </header>
+
+  <div class="divider">⚡</div>
+
+  <div class="locations" id="locations">
+
+    <!-- Sorting Hat -->
+    <a href="../sorting-hat/" class="location-card" id="card-sorting">
+      <div class="loc-header">
+        <div class="loc-icon">🎩</div>
+        <div class="loc-name">分院帽仪式</div>
+      </div>
+      <div class="loc-desc">大礼堂 · 性格测验</div>
+      <div class="loc-stats" id="stats-sorting">
+        <span class="no-data">尚无分院记录...</span>
+      </div>
+    </a>
+
+    <!-- Owl Post -->
+    <a href="../owl-post/" class="location-card" id="card-owlpost">
+      <div class="loc-header">
+        <div class="loc-icon">🦉</div>
+        <div class="loc-name">猫头鹰邮局</div>
+      </div>
+      <div class="loc-desc">猫头鹰棚屋 · 知识问答</div>
+      <div class="loc-stats" id="stats-owlpost">
+        <span class="no-data">尚无考试记录...</span>
+      </div>
+    </a>
+
+    <!-- Relics -->
+    <a href="../relics/" class="location-card" id="card-relics">
+      <div class="loc-header">
+        <div class="loc-icon">💀</div>
+        <div class="loc-name">死亡圣器</div>
+      </div>
+      <div class="loc-desc">禁林深处 · 生存游戏</div>
+      <div class="loc-stats" id="stats-relics">
+        <span class="no-data">尚无探险记录...</span>
+      </div>
+    </a>
+
+    <!-- Quidditch -->
+    <a href="../quidditch/" class="location-card" id="card-quidditch">
+      <div class="loc-header">
+        <div class="loc-icon">⚡</div>
+        <div class="loc-name">魁地奇球场</div>
+      </div>
+      <div class="loc-desc">球场上空 · 反应力挑战</div>
+      <div class="loc-stats" id="stats-quidditch">
+        <span class="no-data">尚无比赛记录...</span>
+      </div>
+    </a>
+
+  </div>
+
+  <footer class="map-footer">
+    <p>"恶作剧完毕。"</p>
+    <button class="mischief-btn" id="mischiefBtn">恶作剧完毕 🪄</button>
+    <br>
+    <a href="../portal/" class="back-link">🏰 返回霍格沃茨门户</a>
+  </footer>
+</div>
+
+<script>
+// === OATH ANIMATION ===
+const oathScreen = document.getElementById('oathScreen');
+const oathSpans = document.querySelectorAll('#oathText span');
+let oathStep = 0;
+let oathStarted = false;
+
+oathScreen.addEventListener('click', (e) => {
+  // Wand tap effect
+  const tap = document.createElement('div');
+  tap.className = 'wand-tap';
+  tap.style.left = (e.clientX - 4) + 'px';
+  tap.style.top = (e.clientY - 4) + 'px';
+  document.body.appendChild(tap);
+  setTimeout(() => tap.remove(), 1000);
+
+  if (!oathStarted) {
+    oathStarted = true;
+    revealOath();
+  }
+});
+
+function revealOath() {
+  if (oathStep < oathSpans.length) {
+    oathSpans[oathStep].classList.add('visible');
+    oathStep++;
+    setTimeout(revealOath, 700);
+  } else {
+    // All revealed — open the map
+    setTimeout(() => {
+      oathScreen.classList.add('fade-out');
+      document.getElementById('mapContent').style.display = '';
+      loadStats();
+      setTimeout(() => oathScreen.remove(), 800);
+    }, 800);
+  }
+}
+
+// === LOAD STATS FROM LOCALSTORAGE ===
+const HOUSES = {
+  G: { name: '格兰芬多', emoji: '🦁', cls: 'house-G' },
+  S: { name: '斯莱特林', emoji: '🐍', cls: 'house-S' },
+  R: { name: '拉文克劳', emoji: '🦅', cls: 'house-R' },
+  H: { name: '赫奇帕奇', emoji: '🦡', cls: 'house-H' }
+};
+
+function loadStats() {
+  // Sorting Hat
+  const sortCount = localStorage.getItem('hp_sorting_count');
+  if (sortCount) {
+    const last = localStorage.getItem('hp_sorting_last');
+    const hist = JSON.parse(localStorage.getItem('hp_sorting_history') || '{}');
+    const house = HOUSES[last] || { name: '未知', emoji: '❓', cls: '' };
+    let html = `<span class="loc-stat"><strong>${house.emoji} ${house.name}</strong> (最近)</span>`;
+    html += `<span class="loc-stat">分院 <strong>${sortCount}</strong> 次</span>`;
+    // Most sorted house
+    let maxH = '', maxC = 0;
+    for (const [k, v] of Object.entries(hist)) {
+      if (v > maxC) { maxC = v; maxH = k; }
+    }
+    if (maxH && HOUSES[maxH]) {
+      html += `<span class="loc-stat">最多: <strong>${HOUSES[maxH].emoji} ${HOUSES[maxH].name}</strong> (${maxC}次)</span>`;
+    }
+    document.getElementById('stats-sorting').innerHTML = html;
+  }
+
+  // Owl Post
+  const owlBest = localStorage.getItem('hp_owlpost_best');
+  if (owlBest) {
+    const owlLast = localStorage.getItem('hp_owlpost_last') || '0';
+    let grade = '?';
+    const s = parseInt(owlBest);
+    if (s >= 200) grade = 'O (杰出)';
+    else if (s >= 150) grade = 'E (超出预期)';
+    else if (s >= 100) grade = 'A (合格)';
+    else if (s >= 60) grade = 'P (差)';
+    else grade = 'T (巨怪)';
+    let html = `<span class="loc-stat">最高: <strong>${owlBest} 分</strong></span>`;
+    html += `<span class="loc-stat">等级: <strong>${grade}</strong></span>`;
+    if (owlLast !== owlBest) html += `<span class="loc-stat">上次: ${owlLast} 分</span>`;
+    document.getElementById('stats-owlpost').innerHTML = html;
+  }
+
+  // Relics
+  const relicsBest = localStorage.getItem('hp_relics_best');
+  if (relicsBest) {
+    const relicsLast = localStorage.getItem('hp_relics_last') || '0';
+    const danger = localStorage.getItem('hp_relics_danger') || '?';
+    let html = `<span class="loc-stat">最高: <strong>${parseInt(relicsBest).toLocaleString()} 分</strong></span>`;
+    html += `<span class="loc-stat">危险等级: <strong>${danger}</strong></span>`;
+    if (relicsLast !== relicsBest) html += `<span class="loc-stat">上次: ${parseInt(relicsLast).toLocaleString()} 分</span>`;
+    document.getElementById('stats-relics').innerHTML = html;
+  }
+
+  // Quidditch
+  const qBest = localStorage.getItem('hp_quidditch_best');
+  if (qBest) {
+    const qLast = localStorage.getItem('hp_quidditch_last') || '0';
+    const qCatches = localStorage.getItem('hp_quidditch_catches') || '?';
+    const qWave = localStorage.getItem('hp_quidditch_wave') || '?';
+    let rank = '';
+    const s = parseInt(qBest);
+    if (s >= 3000) rank = '🏆 传奇找球手';
+    else if (s >= 2000) rank = '⚡ 学院之星';
+    else if (s >= 1000) rank = '🧹 合格飞手';
+    else if (s >= 500) rank = '🌱 新手学员';
+    else rank = '🐌 麻瓜级别';
+    let html = `<span class="loc-stat">最高: <strong>${qBest} 分</strong></span>`;
+    html += `<span class="loc-stat">${rank}</span>`;
+    html += `<span class="loc-stat">抓获: <strong>${qCatches}</strong> · 波次: <strong>${qWave}</strong></span>`;
+    document.getElementById('stats-quidditch').innerHTML = html;
+  }
+}
+
+// === MISCHIEF MANAGED ===
+document.getElementById('mischiefBtn').addEventListener('click', () => {
+  // Clear all stats
+  if (confirm('确定要清除所有记录吗？（恶作剧完毕）')) {
+    ['hp_sorting_count', 'hp_sorting_last', 'hp_sorting_history',
+     'hp_owlpost_best', 'hp_owlpost_last',
+     'hp_relics_best', 'hp_relics_last', 'hp_relics_danger',
+     'hp_quidditch_best', 'hp_quidditch_last', 'hp_quidditch_catches', 'hp_quidditch_wave'
+    ].forEach(k => localStorage.removeItem(k));
+    loadStats();
+    // Reset display
+    document.querySelectorAll('.loc-stats').forEach(el => {
+      el.innerHTML = '<span class="no-data">记录已清除...</span>';
+    });
+  }
+});
+
+// Auto-load if oath already seen this session
+if (sessionStorage.getItem('oath_seen')) {
+  oathScreen.remove();
+  document.getElementById('mapContent').style.display = '';
+  loadStats();
+}
+</script>
+</body>
+</html>

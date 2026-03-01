@@ -1,0 +1,3447 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>挂机英雄</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+ font-family: 'Segoe UI', system-ui, sans-serif;
+ background: linear-gradient(180deg, #0f0f23 0%, #1a1a3a 100%);
+ min-height: 100vh;
+ color: #e0e0e0;
+ overflow-x: hidden;
+}
+
+.container {
+ max-width: 500px;
+ margin: 0 auto;
+ padding: 10px;
+ min-height: 100vh;
+ display: flex;
+ flex-direction: column;
+}
+
+/* Header */
+header {
+ text-align: center;
+ padding: 10px 0;
+}
+
+header h1 {
+ font-size: 1.5em;
+ background: linear-gradient(135deg, #ffd700, #ff6b6b);
+ -webkit-background-clip: text;
+ -webkit-text-fill-color: transparent;
+ background-clip: text;
+}
+
+/* Resources Bar */
+.resources {
+ display: flex;
+ justify-content: space-around;
+ background: rgba(255,255,255,0.05);
+ border-radius: 12px;
+ padding: 10px;
+ margin: 10px 0;
+}
+
+.resource {
+ text-align: center;
+}
+
+.resource-value {
+ font-size: 1.1em;
+ font-weight: bold;
+ color: #ffd700;
+}
+
+.resource-label {
+ font-size: 0.7em;
+ color: #888;
+}
+
+/* Stage Info */
+.stage-info {
+ background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,215,0,0.1));
+ border: 1px solid rgba(255,107,107,0.3);
+ border-radius: 12px;
+ padding: 12px;
+ text-align: center;
+ margin-bottom: 10px;
+}
+
+.stage-name {
+ font-size: 1.1em;
+ color: #ff6b6b;
+ margin-bottom: 5px;
+}
+
+.stage-progress {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ justify-content: center;
+}
+
+.stage-progress-bar {
+ flex: 1;
+ max-width: 200px;
+ height: 8px;
+ background: rgba(255,255,255,0.1);
+ border-radius: 4px;
+ overflow: hidden;
+}
+
+.stage-progress-fill {
+ height: 100%;
+ background: linear-gradient(90deg, #ff6b6b, #ffd700);
+ transition: width 0.3s;
+}
+
+.stage-progress-text {
+ font-size: 0.85em;
+ color: #888;
+}
+
+/* Battle Area */
+.battle-area {
+ flex: 1;
+ background: rgba(255,255,255,0.03);
+ border-radius: 15px;
+ padding: 15px;
+ margin-bottom: 10px;
+ display: flex;
+ flex-direction: column;
+ min-height: 300px;
+}
+
+/* Fighters */
+.fighters {
+ display: flex;
+ justify-content: space-around;
+ align-items: center;
+ margin-bottom: 15px;
+}
+
+.fighter {
+ text-align: center;
+ position: relative;
+}
+
+.fighter-sprite {
+ font-size: 3.5em;
+ position: relative;
+ z-index: 1;
+}
+
+.fighter.attacking .fighter-sprite {
+ animation: attack 0.2s ease;
+}
+
+@keyframes attack {
+ 0% { transform: translateX(0); }
+ 50% { transform: translateX(10px); }
+ 100% { transform: translateX(0); }
+}
+
+.fighter.enemy.attacking .fighter-sprite {
+ animation: attack-left 0.2s ease;
+}
+
+@keyframes attack-left {
+ 0% { transform: translateX(0); }
+ 50% { transform: translateX(-10px); }
+ 100% { transform: translateX(0); }
+}
+
+/* Hit flash red overlay */
+.fighter .hit-flash-overlay {
+ position: absolute;
+ top: 0; left: 0; right: 0; bottom: 0;
+ background: rgba(255, 50, 50, 0.6);
+ border-radius: 50%;
+ pointer-events: none;
+ opacity: 0;
+ z-index: 2;
+}
+.fighter.hit-flash .hit-flash-overlay {
+ animation: hit-flash-anim 0.15s ease-out forwards;
+}
+@keyframes hit-flash-anim {
+ 0% { opacity: 0.7; }
+ 100% { opacity: 0; }
+}
+
+.fighter-name {
+ font-size: 0.85em;
+ margin: 5px 0 3px;
+}
+
+.fighter-hp-bar {
+ width: 80px;
+ height: 8px;
+ background: rgba(255,255,255,0.1);
+ border-radius: 4px;
+ overflow: hidden;
+ margin: 0 auto;
+}
+
+.fighter-hp-fill {
+ height: 100%;
+ transition: width 0.2s;
+}
+
+.fighter-hp-fill.player {
+ background: linear-gradient(90deg, #2ed573, #7bed9f);
+}
+
+.fighter-hp-fill.enemy {
+ background: linear-gradient(90deg, #ff6b6b, #ff4757);
+}
+
+.fighter-hp-text {
+ font-size: 0.7em;
+ color: #888;
+ margin-top: 2px;
+}
+
+.vs-icon {
+ font-size: 1.5em;
+ color: #ffd700;
+ text-shadow: 0 0 10px rgba(255,215,0,0.5);
+}
+
+/* Damage Popup */
+.damage-popup {
+ position: absolute;
+ font-weight: bold;
+ pointer-events: none;
+ z-index: 10;
+ left: 50%;
+ top: -10px;
+ transform: translateX(-50%);
+ white-space: nowrap;
+ text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+}
+
+.damage-popup.player-dmg {
+ color: #ff6b6b;
+ font-size: 1.2em;
+ animation: damage-float 0.8s ease-out forwards;
+}
+
+.damage-popup.enemy-dmg {
+ color: #2ed573;
+ font-size: 1.2em;
+ animation: damage-float 0.8s ease-out forwards;
+}
+
+.damage-popup.crit-dmg {
+ color: #ffd700;
+ font-size: 1.8em;
+ animation: crit-damage-float 1s ease-out forwards;
+ text-shadow: 0 0 10px rgba(255,215,0,0.8), 0 2px 4px rgba(0,0,0,0.7);
+}
+
+@keyframes damage-float {
+ 0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+ 20% { transform: translate(-50%, -10px) scale(1.1); }
+ 100% { opacity: 0; transform: translate(-50%, -40px) scale(0.8); }
+}
+
+@keyframes crit-damage-float {
+ 0% { opacity: 1; transform: translate(-50%, 0) scale(0.5); }
+ 15% { transform: translate(-50%, -8px) scale(1.3); }
+ 30% { transform: translate(-50%, -14px) scale(1); }
+ 100% { opacity: 0; transform: translate(-50%, -55px) scale(0.7); }
+}
+
+/* Kill Particles */
+.kill-particle {
+ position: absolute;
+ width: 6px;
+ height: 6px;
+ border-radius: 1px;
+ pointer-events: none;
+ z-index: 15;
+ animation: particle-fly 0.6s ease-out forwards;
+}
+
+@keyframes particle-fly {
+ 0% { opacity: 1; transform: translate(0, 0) scale(1); }
+ 100% { opacity: 0; transform: translate(var(--px), var(--py)) scale(0.3); }
+}
+
+/* Combo Counter */
+.combo-counter {
+ position: absolute;
+ top: -30px;
+ right: -10px;
+ background: linear-gradient(135deg, #ff6b6b, #ffd700);
+ color: #fff;
+ font-size: 0.75em;
+ font-weight: bold;
+ padding: 2px 8px;
+ border-radius: 10px;
+ z-index: 10;
+ animation: combo-pulse 0.3s ease;
+ text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}
+
+@keyframes combo-pulse {
+ 0% { transform: scale(0.5); }
+ 50% { transform: scale(1.3); }
+ 100% { transform: scale(1); }
+}
+
+/* Next Enemy Message */
+.next-enemy-msg {
+ text-align: center;
+ color: #888;
+ font-size: 0.9em;
+ padding: 10px;
+ animation: next-enemy-fade 0.5s ease;
+}
+
+@keyframes next-enemy-fade {
+ 0% { opacity: 0; }
+ 100% { opacity: 1; }
+}
+
+/* Speed Slider */
+.speed-control {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ margin: 0 10px;
+}
+
+.speed-control label {
+ font-size: 0.8em;
+ color: #888;
+ white-space: nowrap;
+}
+
+.speed-control input[type="range"] {
+ flex: 1;
+ max-width: 100px;
+ accent-color: #ffd700;
+ cursor: pointer;
+}
+
+.speed-control .speed-val {
+ font-size: 0.8em;
+ color: #ffd700;
+ min-width: 35px;
+ text-align: center;
+}
+
+/* Prestige */
+.prestige-badge {
+ display: inline-flex;
+ align-items: center;
+ gap: 4px;
+ background: linear-gradient(135deg, rgba(155,89,182,0.3), rgba(231,76,60,0.2));
+ border: 1px solid rgba(155,89,182,0.5);
+ border-radius: 8px;
+ padding: 2px 8px;
+ font-size: 0.75em;
+ color: #bb86fc;
+ margin-left: 6px;
+}
+
+.prestige-btn {
+ padding: 10px 20px;
+ background: linear-gradient(135deg, #9b59b6, #e74c3c);
+ border: none;
+ border-radius: 10px;
+ color: #fff;
+ font-size: 0.9em;
+ font-weight: bold;
+ cursor: pointer;
+ transition: all 0.2s;
+ margin-top: 8px;
+}
+
+.prestige-btn:hover { transform: scale(1.03); box-shadow: 0 4px 15px rgba(155,89,182,0.5); }
+.prestige-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.prestige-overlay {
+ display: none;
+ position: fixed;
+ top: 0; left: 0; right: 0; bottom: 0;
+ background: rgba(0,0,0,0.85);
+ z-index: 150;
+ justify-content: center;
+ align-items: center;
+}
+
+.prestige-overlay.show { display: flex; }
+
+.prestige-content {
+ text-align: center;
+ color: white;
+ padding: 30px;
+ background: rgba(30,30,60,0.95);
+ border-radius: 20px;
+ border: 1px solid rgba(155,89,182,0.5);
+ max-width: 320px;
+ animation: pop-in 0.4s ease;
+}
+
+.prestige-content h2 {
+ color: #bb86fc;
+ margin-bottom: 15px;
+}
+
+.prestige-content p {
+ margin: 8px 0;
+ font-size: 0.9em;
+ color: #bbb;
+}
+
+.prestige-content .prestige-gain {
+ color: #ffd700;
+ font-size: 1.2em;
+ font-weight: bold;
+ margin: 12px 0;
+}
+
+.prestige-btns {
+ display: flex;
+ gap: 10px;
+ justify-content: center;
+ margin-top: 20px;
+}
+
+.prestige-btns button {
+ padding: 10px 25px;
+ border: none;
+ border-radius: 10px;
+ font-size: 0.95em;
+ font-weight: bold;
+ cursor: pointer;
+}
+
+.prestige-confirm {
+ background: linear-gradient(135deg, #9b59b6, #e74c3c);
+ color: #fff;
+}
+
+.prestige-cancel {
+ background: rgba(255,255,255,0.1);
+ color: #888;
+}
+
+/* Battle Log */
+.battle-log {
+ flex: 1;
+ background: rgba(0,0,0,0.3);
+ border-radius: 10px;
+ padding: 10px;
+ overflow-y: auto;
+ font-size: 0.8em;
+ max-height: 120px;
+}
+
+.battle-log p {
+ margin: 3px 0;
+ color: #888;
+}
+
+.battle-log .hit { color: #ff6b6b; }
+.battle-log .crit { color: #ffd700; }
+.battle-log .victory { color: #2ed573; font-weight: bold; }
+.battle-log .loot { color: #48dbfb; }
+
+/* Tabs */
+.tabs {
+ display: flex;
+ gap: 5px;
+ margin-bottom: 10px;
+}
+
+.tab {
+ flex: 1;
+ padding: 10px 5px;
+ background: rgba(255,255,255,0.05);
+ border: 1px solid rgba(255,255,255,0.1);
+ border-radius: 10px;
+ color: #888;
+ font-size: 0.8em;
+ cursor: pointer;
+ transition: all 0.2s;
+ text-align: center;
+}
+
+.tab:hover { background: rgba(255,255,255,0.1); }
+.tab.active { background: rgba(255,215,0,0.2); border-color: #ffd700; color: #ffd700; }
+
+/* Sections */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Hero Grid */
+.hero-grid {
+ display: grid;
+ grid-template-columns: repeat(3, 1fr);
+ gap: 10px;
+}
+
+.hero-card {
+ background: rgba(255,255,255,0.05);
+ border: 2px solid rgba(255,255,255,0.1);
+ border-radius: 12px;
+ padding: 12px 8px;
+ text-align: center;
+ cursor: pointer;
+ transition: all 0.2s;
+ position: relative;
+}
+
+.hero-card:hover { border-color: #ffd700; }
+.hero-card.selected { border-color: #2ed573; background: rgba(46,213,115,0.1); }
+.hero-card.locked { opacity: 0.4; }
+
+.hero-card .h-emoji { font-size: 2em; }
+.hero-card .h-name { font-size: 0.75em; margin: 5px 0 2px; }
+.hero-card .h-level { font-size: 0.65em; color: #ffd700; }
+.hero-card .h-stars { font-size: 0.6em; color: #ffd700; }
+
+.hero-card .rarity {
+ position: absolute;
+ top: 5px;
+ right: 5px;
+ font-size: 0.6em;
+ padding: 2px 5px;
+ border-radius: 5px;
+}
+
+.rarity.common { background: #666; }
+.rarity.rare { background: #3498db; }
+.rarity.epic { background: #9b59b6; }
+.rarity.legendary { background: linear-gradient(135deg, #f39c12, #e74c3c); }
+
+/* Mythic rarity */
+.rarity.mythic { background: linear-gradient(135deg, #ff6b6b, #f1c40f, #9b59b6, #3498db); background-size: 300% 300%; animation: mythic-shimmer 3s ease infinite; }
+@keyframes mythic-shimmer { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+.rarity-mythic { border-left: 3px solid; border-image: linear-gradient(135deg, #ff6b6b, #f1c40f, #9b59b6) 1; }
+
+
+
+/* Hero Detail */
+.hero-detail {
+ background: rgba(255,255,255,0.05);
+ border-radius: 12px;
+ padding: 15px;
+ margin-top: 10px;
+}
+
+.hero-detail-header {
+ display: flex;
+ align-items: center;
+ gap: 15px;
+ margin-bottom: 15px;
+}
+
+.hero-detail-emoji { font-size: 3em; }
+
+.hero-detail-info h3 {
+ font-size: 1.1em;
+ color: #ffd700;
+}
+
+.hero-detail-stats {
+ display: grid;
+ grid-template-columns: repeat(3, 1fr);
+ gap: 10px;
+ margin-bottom: 15px;
+}
+
+.hero-stat {
+ background: rgba(0,0,0,0.3);
+ border-radius: 8px;
+ padding: 8px;
+ text-align: center;
+}
+
+.hero-stat-value {
+ font-size: 1.2em;
+ font-weight: bold;
+ color: #48dbfb;
+}
+
+.hero-stat-label {
+ font-size: 0.7em;
+ color: #888;
+}
+
+.upgrade-btn {
+ width: 100%;
+ padding: 12px;
+ background: linear-gradient(135deg, #ffd700, #ff9f43);
+ border: none;
+ border-radius: 10px;
+ color: #000;
+ font-size: 1em;
+ font-weight: bold;
+ cursor: pointer;
+ transition: all 0.2s;
+}
+
+.upgrade-btn:hover { transform: scale(1.02); }
+.upgrade-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* Gacha */
+.gacha-section {
+ text-align: center;
+ padding: 20px;
+}
+
+.gacha-btn {
+ padding: 20px 40px;
+ font-size: 1.2em;
+ background: linear-gradient(135deg, #9b59b6, #e74c3c);
+ border: none;
+ border-radius: 15px;
+ color: white;
+ font-weight: bold;
+ cursor: pointer;
+ transition: all 0.2s;
+ margin: 10px;
+}
+
+.gacha-btn:hover { transform: scale(1.05); box-shadow: 0 5px 20px rgba(155,89,182,0.5); }
+.gacha-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.gacha-result {
+ display: none;
+ margin-top: 20px;
+ animation: pop-in 0.5s ease;
+}
+
+.gacha-result.show { display: block; }
+
+@keyframes pop-in {
+ from { transform: scale(0); opacity: 0; }
+ to { transform: scale(1); opacity: 1; }
+}
+
+.gacha-result .gr-emoji { font-size: 4em; }
+.gacha-result .gr-name { font-size: 1.3em; color: #ffd700; margin: 10px 0; }
+.gacha-result .gr-rarity { font-size: 0.9em; }
+
+/* Stages */
+.stage-grid {
+ display: flex;
+ flex-direction: column;
+ gap: 10px;
+}
+
+.stage-item {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ padding: 12px;
+ background: rgba(255,255,255,0.05);
+ border: 1px solid rgba(255,255,255,0.1);
+ border-radius: 12px;
+ cursor: pointer;
+ transition: all 0.2s;
+}
+
+.stage-item:hover:not(.locked) { border-color: #ff6b6b; }
+.stage-item.current { border-color: #2ed573; background: rgba(46,213,115,0.1); }
+.stage-item.locked { opacity: 0.5; cursor: not-allowed; }
+
+.stage-icon { font-size: 1.8em; }
+.stage-details { flex: 1; }
+.stage-details h4 { font-size: 0.95em; margin-bottom: 2px; }
+.stage-details p { font-size: 0.75em; color: #888; }
+.stage-reward { text-align: right; font-size: 0.8em; color: #ffd700; }
+
+/* Offline Bonus */
+.offline-overlay {
+ display: none;
+ position: fixed;
+ top: 0; left: 0; right: 0; bottom: 0;
+ background: rgba(0,0,0,0.9);
+ z-index: 100;
+ justify-content: center;
+ align-items: center;
+}
+
+.offline-overlay.show { display: flex; }
+
+.offline-content {
+ text-align: center;
+ color: white;
+ padding: 30px;
+ animation: pop-in 0.5s ease;
+}
+
+.offline-emoji { font-size: 4em; margin-bottom: 15px; }
+.offline-title { font-size: 1.5em; color: #ffd700; margin-bottom: 10px; }
+.offline-time { color: #888; margin-bottom: 15px; }
+.offline-rewards { font-size: 1.2em; margin-bottom: 20px; line-height: 1.8; }
+
+.offline-btn {
+ padding: 15px 40px;
+ background: linear-gradient(135deg, #ffd700, #ff9f43);
+ border: none;
+ border-radius: 25px;
+ font-size: 1.1em;
+ font-weight: bold;
+ cursor: pointer;
+}
+
+/* Auto Battle Toggle */
+.auto-toggle {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 10px;
+ margin: 10px 0;
+}
+
+.auto-toggle label {
+ font-size: 0.9em;
+ color: #888;
+}
+
+.toggle-switch {
+ width: 50px;
+ height: 26px;
+ background: #333;
+ border-radius: 13px;
+ position: relative;
+ cursor: pointer;
+ transition: background 0.3s;
+}
+
+.toggle-switch.on {
+ background: #2ed573;
+}
+
+.toggle-switch::after {
+ content: '';
+ position: absolute;
+ width: 22px;
+ height: 22px;
+ background: white;
+ border-radius: 50%;
+ top: 2px;
+ left: 2px;
+ transition: left 0.3s;
+}
+
+.toggle-switch.on::after {
+ left: 26px;
+}
+
+/* Toast */
+.toast {
+ position: fixed;
+ bottom: 80px;
+ left: 50%;
+ transform: translateX(-50%);
+ background: rgba(0,0,0,0.9);
+ color: white;
+ padding: 10px 22px;
+ border-radius: 20px;
+ font-size: 0.85em;
+ z-index: 200;
+ animation: toast-in 0.3s, toast-out 0.3s 2.7s forwards;
+}
+
+@keyframes toast-in {
+ from { opacity: 0; transform: translate(-50%, 20px); }
+ to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes toast-out { to { opacity: 0; } }
+
+footer {
+ text-align: center;
+ padding: 15px;
+ color: #444;
+ font-size: 0.75em;
+}
+
+/* Equipment Styles */
+.equipment-tab {
+ flex: 1;
+ padding: 8px 5px;
+ background: rgba(255,255,255,0.05);
+ border: 1px solid rgba(255,255,255,0.1);
+ border-radius: 8px;
+ color: #888;
+ font-size: 0.8em;
+ cursor: pointer;
+ transition: all 0.2s;
+ text-align: center;
+}
+
+.equipment-tab:hover { background: rgba(255,255,255,0.1); }
+.equipment-tab.active { background: rgba(255,215,0,0.2); border-color: #ffd700; color: #ffd700; }
+
+.equipment-slot {
+ text-align: center;
+ padding: 8px;
+ background: rgba(255,255,255,0.03);
+ border-radius: 8px;
+ cursor: pointer;
+ transition: all 0.2s;
+}
+
+.equipment-slot:hover { background: rgba(255,255,255,0.08); }
+
+.slot-icon {
+ font-size: 1.2em;
+ margin-bottom: 3px;
+}
+
+.slot-name {
+ font-size: 0.7em;
+ color: #888;
+ margin-bottom: 3px;
+}
+
+.slot-item {
+ font-size: 0.65em;
+ color: #aaa;
+}
+
+.equipment-item {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 8px;
+ margin-bottom: 6px;
+ background: rgba(255,255,255,0.03);
+ border-radius: 8px;
+ cursor: pointer;
+ transition: all 0.2s;
+}
+
+.equipment-item:hover { background: rgba(255,255,255,0.08); }
+
+.equipment-item.owned { opacity: 0.5; }
+
+.equipment-icon {
+ font-size: 1.1em;
+}
+
+.equipment-info {
+ flex: 1;
+}
+
+.equipment-name {
+ font-size: 0.85em;
+ margin-bottom: 2px;
+}
+
+.equipment-stats {
+ font-size: 0.7em;
+ color: #888;
+}
+
+.equipment-price {
+ color: #ffd700;
+ font-size: 0.8em;
+ font-weight: bold;
+}
+
+.rarity-common { border-left: 3px solid #888; }
+.rarity-rare { border-left: 3px solid #3498db; }
+.rarity-epic { border-left: 3px solid #9b59b6; }
+.rarity-legendary { border-left: 3px solid #f39c12; }
+
+/* Achievements */
+.achievements-stats {
+ display: flex;
+ justify-content: space-around;
+ background: rgba(255,255,255,0.05);
+ border-radius: 12px;
+ padding: 12px;
+ margin-bottom: 15px;
+}
+
+.achievement-stat {
+ text-align: center;
+}
+
+.achievement-stat .stat-value {
+ font-size: 1.2em;
+ font-weight: bold;
+ color: #ffd700;
+}
+
+.achievement-stat .stat-label {
+ font-size: 0.7em;
+ color: #888;
+ margin-top: 2px;
+}
+
+.achievement-categories {
+ display: flex;
+ gap: 8px;
+ margin-bottom: 15px;
+ overflow-x: auto;
+}
+
+.achievement-tab {
+ padding: 6px 12px;
+ background: rgba(255,255,255,0.1);
+ border: none;
+ border-radius: 8px;
+ color: #e0e0e0;
+ font-size: 0.8em;
+ cursor: pointer;
+ transition: all 0.2s;
+ white-space: nowrap;
+}
+
+.achievement-tab:hover {
+ background: rgba(255,255,255,0.15);
+}
+
+.achievement-tab.active {
+ background: linear-gradient(135deg, #ffd700, #ff6b6b);
+ color: #fff;
+}
+
+.achievements-list {
+ max-height: 400px;
+ overflow-y: auto;
+}
+
+.achievement-item {
+ display: flex;
+ align-items: center;
+ gap: 12px;
+ padding: 10px;
+ margin-bottom: 8px;
+ background: rgba(255,255,255,0.03);
+ border-radius: 10px;
+ position: relative;
+ transition: all 0.2s;
+}
+
+.achievement-item.completed {
+ background: linear-gradient(135deg, rgba(255,215,0,0.15), rgba(255,107,107,0.1));
+ border-left: 3px solid #ffd700;
+}
+
+.achievement-item.locked {
+ opacity: 0.6;
+}
+
+.achievement-icon {
+ font-size: 1.8em;
+ width: 40px;
+ height: 40px;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ background: rgba(255,255,255,0.1);
+ border-radius: 50%;
+}
+
+.achievement-item.completed .achievement-icon {
+ background: linear-gradient(135deg, #ffd700, #ff6b6b);
+}
+
+.achievement-info {
+ flex: 1;
+}
+
+.achievement-title {
+ font-size: 0.9em;
+ color: #e0e0e0;
+ margin-bottom: 3px;
+}
+
+.achievement-desc {
+ font-size: 0.75em;
+ color: #888;
+ line-height: 1.3;
+}
+
+.achievement-progress {
+ font-size: 0.7em;
+ color: #ffd700;
+ margin-top: 3px;
+}
+
+.achievement-reward {
+ text-align: center;
+ font-size: 0.75em;
+ color: #4ecdc4;
+ min-width: 60px;
+}
+
+.achievement-reward .reward-amount {
+ font-weight: bold;
+ display: block;
+}
+
+/* Achievement popup animation */
+@keyframes slideDown {
+ from {
+ transform: translateX(-50%) translateY(-100px);
+ opacity: 0;
+ }
+ to {
+ transform: translateX(-50%) translateY(0);
+ opacity: 1;
+ }
+}
+
+/* ═══ Skill System Styles ═══ */
+
+/* Skill Bar */
+.skill-bar-container {
+ background: rgba(0,0,0,0.4);
+ border-radius: 8px;
+ padding: 8px 12px;
+ margin-bottom: 8px;
+ display: flex;
+ align-items: center;
+ gap: 10px;
+}
+
+.skill-icon-wrapper {
+ position: relative;
+ width: 40px;
+ height: 40px;
+ border-radius: 50%;
+ background: rgba(255,255,255,0.1);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ border: 2px solid #555;
+ transition: border-color 0.3s;
+ overflow: hidden;
+}
+
+.skill-icon-wrapper.ready {
+ border-color: #ffd700;
+ box-shadow: 0 0 12px rgba(255,215,0,0.6);
+ animation: skill-ready-pulse 1s ease infinite;
+}
+
+@keyframes skill-ready-pulse {
+ 0%, 100% { box-shadow: 0 0 8px rgba(255,215,0,0.4); }
+ 50% { box-shadow: 0 0 20px rgba(255,215,0,0.8); }
+}
+
+.skill-icon-wrapper .skill-cooldown-overlay {
+ position: absolute;
+ bottom: 0;
+ left: 0;
+ right: 0;
+ background: rgba(0,0,0,0.6);
+ transition: height 0.2s;
+}
+
+.skill-icon { font-size: 1.3em; z-index: 1; }
+
+.skill-bar-info { flex: 1; }
+.skill-bar-name { font-size: 0.85em; color: #ffd700; margin-bottom: 3px; }
+.skill-bar-desc { font-size: 0.7em; color: #888; }
+
+.skill-charge-bar {
+ width: 100%;
+ height: 5px;
+ background: rgba(255,255,255,0.1);
+ border-radius: 3px;
+ overflow: hidden;
+ margin-top: 4px;
+}
+
+.skill-charge-fill {
+ height: 100%;
+ border-radius: 3px;
+ transition: width 0.2s;
+ background: linear-gradient(90deg, #555, #ffd700);
+}
+
+.skill-charge-fill.charged {
+ background: linear-gradient(90deg, #ffd700, #ff6b6b);
+ animation: charge-glow 0.5s ease infinite alternate;
+}
+
+@keyframes charge-glow {
+ from { filter: brightness(1); }
+ to { filter: brightness(1.4); }
+}
+
+/* Screen Shake */
+.screen-shake {
+ animation: screen-shake-anim 0.3s ease;
+}
+
+@keyframes screen-shake-anim {
+ 0% { transform: translate(0, 0); }
+ 10% { transform: translate(-4px, 2px); }
+ 20% { transform: translate(4px, -2px); }
+ 30% { transform: translate(-3px, -3px); }
+ 40% { transform: translate(3px, 3px); }
+ 50% { transform: translate(-2px, 1px); }
+ 60% { transform: translate(2px, -1px); }
+ 70% { transform: translate(-1px, 2px); }
+ 80% { transform: translate(1px, -1px); }
+ 90% { transform: translate(-1px, 0); }
+ 100% { transform: translate(0, 0); }
+}
+
+.screen-shake-heavy {
+ animation: screen-shake-heavy-anim 0.5s ease;
+}
+
+@keyframes screen-shake-heavy-anim {
+ 0% { transform: translate(0, 0) rotate(0deg); }
+ 10% { transform: translate(-8px, 4px) rotate(-1deg); }
+ 20% { transform: translate(8px, -4px) rotate(1deg); }
+ 30% { transform: translate(-6px, -6px) rotate(-0.5deg); }
+ 40% { transform: translate(6px, 6px) rotate(0.5deg); }
+ 50% { transform: translate(-4px, 2px) rotate(0deg); }
+ 60% { transform: translate(4px, -2px); }
+ 70% { transform: translate(-2px, 3px); }
+ 80% { transform: translate(2px, -2px); }
+ 100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+/* Full-screen Flash */
+.screen-flash {
+ position: fixed;
+ top: 0; left: 0; right: 0; bottom: 0;
+ pointer-events: none;
+ z-index: 50;
+ animation: flash-anim 0.4s ease-out forwards;
+}
+
+@keyframes flash-anim {
+ 0% { opacity: 0.7; }
+ 100% { opacity: 0; }
+}
+
+/* Skill Banner */
+.skill-banner {
+ position: fixed;
+ top: 50%;
+ left: 50%;
+ transform: translate(-50%, -50%);
+ z-index: 60;
+ text-align: center;
+ pointer-events: none;
+ animation: skill-banner-anim 1.5s ease-out forwards;
+}
+
+.skill-banner-name {
+ font-size: 2em;
+ font-weight: bold;
+ text-shadow: 0 0 20px currentColor, 0 0 40px currentColor, 0 2px 4px rgba(0,0,0,0.8);
+ letter-spacing: 4px;
+}
+
+.skill-banner-sub {
+ font-size: 0.8em;
+ margin-top: 5px;
+ opacity: 0.8;
+ text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+}
+
+@keyframes skill-banner-anim {
+ 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+ 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+ 25% { transform: translate(-50%, -50%) scale(1); }
+ 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+ 100% { opacity: 0; transform: translate(-50%, -60%) scale(1.1); }
+}
+
+/* Element Particles */
+.element-particle {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ border-radius: 50%;
+}
+
+/* Fire particles */
+.fire-particle {
+ background: radial-gradient(circle, #ffd700, #ff6b6b, transparent);
+ animation: fire-particle-anim var(--duration, 0.8s) ease-out forwards;
+}
+
+@keyframes fire-particle-anim {
+ 0% { opacity: 1; transform: translate(0, 0) scale(1); }
+ 50% { opacity: 0.8; }
+ 100% { opacity: 0; transform: translate(var(--tx, 0px), var(--ty, -80px)) scale(0.2); }
+}
+
+/* Ice shards */
+.ice-particle {
+ background: linear-gradient(135deg, #a8d8ea, #fff);
+ border-radius: 2px;
+ animation: ice-particle-anim var(--duration, 0.6s) ease-out forwards;
+}
+
+@keyframes ice-particle-anim {
+ 0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+ 100% { opacity: 0; transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 180deg)) scale(0.3); }
+}
+
+/* Lightning bolts */
+.lightning-bolt {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ opacity: 0;
+ animation: lightning-flash 0.15s ease forwards;
+}
+
+@keyframes lightning-flash {
+ 0% { opacity: 0; }
+ 20% { opacity: 1; }
+ 40% { opacity: 0.3; }
+ 60% { opacity: 1; }
+ 80% { opacity: 0.4; }
+ 100% { opacity: 0; }
+}
+
+/* Holy rays */
+.holy-ray {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ background: linear-gradient(to bottom, rgba(255,215,0,0.8), transparent);
+ animation: holy-ray-anim 1s ease-out forwards;
+}
+
+@keyframes holy-ray-anim {
+ 0% { opacity: 0; transform: scaleY(0); transform-origin: top; }
+ 20% { opacity: 1; transform: scaleY(1); }
+ 70% { opacity: 0.8; }
+ 100% { opacity: 0; }
+}
+
+/* Dark vortex */
+.dark-vortex {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ border-radius: 50%;
+ border: 3px solid #9b59b6;
+ animation: dark-vortex-anim 1s ease-out forwards;
+}
+
+@keyframes dark-vortex-anim {
+ 0% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+ 30% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(180deg); }
+ 100% { opacity: 0; transform: translate(-50%, -50%) scale(2) rotate(720deg); }
+}
+
+/* Heal sparkles */
+.heal-sparkle {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ color: #2ecc71;
+ font-size: 1.2em;
+ animation: heal-sparkle-anim 1.2s ease-out forwards;
+}
+
+@keyframes heal-sparkle-anim {
+ 0% { opacity: 0; transform: translate(var(--sx, 0), 20px) scale(0.5); }
+ 30% { opacity: 1; transform: translate(var(--sx, 0), 0) scale(1.2); }
+ 60% { opacity: 0.8; transform: translate(var(--sx, 0), -20px) scale(1); }
+ 100% { opacity: 0; transform: translate(var(--sx, 0), -50px) scale(0.6); }
+}
+
+/* Slash effect */
+.slash-effect {
+ position: fixed;
+ pointer-events: none;
+ z-index: 55;
+ animation: slash-anim 0.4s ease-out forwards;
+}
+
+.slash-effect svg { overflow: visible; }
+
+@keyframes slash-anim {
+ 0% { opacity: 0; transform: scale(0.5); }
+ 20% { opacity: 1; transform: scale(1.1); }
+ 40% { opacity: 1; transform: scale(1); }
+ 100% { opacity: 0; transform: scale(1.2); }
+}
+
+/* Skill damage number - bigger and flashier */
+.damage-popup.skill-dmg {
+ color: #ff6b6b;
+ font-size: 2em;
+ animation: skill-damage-float 1.2s ease-out forwards;
+ text-shadow: 0 0 15px currentColor, 0 0 30px currentColor, 0 2px 4px rgba(0,0,0,0.8);
+}
+
+@keyframes skill-damage-float {
+ 0% { opacity: 1; transform: translate(-50%, 0) scale(0.3); }
+ 15% { transform: translate(-50%, -15px) scale(1.5); }
+ 30% { transform: translate(-50%, -20px) scale(1); }
+ 70% { opacity: 1; }
+ 100% { opacity: 0; transform: translate(-50%, -60px) scale(0.8); }
+}
+
+/* Idle breathing for sprites */
+.fighter-sprite {
+ animation: sprite-idle 2s ease-in-out infinite;
+}
+
+@keyframes sprite-idle {
+ 0%, 100% { transform: translateY(0); }
+ 50% { transform: translateY(-3px); }
+}
+
+.fighter.attacking .fighter-sprite {
+ animation: attack 0.2s ease !important;
+}
+
+.fighter.enemy.attacking .fighter-sprite {
+ animation: attack-left 0.2s ease !important;
+}
+
+/* Stage Lock Button */
+.stage-lock-btn {
+ position: absolute;
+ top: 8px;
+ right: 10px;
+ width: 32px;
+ height: 32px;
+ border-radius: 50%;
+ background: rgba(255,255,255,0.08);
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ cursor: pointer;
+ font-size: 1.1em;
+ transition: all 0.2s;
+ z-index: 5;
+ border: 1px solid rgba(255,255,255,0.1);
+}
+
+.stage-lock-btn:hover {
+ background: rgba(255,255,255,0.15);
+}
+
+.stage-lock-btn.locked {
+ background: rgba(255,107,107,0.25);
+ border-color: #ff6b6b;
+ box-shadow: 0 0 8px rgba(255,107,107,0.3);
+}
+
+
+/* Inventory & Sell */
+.inventory-item {
+ display: flex;
+ align-items: center;
+ gap: 10px;
+ padding: 8px;
+ margin-bottom: 6px;
+ background: rgba(255,255,255,0.03);
+ border-radius: 8px;
+ transition: all 0.2s;
+}
+
+.inventory-item:hover { background: rgba(255,255,255,0.08); }
+
+.inventory-actions {
+ display: flex;
+ gap: 6px;
+}
+
+.inventory-actions button {
+ padding: 4px 10px;
+ border: none;
+ border-radius: 6px;
+ font-size: 0.75em;
+ font-weight: bold;
+ cursor: pointer;
+ transition: all 0.15s;
+}
+
+.btn-equip {
+ background: linear-gradient(135deg, #2ecc71, #27ae60);
+ color: #fff;
+}
+
+.btn-equip:hover { transform: scale(1.05); }
+
+.btn-sell {
+ background: linear-gradient(135deg, #e74c3c, #c0392b);
+ color: #fff;
+}
+
+.btn-sell:hover { transform: scale(1.05); }
+
+.sell-price {
+ font-size: 0.7em;
+ color: #f39c12;
+}
+
+</style>
+</head>
+<body>
+
+<div class="container">
+ <header>
+ <h1> 挂机英雄<span class="prestige-badge" id="prestige-badge" style="display:none;"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#bb86fc"/></svg> <span id="prestige-count">0</span>转生</span></h1>
+ </header>
+
+ <!-- Resources -->
+ <div class="resources">
+ <div class="resource">
+ <div class="resource-value" id="gold">0</div>
+ <div class="resource-label"> 金币</div>
+ </div>
+ <div class="resource">
+ <div class="resource-value" id="gems">0</div>
+ <div class="resource-label"> 钻石</div>
+ </div>
+ <div class="resource">
+ <div class="resource-value" id="exp">0</div>
+ <div class="resource-label"> 经验</div>
+ </div>
+ <div class="resource">
+ <div class="resource-value" id="power">0</div>
+ <div class="resource-label"> 战力</div>
+ </div>
+ </div>
+
+ <!-- Stage Info -->
+ <div class="stage-info" style="position:relative;">
+ <div class="stage-lock-btn" id="stage-lock-btn" onclick="toggleStageLock()" title="锁定当前关卡">🔓</div>
+ <div class="stage-name" id="current-stage-name">第1章 - 史莱姆平原</div>
+ <div class="stage-progress">
+ <div class="stage-progress-bar">
+ <div class="stage-progress-fill" id="stage-progress" style="width: 0%"></div>
+ </div>
+ <span class="stage-progress-text" id="stage-progress-text">0/10</span>
+ </div>
+ </div>
+
+ <!-- Prestige Button -->
+ <div id="prestige-section" style="display:none; text-align:center; margin-bottom:8px;">
+ <button class="prestige-btn" onclick="showPrestigeConfirm()">
+ <svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:middle;"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#fff"/></svg>
+ 转生重生
+ </button>
+ </div>
+
+ <!-- Auto Toggle + Speed -->
+ <div class="auto-toggle">
+ <label>自动战斗</label>
+ <div class="toggle-switch on" id="auto-toggle" onclick="toggleAuto()"></div>
+ <div class="speed-control">
+ <label>速度</label>
+ <input type="range" id="speed-slider" min="500" max="2000" step="100" value="1000" oninput="updateSpeed(this.value)">
+ <span class="speed-val" id="speed-val">1.0s</span>
+ </div>
+ </div>
+
+
+ <!-- Skill Bar -->
+ <div class="skill-bar-container" id="skill-bar">
+ <div class="skill-icon-wrapper" id="skill-icon-wrapper">
+ <div class="skill-cooldown-overlay" id="skill-cooldown-overlay" style="height:100%"></div>
+ <span class="skill-icon" id="skill-icon">⚔️</span>
+ </div>
+ <div class="skill-bar-info">
+ <div class="skill-bar-name" id="skill-bar-name">重击</div>
+ <div class="skill-bar-desc" id="skill-bar-desc">全力一击，造成3倍伤害</div>
+ <div class="skill-charge-bar">
+  <div class="skill-charge-fill" id="skill-charge-fill" style="width:0%"></div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Tabs -->
+ <div class="tabs">
+ <button class="tab active" data-tab="battle"> 战斗</button>
+ <button class="tab" data-tab="heroes"> 英雄</button>
+ <button class="tab" data-tab="equipment"> 装备</button>
+ <button class="tab" data-tab="gacha"> 召唤</button>
+ <button class="tab" data-tab="stages"> 关卡</button>
+ <button class="tab" data-tab="achievements"> 成就</button>
+ </div>
+
+ <!-- Battle Section -->
+ <section id="battle-section" class="section active">
+ <div class="battle-area">
+ <div class="fighters">
+ <div class="fighter player" id="player-fighter">
+ <div class="hit-flash-overlay"></div>
+ <div class="fighter-sprite" id="player-sprite"></div>
+ <div class="fighter-name" id="player-name">英雄</div>
+ <div class="fighter-hp-bar">
+ <div class="fighter-hp-fill player" id="player-hp-bar" style="width: 100%"></div>
+ </div>
+ <div class="fighter-hp-text" id="player-hp-text">100/100</div>
+ </div>
+ 
+ <div class="vs-icon"></div>
+ 
+ <div class="fighter enemy" id="enemy-fighter">
+ <div class="hit-flash-overlay"></div>
+ <div class="combo-counter" id="combo-counter" style="display:none;"></div>
+ <div class="fighter-sprite" id="enemy-sprite"></div>
+ <div class="fighter-name" id="enemy-name">敌人</div>
+ <div class="fighter-hp-bar">
+ <div class="fighter-hp-fill enemy" id="enemy-hp-bar" style="width: 100%"></div>
+ </div>
+ <div class="fighter-hp-text" id="enemy-hp-text">100/100</div>
+ </div>
+ </div>
+ 
+ <div class="battle-log" id="battle-log">
+ <p>战斗开始！</p>
+ </div>
+ </div>
+ </section>
+
+ <!-- Heroes Section -->
+ <section id="heroes-section" class="section">
+ <div class="hero-grid" id="hero-grid"></div>
+ <div class="hero-detail" id="hero-detail" style="display:none;"></div>
+ </section>
+
+ <!-- Equipment Section -->
+ <section id="equipment-section" class="section">
+ <div style="margin-bottom: 15px;">
+ <h3 style="color: #ffd700; text-align: center; margin-bottom: 10px;"> 装备管理</h3>
+ <div style="display: flex; gap: 5px; margin-bottom: 15px;">
+ <button class="equipment-tab active" data-type="weapons"> 武器</button>
+ <button class="equipment-tab" data-type="armor"> 防具</button>
+ <button class="equipment-tab" data-type="accessories"> 饰品</button>
+ </div>
+ </div>
+ 
+ <!-- 当前装备 -->
+ <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; margin-bottom: 15px;">
+ <h4 style="color: #888; text-align: center; margin-bottom: 10px;">当前英雄装备</h4>
+ <div id="current-equipment" style="display: flex; justify-content: space-around; gap: 10px;">
+ <div class="equipment-slot" data-slot="weapon">
+ <div class="slot-icon"></div>
+ <div class="slot-name">武器</div>
+ <div class="slot-item">无</div>
+ </div>
+ <div class="equipment-slot" data-slot="armor">
+ <div class="slot-icon"></div>
+ <div class="slot-name">防具</div>
+ <div class="slot-item">无</div>
+ </div>
+ <div class="equipment-slot" data-slot="accessory">
+ <div class="slot-icon"></div>
+ <div class="slot-name">饰品</div>
+ <div class="slot-item">无</div>
+ </div>
+ </div>
+ </div>
+ 
+ <!-- 背包 -->
+ <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px; margin-bottom: 15px;">
+ <h4 style="color: #888; text-align: center; margin-bottom: 10px;">📦 背包</h4>
+ <div id="equipment-inventory" style="font-size:0.85em;color:#666;text-align:center;">空</div>
+ </div>
+ 
+ <!-- 装备商店 -->
+ <div style="background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px;">
+ <h4 style="color: #888; text-align: center; margin-bottom: 10px;">装备商店</h4>
+ <div id="equipment-shop"></div>
+ </div>
+ </section>
+
+ <!-- Gacha Section -->
+ <section id="gacha-section" class="section">
+ <div class="gacha-section">
+ <p style="color:#888;margin-bottom:20px;">召唤强力英雄加入你的队伍！</p>
+ <button class="gacha-btn" onclick="doGacha(1)">
+ 单抽<br><small>100 </small>
+ </button>
+ <button class="gacha-btn" onclick="doGacha(10)">
+ 十连<br><small>900 </small>
+ </button>
+ <div class="gacha-result" id="gacha-result">
+ <div class="gr-emoji" id="gr-emoji"></div>
+ <div class="gr-name" id="gr-name">新英雄！</div>
+ <div class="gr-rarity" id="gr-rarity">稀有</div>
+ </div>
+ </div>
+ </section>
+
+ <!-- Stages Section -->
+ <section id="stages-section" class="section">
+ <div class="stage-grid" id="stage-grid"></div>
+ </section>
+
+ <!-- Achievements Section -->
+ <section id="achievements-section" class="section">
+ <div class="achievements-stats">
+ <div class="achievement-stat">
+ <div class="stat-value" id="total-achievements">0</div>
+ <div class="stat-label">总成就</div>
+ </div>
+ <div class="achievement-stat">
+ <div class="stat-value" id="completed-achievements">0</div>
+ <div class="stat-label">已完成</div>
+ </div>
+ <div class="achievement-stat">
+ <div class="stat-value" id="achievement-score">0</div>
+ <div class="stat-label">成就积分</div>
+ </div>
+ </div>
+ 
+ <div class="achievement-categories">
+ <button class="achievement-tab active" data-category="all"> 全部</button>
+ <button class="achievement-tab" data-category="battle"> 战斗</button>
+ <button class="achievement-tab" data-category="collect"> 收集</button>
+ <button class="achievement-tab" data-category="progress"> 进度</button>
+ </div>
+ 
+ <div class="achievements-list" id="achievements-list"></div>
+ </section>
+
+ <footer> Made by Jerry for Leo — 挂机也能变强！</footer>
+</div>
+
+<!-- Offline Overlay -->
+<div class="offline-overlay" id="offline-overlay">
+ <div class="offline-content">
+ <div class="offline-emoji"></div>
+ <div class="offline-title">欢迎回来！</div>
+ <div class="offline-time" id="offline-time">你离开了 0 分钟</div>
+ <div class="offline-rewards" id="offline-rewards">
+ 挂机收益：<br>
+ +0 金币<br>
+ +0 经验
+ </div>
+ <button class="offline-btn" onclick="claimOffline()">领取奖励</button>
+ </div>
+</div>
+
+<!-- Prestige Overlay -->
+<div class="prestige-overlay" id="prestige-overlay">
+ <div class="prestige-content">
+ <h2><svg viewBox="0 0 24 24" width="24" height="24" style="vertical-align:middle;"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#bb86fc"/></svg> 转生</h2>
+ <p>重置你的等级、金币、装备和关卡进度</p>
+ <p>换取永久攻击力加成</p>
+ <div class="prestige-gain" id="prestige-gain-text">攻击力 +10%</div>
+ <p style="font-size:0.8em; color:#666;">当前倍率: <span id="prestige-current-mult">1.0x</span> -> <span id="prestige-next-mult">1.1x</span></p>
+ <div class="prestige-btns">
+ <button class="prestige-cancel" onclick="hidePrestigeConfirm()">取消</button>
+ <button class="prestige-confirm" onclick="doPrestige()">确认转生</button>
+ </div>
+ </div>
+</div>
+
+<script>
+// ===== SoundFX Module =====
+const SoundFX=(()=>{let ctx,_muted=localStorage.getItem('soundfx_muted')==='1';const getCtx=()=>ctx||(ctx=new(window.AudioContext||window.webkitAudioContext)());const tone=(freq,dur,type='sine',vol=0.3)=>{if(_muted)return;const c=getCtx(),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(c.destination);o.start();g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+dur);o.stop(c.currentTime+dur);};const seq=(notes,interval=0.12)=>{if(_muted)return;notes.forEach(([freq,dur,type],i)=>{setTimeout(()=>tone(freq,dur||0.15,type||'sine',0.25),i*interval*1000);});};const effects={click:()=>tone(800,0.05,'square',0.15),match:()=>seq([[523,0.1],[659,0.1],[784,0.15]]),fail:()=>seq([[400,0.15,'sawtooth'],[300,0.15,'sawtooth'],[200,0.25,'sawtooth']]),levelup:()=>seq([[523,0.1],[659,0.1],[784,0.1],[1047,0.25]],0.1),hit:()=>{tone(200,0.1,'sawtooth',0.2);tone(80,0.15,'square',0.15);},coin:()=>seq([[987,0.08],[1319,0.2]],0.08)};return{play(n){try{effects[n]?.()}catch(e){}},mute(){_muted=true;localStorage.setItem('soundfx_muted','1')},unmute(){_muted=false;localStorage.setItem('soundfx_muted','0')},isMuted(){return _muted},toggle(){_muted?this.unmute():this.mute();return _muted}};})();
+(function(){const btn=document.createElement('div');btn.id='sfx-mute-btn';btn.style.cssText='position:fixed;top:10px;right:10px;z-index:9999;cursor:pointer;width:36px;height:36px;background:rgba(255,255,255,0.15);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);';const update=()=>{btn.innerHTML=SoundFX.isMuted()?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>':'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg>';};btn.onclick=()=>{SoundFX.toggle();update();};update();document.body.appendChild(btn);})();
+
+// ═══════════════════════════════════════════
+// 游戏数据
+// ═══════════════════════════════════════════
+
+const HEROES = [
+ { id: 'warrior', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l3 6h-6l3-6zm-1 8h2v12h-2z" fill="#c0c0c0"/></svg>', name: '战士', rarity: 'common', baseAtk: 15, baseDef: 12, baseHp: 120, skill: '重击', skillData: { element: 'physical', icon: '⚔️', desc: '全力一击，造成3倍伤害', dmgMult: 3, cooldown: 8, color: '#c0c0c0' } },
+ { id: 'mage', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="6" r="4" fill="#9b59b6"/><path d="M8 12h8l-1 10H9z" fill="#8e44ad"/></svg>', name: '法师', rarity: 'common', baseAtk: 20, baseDef: 6, baseHp: 80, skill: '火球', skillData: { element: 'fire', icon: '🔥', desc: '释放烈焰火球，造成3.5倍伤害', dmgMult: 3.5, cooldown: 7, color: '#e74c3c' } },
+ { id: 'archer', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 12h14M18 12l-4-4M18 12l-4 4" stroke="#2ecc71" stroke-width="2" fill="none"/><path d="M2 4v16" stroke="#8B4513" stroke-width="2"/></svg>', name: '弓手', rarity: 'common', baseAtk: 18, baseDef: 8, baseHp: 90, skill: '连射', skillData: { element: 'physical', icon: '🏹', desc: '连射三箭，每箭1.5倍伤害', dmgMult: 1.5, hits: 3, cooldown: 6, color: '#2ecc71' } },
+ { id: 'knight', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 2h12l-2 8H8L6 2z" fill="#3498db"/><path d="M8 10h8v12H8z" fill="#2980b9"/></svg>', name: '骑士', rarity: 'rare', baseAtk: 16, baseDef: 18, baseHp: 150, skill: '圣盾', skillData: { element: 'heal', icon: '🛡️', desc: '神圣守护，回复50%生命值', healPct: 0.5, cooldown: 10, color: '#3498db' } },
+ { id: 'ninja', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="8" r="6" fill="#2c3e50"/><rect x="4" y="6" width="16" height="4" rx="2" fill="#333"/><path d="M8 16h8l-1 6H9z" fill="#2c3e50"/></svg>', name: '忍者', rarity: 'rare', baseAtk: 25, baseDef: 8, baseHp: 85, skill: '暗杀', skillData: { element: 'dark', icon: '🗡️', desc: '致命暗杀，必定暴击5倍伤害', dmgMult: 5, cooldown: 12, color: '#8e44ad' } },
+ { id: 'priest', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10 2h4v6h4v4h-4v10h-4V12H6V8h4z" fill="#f1c40f"/></svg>', name: '牧师', rarity: 'rare', baseAtk: 10, baseDef: 10, baseHp: 100, skill: '治愈', skillData: { element: 'heal', icon: '💚', desc: '治愈之光，回复70%生命值', healPct: 0.7, cooldown: 9, color: '#2ecc71' } },
+ { id: 'dragon', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l4 5-4 3-4-3z" fill="#e74c3c"/><path d="M8 10h8l-1 12H9z" fill="#c0392b"/><path d="M6 6l-3-2M18 6l3-2" stroke="#e74c3c" stroke-width="2"/></svg>', name: '龙骑士', rarity: 'epic', baseAtk: 30, baseDef: 20, baseHp: 180, skill: '龙息', skillData: { element: 'fire', icon: '🐲', desc: '喷射龙焰，造成4倍伤害+灼烧', dmgMult: 4, cooldown: 8, color: '#e74c3c' } },
+ { id: 'demon', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8l4-6 4 4 4-4 4 6" fill="#8e44ad"/><circle cx="12" cy="12" r="6" fill="#9b59b6"/><circle cx="10" cy="11" r="1.5" fill="#e74c3c"/><circle cx="14" cy="11" r="1.5" fill="#e74c3c"/></svg>', name: '恶魔王', rarity: 'epic', baseAtk: 35, baseDef: 15, baseHp: 160, skill: '地狱火', skillData: { element: 'dark', icon: '👿', desc: '召唤地狱烈焰，造成4.5倍伤害', dmgMult: 4.5, cooldown: 10, color: '#9b59b6' } },
+ { id: 'angel', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="4" rx="5" ry="2" fill="none" stroke="#f1c40f" stroke-width="1.5"/><circle cx="12" cy="10" r="4" fill="#fff"/><path d="M8 14h8l-1 8H9z" fill="#ecf0f1"/></svg>', name: '天使', rarity: 'legendary', baseAtk: 28, baseDef: 25, baseHp: 200, skill: '神圣审判', skillData: { element: 'holy', icon: '👼', desc: '神圣光柱制裁，造成4倍伤害+回复20%HP', dmgMult: 4, healPct: 0.2, cooldown: 9, color: '#f1c40f' } },
+ { id: 'god', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="13,2 8,13 12,13 11,22 16,11 12,11" fill="#f1c40f"/></svg>', name: '雷神', rarity: 'legendary', baseAtk: 40, baseDef: 22, baseHp: 220, skill: '雷霆万钧', skillData: { element: 'lightning', icon: '⚡', desc: '天雷降世，造成5倍伤害', dmgMult: 5, cooldown: 7, color: '#f1c40f' } }
+];
+
+const STAGES = [
+ { id: 1, name: '史莱姆平原', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="16" rx="8" ry="6" fill="#2ecc71"/><circle cx="9" cy="14" r="2" fill="#fff"/><circle cx="15" cy="14" r="2" fill="#fff"/><circle cx="9" cy="14" r="1" fill="#333"/><circle cx="15" cy="14" r="1" fill="#333"/></svg>', name: '史莱姆', hp: 50, atk: 8}], waves: 10, goldPerWave: 10, expPerWave: 5 },
+ { id: 2, name: '哥布林营地', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="10" r="7" fill="#27ae60"/><circle cx="9" cy="9" r="2" fill="#ff0"/><circle cx="15" cy="9" r="2" fill="#ff0"/><path d="M8 14q4 3 8 0" stroke="#333" stroke-width="1.5" fill="none"/><path d="M5 5l3 3M19 5l-3 3" stroke="#27ae60" stroke-width="2"/></svg>', name: '哥布林', hp: 80, atk: 12}], waves: 10, goldPerWave: 18, expPerWave: 10 },
+ { id: 3, name: '骷髅墓穴', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="8" r="6" fill="#ecf0f1"/><circle cx="9" cy="7" r="2" fill="#333"/><circle cx="15" cy="7" r="2" fill="#333"/><path d="M9 12h6" stroke="#333" stroke-width="1"/><rect x="10" y="14" width="4" height="8" fill="#ecf0f1"/></svg>', name: '骷髅兵', hp: 120, atk: 18}], waves: 10, goldPerWave: 30, expPerWave: 18 },
+ { id: 4, name: '狼人峡谷', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="10" r="7" fill="#795548"/><path d="M6 5l2 5M18 5l-2 5" stroke="#795548" stroke-width="2.5"/><circle cx="9" cy="9" r="1.5" fill="#f44"/><circle cx="15" cy="9" r="1.5" fill="#f44"/><path d="M9 14l3 2 3-2" stroke="#fff" stroke-width="1.5" fill="none"/></svg>', name: '狼人', hp: 180, atk: 25}], waves: 10, goldPerWave: 50, expPerWave: 30 },
+ { id: 5, name: '火山洞窟', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2c0 0-6 8-6 13a6 6 0 0012 0c0-5-6-13-6-13z" fill="#e74c3c"/><path d="M12 8c0 0-3 4-3 7a3 3 0 006 0c0-3-3-7-3-7z" fill="#f39c12"/></svg>', name: '火精灵', hp: 250, atk: 35}], waves: 10, goldPerWave: 80, expPerWave: 50 },
+ { id: 6, name: '深海遗迹', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="12" rx="8" ry="7" fill="#3498db"/><circle cx="9" cy="10" r="2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="9" cy="10" r="1" fill="#1a1a2e"/><circle cx="15" cy="10" r="1" fill="#1a1a2e"/><path d="M4 18q4-3 8 0q4 3 8 0" stroke="#3498db" stroke-width="2" fill="none"/></svg>', name: '海妖', hp: 350, atk: 45}], waves: 10, goldPerWave: 120, expPerWave: 75 },
+ { id: 7, name: '暗影森林', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 22V10a6 6 0 0112 0v12l-2-2-2 2-2-2-2 2-2-2z" fill="#bdc3c7" opacity="0.8"/><circle cx="10" cy="11" r="2" fill="#333"/><circle cx="14" cy="11" r="2" fill="#333"/></svg>', name: '幽灵', hp: 450, atk: 55}], waves: 10, goldPerWave: 180, expPerWave: 100 },
+ { id: 8, name: '龙之巢穴', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="10" r="7" fill="#e74c3c"/><path d="M5 5l3 2M19 5l-3 2" stroke="#c0392b" stroke-width="2.5"/><circle cx="9" cy="9" r="2" fill="#f1c40f"/><circle cx="15" cy="9" r="2" fill="#f1c40f"/><path d="M10 15l2-2 2 2" fill="#f39c12"/></svg>', name: '幼龙', hp: 600, atk: 70}], waves: 10, goldPerWave: 280, expPerWave: 150 },
+ { id: 9, name: '恶魔城堡', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="11" r="7" fill="#8e44ad"/><path d="M5 6l3-4M19 6l-3-4" stroke="#6c3483" stroke-width="2.5"/><circle cx="9" cy="10" r="2" fill="#e74c3c"/><circle cx="15" cy="10" r="2" fill="#e74c3c"/><path d="M8 15q4 3 8 0" stroke="#c0392b" stroke-width="1.5" fill="none"/></svg>', name: '恶魔', hp: 800, atk: 90}], waves: 10, goldPerWave: 400, expPerWave: 220 },
+ { id: 10, name: '神域圣殿', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l8 4v6c0 5-4 9-8 10-4-1-8-5-8-10V6z" fill="#f1c40f" opacity="0.9"/><circle cx="12" cy="11" r="4" fill="#fff"/><circle cx="10" cy="10" r="1.5" fill="#3498db"/><circle cx="14" cy="10" r="1.5" fill="#3498db"/></svg>', name: '守护者', hp: 1000, atk: 110}], waves: 10, goldPerWave: 600, expPerWave: 300 },
+ // ——— 第二大陆 ———
+ { id: 11, name: '冰霜冻原', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="4" width="12" height="16" rx="3" fill="#a8d8ea"/><circle cx="9" cy="10" r="2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="9" cy="10" r="1" fill="#2980b9"/><circle cx="15" cy="10" r="1" fill="#2980b9"/><path d="M9 16h6" stroke="#2980b9" stroke-width="1.5"/></svg>', name: '冰巨人', hp: 1300, atk: 135}], waves: 10, goldPerWave: 850, expPerWave: 400 },
+ { id: 12, name: '沙漠废墟', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="18" rx="10" ry="4" fill="#d4a574"/><path d="M12 2c-2 0-4 6-4 12h8c0-6-2-12-4-12z" fill="#c9956b"/><circle cx="10" cy="10" r="1.5" fill="#333"/><circle cx="14" cy="10" r="1.5" fill="#333"/></svg>', name: '沙虫', hp: 1700, atk: 165}], waves: 10, goldPerWave: 1100, expPerWave: 520 },
+ { id: 13, name: '毒沼泽地', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2c-1 0-3 2-4 5l4 3 4-3c-1-3-3-5-4-5z" fill="#27ae60"/><ellipse cx="12" cy="15" rx="7" ry="6" fill="#1e8449"/><circle cx="9" cy="13" r="1.5" fill="#f1c40f"/><circle cx="15" cy="13" r="1.5" fill="#f1c40f"/><path d="M9 18q3 2 6 0" stroke="#145a32" stroke-width="1.5" fill="none"/></svg>', name: '毒蛇王', hp: 2200, atk: 200}], waves: 10, goldPerWave: 1400, expPerWave: 660 },
+ { id: 14, name: '雷电高塔', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#f1c40f" opacity="0.3"/><polygon points="13,2 8,13 12,13 11,22 16,11 12,11" fill="#f1c40f"/></svg>', name: '雷元素', hp: 2800, atk: 240}], waves: 10, goldPerWave: 1800, expPerWave: 830 },
+ { id: 15, name: '虚空裂隙', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#1a1a2e"/><circle cx="12" cy="12" r="5" fill="#16213e"/><circle cx="10" cy="10" r="2" fill="#e74c3c"/><circle cx="14" cy="10" r="2" fill="#e74c3c"/><path d="M8 15q4 2 8 0" stroke="#9b59b6" stroke-width="1.5" fill="none"/></svg>', name: '虚空行者', hp: 3500, atk: 290}], waves: 10, goldPerWave: 2300, expPerWave: 1050 },
+ // ——— 第三大陆 ———
+ { id: 16, name: '血月战场', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="10" r="7" fill="#2c3e50"/><path d="M6 5l2-3M18 5l-2-3" stroke="#c0392b" stroke-width="2"/><circle cx="9" cy="9" r="1.5" fill="#e74c3c"/><circle cx="15" cy="9" r="1.5" fill="#e74c3c"/><path d="M8 14l2 2 4-1" stroke="#c0392b" stroke-width="1.5" fill="none"/></svg>', name: '血族伯爵', hp: 4500, atk: 350}], waves: 10, goldPerWave: 3000, expPerWave: 1300 },
+ { id: 17, name: '机械废都', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="4" width="12" height="14" rx="2" fill="#7f8c8d"/><circle cx="9" cy="10" r="2" fill="#e74c3c"/><circle cx="15" cy="10" r="2" fill="#e74c3c"/><rect x="8" y="14" width="8" height="2" fill="#95a5a6"/><rect x="9" y="18" width="2" height="4" fill="#7f8c8d"/><rect x="13" y="18" width="2" height="4" fill="#7f8c8d"/></svg>', name: '钢铁傀儡', hp: 5500, atk: 420}], waves: 10, goldPerWave: 3800, expPerWave: 1600 },
+ { id: 18, name: '远古遗迹', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 4h8l2 6v10H6V10z" fill="#95a5a6"/><circle cx="9" cy="11" r="2" fill="#2ecc71"/><circle cx="15" cy="11" r="2" fill="#2ecc71"/><path d="M5 4l3-2M19 4l-3-2" stroke="#7f8c8d" stroke-width="2.5"/></svg>', name: '石像鬼', hp: 7000, atk: 500}], waves: 10, goldPerWave: 4800, expPerWave: 2000 },
+ { id: 19, name: '死灵荒原', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 2h8l-1 8H9z" fill="#6c3483"/><circle cx="12" cy="12" r="6" fill="#8e44ad"/><circle cx="10" cy="11" r="1.5" fill="#2ecc71"/><circle cx="14" cy="11" r="1.5" fill="#2ecc71"/><path d="M8 18h8l-1 4H9z" fill="#6c3483"/></svg>', name: '巫妖', hp: 9000, atk: 600}], waves: 10, goldPerWave: 6000, expPerWave: 2500 },
+ { id: 20, name: '混沌深渊', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="#1a1a2e"/><path d="M6 6l3 2M18 6l-3 2M6 18l3-2M18 18l-3-2" stroke="#e74c3c" stroke-width="2"/><circle cx="9" cy="11" r="2" fill="#ff0"/><circle cx="15" cy="11" r="2" fill="#ff0"/><path d="M8 16q4 2 8 0" stroke="#e74c3c" stroke-width="2" fill="none"/></svg>', name: '深渊领主', hp: 11000, atk: 720}], waves: 10, goldPerWave: 7500, expPerWave: 3200 },
+ // ——— 第四大陆 ———
+ { id: 21, name: '星陨平原', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="#34495e"/><circle cx="12" cy="12" r="4" fill="#2c3e50"/><path d="M12 2l1 3-1 2-1-2z" fill="#f39c12"/><path d="M20 8l-3 1-1-1 2-1z" fill="#f39c12"/><path d="M4 8l3 1 1-1-2-1z" fill="#f39c12"/><circle cx="10" cy="11" r="1.5" fill="#e74c3c"/><circle cx="14" cy="11" r="1.5" fill="#e74c3c"/></svg>', name: '陨石魔', hp: 14000, atk: 860}], waves: 10, goldPerWave: 9500, expPerWave: 4000 },
+ { id: 22, name: '永冻地狱', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="11" r="7" fill="#2980b9"/><path d="M5 6l3-4M19 6l-3-4" stroke="#1a5276" stroke-width="2.5"/><circle cx="9" cy="10" r="2" fill="#85c1e9"/><circle cx="15" cy="10" r="2" fill="#85c1e9"/><path d="M8 15q4 3 8 0" stroke="#1a5276" stroke-width="1.5" fill="none"/><path d="M6 20l2-2M18 20l-2-2" stroke="#85c1e9" stroke-width="1.5"/></svg>', name: '冰霜恶魔', hp: 18000, atk: 1020}], waves: 10, goldPerWave: 12000, expPerWave: 5000 },
+ { id: 23, name: '时间裂缝', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="none" stroke="#9b59b6" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="rgba(155,89,182,0.3)"/><path d="M12 6v6l4 4" stroke="#e8d5f5" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="1.5" fill="#9b59b6"/></svg>', name: '时间吞噬者', hp: 23000, atk: 1200}], waves: 10, goldPerWave: 15000, expPerWave: 6300 },
+ { id: 24, name: '灵魂熔炉', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2c0 0-8 6-8 14a8 8 0 0016 0c0-8-8-14-8-14z" fill="#1a1a2e"/><circle cx="9" cy="13" r="2" fill="#2ecc71"/><circle cx="15" cy="13" r="2" fill="#2ecc71"/><path d="M12 4c0 0-4 4-4 8" stroke="#2ecc71" stroke-width="1" fill="none" opacity="0.5"/><path d="M12 4c0 0 4 4 4 8" stroke="#2ecc71" stroke-width="1" fill="none" opacity="0.5"/></svg>', name: '灵魂收割者', hp: 29000, atk: 1420}], waves: 10, goldPerWave: 19000, expPerWave: 8000 },
+ { id: 25, name: '九重天阶', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l8 4v6c0 5-4 9-8 10-4-1-8-5-8-10V6z" fill="#e74c3c"/><polygon points="12,6 14,10 18,10 15,13 16,17 12,14 8,17 9,13 6,10 10,10" fill="#f1c40f"/></svg>', name: '天罚使者', hp: 37000, atk: 1680}], waves: 10, goldPerWave: 24000, expPerWave: 10000 },
+ // ——— 第五大陆 ———
+ { id: 26, name: '世界树根', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="8" width="6" height="12" rx="1" fill="#5d4037"/><path d="M4 10q4-8 8-8q4 0 8 8" fill="#1b5e20"/><circle cx="10" cy="13" r="1.5" fill="#e74c3c"/><circle cx="14" cy="13" r="1.5" fill="#e74c3c"/><path d="M6 20q2-2 6 0q4 2 6 0" stroke="#5d4037" stroke-width="2" fill="none"/></svg>', name: '腐化树人', hp: 47000, atk: 1980}], waves: 10, goldPerWave: 30000, expPerWave: 12500 },
+ { id: 27, name: '命运之轮', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="none" stroke="#f1c40f" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="none" stroke="#e74c3c" stroke-width="1.5"/><circle cx="12" cy="12" r="3" fill="#9b59b6"/><path d="M12 3v18M3 12h18" stroke="#f1c40f" stroke-width="1" opacity="0.5"/></svg>', name: '命运编织者', hp: 60000, atk: 2340}], waves: 10, goldPerWave: 38000, expPerWave: 16000 },
+ { id: 28, name: '终焉边境', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 4h12l-2 8h-8z" fill="#2c3e50"/><path d="M8 12h8v10H8z" fill="#1a252f"/><circle cx="10" cy="8" r="1.5" fill="#e74c3c"/><circle cx="14" cy="8" r="1.5" fill="#e74c3c"/><path d="M7 2l3 2M17 2l-3 2" stroke="#e74c3c" stroke-width="2"/><path d="M5 16h2M17 16h2" stroke="#95a5a6" stroke-width="2"/></svg>', name: '终焉骑士', hp: 76000, atk: 2760}], waves: 10, goldPerWave: 48000, expPerWave: 20000 },
+ { id: 29, name: '创世熔岩', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="#c0392b"/><circle cx="12" cy="12" r="6" fill="#e74c3c"/><circle cx="12" cy="12" r="3" fill="#f39c12"/><circle cx="9" cy="10" r="1.5" fill="#fff"/><circle cx="15" cy="10" r="1.5" fill="#fff"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3" stroke="#f39c12" stroke-width="1.5"/></svg>', name: '原初之焰', hp: 95000, atk: 3250}], waves: 10, goldPerWave: 60000, expPerWave: 25000 },
+ { id: 30, name: '至高王座', enemies: [{emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="11" r="7" fill="#f1c40f"/><path d="M4 5l4-3 4 3 4-3 4 3" fill="#f39c12"/><circle cx="9" cy="10" r="2" fill="#fff"/><circle cx="15" cy="10" r="2" fill="#fff"/><circle cx="9" cy="10" r="1" fill="#1a1a2e"/><circle cx="15" cy="10" r="1" fill="#1a1a2e"/><path d="M8 15q4 3 8 0" stroke="#c0392b" stroke-width="2" fill="none"/></svg>', name: '万王之王', hp: 120000, atk: 3800}], waves: 10, goldPerWave: 80000, expPerWave: 35000 }
+];
+
+const RARITY_RATES = { common: 0.60, rare: 0.28, epic: 0.10, legendary: 0.02 };
+const RARITY_NAMES = { common: '普通', rare: '稀有', epic: '史诗', legendary: '传说', mythic: '神话' };
+
+const EQUIPMENT = {
+ weapons: [
+  // --- Common ---
+  { id: 'wood_sword', name: '木剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#8B4513"/><path d="M6 18l-2 2 2 2 2-2z" fill="#a0522d"/></svg>', atk: 5, price: 100, rarity: 'common' },
+  { id: 'iron_sword', name: '铁剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#95a5a6"/><path d="M6 18l-2 2 2 2 2-2z" fill="#7f8c8d"/></svg>', atk: 15, price: 400, rarity: 'common' },
+  { id: 'bone_blade', name: '骨刃', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#ecf0f1"/><circle cx="9" cy="16" r="2" fill="#bdc3c7"/><path d="M6 18l-2 2 2 2 2-2z" fill="#bdc3c7"/></svg>', atk: 10, price: 250, rarity: 'common' },
+  // --- Rare ---
+  { id: 'steel_sword', name: '钢剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#bdc3c7"/><path d="M6 18l-2 2 2 2 2-2z" fill="#3498db"/></svg>', atk: 30, price: 1000, rarity: 'rare' },
+  { id: 'magic_wand', name: '法术棒', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="6" width="2" height="16" rx="1" fill="#8B4513"/><circle cx="12" cy="5" r="4" fill="#9b59b6"/><circle cx="12" cy="5" r="2" fill="#e8d5f5"/></svg>', atk: 25, price: 800, rarity: 'rare' },
+  { id: 'frost_axe', name: '霜冻战斧', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="8" width="2" height="14" fill="#8B4513"/><path d="M5 4l7 6 7-6-3 8H8z" fill="#85c1e9"/><path d="M8 8h8" stroke="#fff" stroke-width="1" opacity="0.5"/></svg>', atk: 35, price: 1200, rarity: 'rare' },
+  { id: 'mithril_dagger', name: '秘银匕首', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M10 2l2 12-2 2-2-2z" fill="#d5dbe0"/><path d="M10 16l2 2v4h-4v-4z" fill="#7f8c8d"/><path d="M10 2l2 12" stroke="#fff" stroke-width="0.5" opacity="0.6"/></svg>', atk: 40, price: 1500, rarity: 'rare' },
+  // --- Epic ---
+  { id: 'thunder_hammer', name: '雷霆战锤', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="10" width="2" height="12" fill="#8B4513"/><rect x="5" y="3" width="14" height="8" rx="2" fill="#7f8c8d"/><polygon points="12,3 13,7 11,7" fill="#f1c40f"/></svg>', atk: 70, price: 4000, rarity: 'epic' },
+  { id: 'dragon_blade', name: '龙鳞剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#e74c3c"/><path d="M6 18l-2 2 2 2 2-2z" fill="#c0392b"/></svg>', atk: 60, price: 3000, rarity: 'epic' },
+  { id: 'shadow_blade', name: '暗影之刃', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#2c3e50"/><path d="M6 18l-2 2 2 2 2-2z" fill="#1a1a2e"/><path d="M9 4l1 10" stroke="#9b59b6" stroke-width="1" opacity="0.6"/></svg>', atk: 80, price: 5000, rarity: 'epic' },
+  { id: 'void_staff', name: '虚空法杖', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="6" width="2" height="16" rx="1" fill="#2c3e50"/><circle cx="12" cy="5" r="4" fill="#1a1a2e"/><circle cx="12" cy="5" r="2" fill="#e74c3c"/><circle cx="12" cy="5" r="1" fill="#fff" opacity="0.5"/></svg>', atk: 90, price: 6000, rarity: 'epic' },
+  // --- Legendary ---
+  { id: 'excalibur', name: '圣剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#f1c40f"/><path d="M6 18l-2 2 2 2 2-2z" fill="#f39c12"/><circle cx="13" cy="8" r="2" fill="#fff" opacity="0.6"/></svg>', atk: 100, price: 8000, rarity: 'legendary' },
+  { id: 'meteor_sword', name: '陨星巨剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#e74c3c"/><path d="M6 18l-2 2 2 2 2-2z" fill="#c0392b"/><circle cx="11" cy="6" r="2" fill="#f39c12"/><circle cx="14" cy="10" r="1.5" fill="#f39c12" opacity="0.7"/></svg>', atk: 150, price: 15000, rarity: 'legendary' },
+  { id: 'chaos_blade', name: '混沌之刃', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#8e44ad"/><path d="M6 18l-2 2 2 2 2-2z" fill="#6c3483"/><path d="M9 4l1 8" stroke="#e74c3c" stroke-width="1.5"/><path d="M13 3l-1 8" stroke="#f1c40f" stroke-width="1"/></svg>', atk: 200, price: 30000, rarity: 'legendary' },
+  { id: 'king_scepter', name: '万王权杖', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="8" width="2" height="14" rx="1" fill="#f1c40f"/><path d="M6 4l6 5 6-5-2 6H8z" fill="#f39c12"/><circle cx="12" cy="3" r="3" fill="#e74c3c"/><circle cx="12" cy="3" r="1.5" fill="#fff" opacity="0.5"/></svg>', atk: 300, price: 60000, rarity: 'legendary' }
+ ,
+  // --- Mythic (神话) ---
+  { id: 'starfall_blade', name: '星陨之刃', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="url(#mythicW1)"/><defs><linearGradient id="mythicW1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f1c40f"/><stop offset="50%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#9b59b6"/></linearGradient></defs><path d="M6 18l-2 2 2 2 2-2z" fill="#f1c40f"/><circle cx="12" cy="6" r="1.5" fill="#fff" opacity="0.8"/></svg>', atk: 500, price: 200000, rarity: 'mythic' },
+  { id: 'world_eater', name: '世界吞噬者', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#1a1a2e"/><path d="M6 18l-2 2 2 2 2-2z" fill="#0f0f1e"/><circle cx="12" cy="8" r="3" fill="#e74c3c" opacity="0.6"/><circle cx="12" cy="8" r="1.5" fill="#fff" opacity="0.3"/><path d="M9 4l1 6" stroke="#9b59b6" stroke-width="1" opacity="0.5"/><path d="M15 4l-1 6" stroke="#9b59b6" stroke-width="1" opacity="0.5"/></svg>', atk: 800, price: 500000, rarity: 'mythic' },
+  { id: 'genesis_sword', name: '创世神剑', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#fff"/><path d="M6 18l-2 2 2 2 2-2z" fill="#f1c40f"/><path d="M9 3l2 10" stroke="#f1c40f" stroke-width="1.5" opacity="0.6"/><path d="M13 3l-1 10" stroke="#3498db" stroke-width="1" opacity="0.4"/><circle cx="11" cy="5" r="2" fill="#f1c40f" opacity="0.3"/><circle cx="13" cy="9" r="1.5" fill="#3498db" opacity="0.3"/></svg>', atk: 1200, price: 1500000, rarity: 'mythic' },
+  { id: 'infinite_void', name: '无尽虚空', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="11" y="4" width="2" height="18" rx="1" fill="#2c3e50"/><circle cx="12" cy="4" r="4" fill="#1a1a2e"/><circle cx="12" cy="4" r="3" fill="none" stroke="#9b59b6" stroke-width="1"><animateTransform attributeName="transform" type="rotate" from="0 12 4" to="360 12 4" dur="3s" repeatCount="indefinite"/></circle><circle cx="12" cy="4" r="1.5" fill="#e74c3c"/><circle cx="12" cy="4" r="0.6" fill="#fff"/></svg>', atk: 2000, price: 5000000, rarity: 'mythic' }
+ ],
+ armor: [
+  // --- Common ---
+  { id: 'cloth_armor', name: '布甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#a0522d"/><path d="M10 4h4v6h-4z" fill="#8B4513"/></svg>', def: 3, hp: 20, price: 80, rarity: 'common' },
+  { id: 'leather_armor', name: '皮甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#8B4513"/><path d="M10 4h4v6h-4z" fill="#654321"/></svg>', def: 8, hp: 50, price: 300, rarity: 'common' },
+  { id: 'iron_armor', name: '铁甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#95a5a6"/><path d="M10 4h4v6h-4z" fill="#7f8c8d"/><path d="M9 12h6v1H9z" fill="#bdc3c7"/></svg>', def: 12, hp: 80, price: 500, rarity: 'common' },
+  // --- Rare ---
+  { id: 'chain_mail', name: '锁子甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#7f8c8d"/><path d="M10 4h4v6h-4z" fill="#95a5a6"/></svg>', def: 20, hp: 100, price: 800, rarity: 'rare' },
+  { id: 'magic_robe', name: '魔法长袍', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#8e44ad"/><path d="M10 4h4v6h-4z" fill="#9b59b6"/><circle cx="12" cy="12" r="2" fill="#e8d5f5" opacity="0.6"/></svg>', def: 15, hp: 120, price: 1200, rarity: 'rare' },
+  { id: 'shadow_cloak', name: '暗影斗篷', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2h10l2 6v14l-3-2-2 2-2-2-2 2-2-2-3 2V8z" fill="#2c3e50"/><path d="M10 4h4v4h-4z" fill="#1a1a2e"/></svg>', def: 25, hp: 150, price: 1500, rarity: 'rare' },
+  { id: 'frost_mail', name: '冰霜锁甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#85c1e9"/><path d="M10 4h4v6h-4z" fill="#a8d8ea"/><path d="M9 12h6" stroke="#fff" stroke-width="1" opacity="0.5"/></svg>', def: 28, hp: 180, price: 1800, rarity: 'rare' },
+  // --- Epic ---
+  { id: 'plate_armor', name: '板甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#3498db"/><path d="M10 4h4v6h-4z" fill="#2980b9"/><path d="M9 12h6v2H9z" fill="#f1c40f"/></svg>', def: 40, hp: 200, price: 2000, rarity: 'epic' },
+  { id: 'mithril_armor', name: '秘银铠甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#d5dbe0"/><path d="M10 4h4v6h-4z" fill="#bdc3c7"/><path d="M9 12h6v2H9z" fill="#ecf0f1"/><circle cx="12" cy="8" r="1.5" fill="#fff" opacity="0.4"/></svg>', def: 50, hp: 300, price: 3500, rarity: 'epic' },
+  { id: 'void_armor', name: '虚空战甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#1a1a2e"/><path d="M10 4h4v6h-4z" fill="#16213e"/><circle cx="12" cy="10" r="2" fill="#e74c3c"/><circle cx="12" cy="10" r="1" fill="#fff" opacity="0.3"/></svg>', def: 65, hp: 400, price: 5000, rarity: 'epic' },
+  { id: 'inferno_plate', name: '炎魔战甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#c0392b"/><path d="M10 4h4v6h-4z" fill="#e74c3c"/><path d="M8 14h8" stroke="#f39c12" stroke-width="2"/><path d="M9 17h6" stroke="#f39c12" stroke-width="1.5"/></svg>', def: 55, hp: 350, price: 4200, rarity: 'epic' },
+  // --- Legendary ---
+  { id: 'dragon_armor', name: '龙鳞甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#e74c3c"/><path d="M10 4h4v6h-4z" fill="#c0392b"/><path d="M9 12h6v2H9z" fill="#f1c40f"/></svg>', def: 80, hp: 400, price: 6000, rarity: 'legendary' },
+  { id: 'angel_armor', name: '天使之铠', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#ecf0f1"/><path d="M10 4h4v6h-4z" fill="#fff"/><ellipse cx="12" cy="3" rx="5" ry="1.5" fill="none" stroke="#f1c40f" stroke-width="1"/><circle cx="12" cy="10" r="2" fill="#f1c40f" opacity="0.4"/></svg>', def: 100, hp: 600, price: 12000, rarity: 'legendary' },
+  { id: 'chaos_armor', name: '混沌铠甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#2c3e50"/><path d="M10 4h4v6h-4z" fill="#1a1a2e"/><path d="M8 12l4-2 4 2" stroke="#e74c3c" stroke-width="1.5"/><path d="M8 15l4-2 4 2" stroke="#9b59b6" stroke-width="1.5"/></svg>', def: 150, hp: 1000, price: 25000, rarity: 'legendary' },
+  { id: 'supreme_armor', name: '至高王铠', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#f1c40f"/><path d="M10 4h4v6h-4z" fill="#f39c12"/><path d="M12 2l8 4" stroke="#fff" stroke-width="1" opacity="0.4"/><path d="M12 2l-8 4" stroke="#fff" stroke-width="1" opacity="0.4"/><circle cx="12" cy="11" r="3" fill="#fff" opacity="0.3"/></svg>', def: 200, hp: 1500, price: 50000, rarity: 'legendary' }
+ ,
+  // --- Mythic (神话) ---
+  { id: 'stargod_armor', name: '星神铠甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="url(#mythicA1)"/><defs><linearGradient id="mythicA1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f1c40f"/><stop offset="100%" stop-color="#3498db"/></linearGradient></defs><circle cx="12" cy="10" r="3" fill="#fff" opacity="0.3"/><path d="M9 14h6" stroke="#fff" stroke-width="1" opacity="0.4"/></svg>', def: 300, hp: 2500, price: 200000, rarity: 'mythic' },
+  { id: 'time_weave', name: '时间织甲', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#9b59b6" opacity="0.8"/><circle cx="12" cy="10" r="4" fill="none" stroke="#fff" stroke-width="1"/><path d="M12 6v4l3 3" stroke="#fff" stroke-width="1" fill="none"/><circle cx="12" cy="10" r="1" fill="#fff"/></svg>', def: 500, hp: 4000, price: 500000, rarity: 'mythic' },
+  { id: 'immortal_plate', name: '不灭圣铠', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#fff"/><path d="M7 4h10l2 4v14H5V8z" fill="url(#mythicA2)" opacity="0.5"/><defs><linearGradient id="mythicA2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f1c40f"/><stop offset="100%" stop-color="#fff"/></linearGradient></defs><ellipse cx="12" cy="4" rx="5" ry="1.5" fill="none" stroke="#f1c40f" stroke-width="1.5"/><circle cx="12" cy="10" r="3" fill="#f1c40f" opacity="0.2"/></svg>', def: 800, hp: 6000, price: 1500000, rarity: 'mythic' },
+  { id: 'wall_of_worlds', name: '万界之壁', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 4h10l2 4v14H5V8z" fill="#1a1a2e"/><path d="M8 6h8l1.5 3v12H6.5V9z" fill="#2c3e50"/><circle cx="12" cy="11" r="3" fill="#e74c3c" opacity="0.5"/><circle cx="12" cy="11" r="2" fill="#f1c40f" opacity="0.4"/><circle cx="12" cy="11" r="1" fill="#fff" opacity="0.6"/><path d="M5 4l2-2M19 4l-2-2" stroke="#9b59b6" stroke-width="1.5"/></svg>', def: 1500, hp: 10000, price: 5000000, rarity: 'mythic' }
+ ],
+ accessories: [
+  // --- Common ---
+  { id: 'speed_boots', name: '疾风之靴', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 8h10l2 6H6z" fill="#8B4513"/><path d="M6 14h12l-2 4H8z" fill="#654321"/><path d="M16 10l4-2" stroke="#85c1e9" stroke-width="1.5"/><path d="M16 12l4-1" stroke="#85c1e9" stroke-width="1"/></svg>', atk: 5, price: 200, rarity: 'common' },
+  // --- Rare ---
+  { id: 'power_ring', name: '力量戒指', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="none" stroke="#e74c3c" stroke-width="3"/><circle cx="12" cy="5" r="3" fill="#e74c3c"/></svg>', atk: 10, price: 500, rarity: 'rare' },
+  { id: 'def_ring', name: '守护戒指', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="none" stroke="#3498db" stroke-width="3"/><circle cx="12" cy="5" r="3" fill="#3498db"/></svg>', def: 10, price: 500, rarity: 'rare' },
+  { id: 'life_amulet', name: '生命护符', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 21l-7-7a5 5 0 017-7 5 5 0 017 7z" fill="#2ecc71"/></svg>', hp: 100, price: 600, rarity: 'rare' },
+  { id: 'elemental_orb', name: '元素宝珠', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#3498db" opacity="0.3"/><circle cx="12" cy="12" r="5" fill="#2ecc71" opacity="0.4"/><circle cx="12" cy="12" r="3" fill="#e74c3c" opacity="0.5"/><circle cx="12" cy="12" r="1.5" fill="#fff"/></svg>', atk: 15, def: 5, price: 800, rarity: 'rare' },
+  { id: 'wolf_fang', name: '狼牙项链', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="10" rx="8" ry="6" fill="none" stroke="#bdc3c7" stroke-width="1.5"/><path d="M9 14l1.5 5 1.5-3 1.5 3 1.5-5" fill="#ecf0f1"/></svg>', atk: 12, hp: 60, price: 700, rarity: 'rare' },
+  // --- Epic ---
+  { id: 'berserker_ring', name: '狂战戒指', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="none" stroke="#e74c3c" stroke-width="3"/><circle cx="12" cy="5" r="3" fill="#f1c40f"/></svg>', atk: 30, price: 1500, rarity: 'epic' },
+  { id: 'vampire_pendant', name: '血族项链', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="8" rx="6" ry="4" fill="none" stroke="#c0392b" stroke-width="2"/><path d="M12 12l-3 6h6z" fill="#e74c3c"/><circle cx="12" cy="15" r="2" fill="#c0392b"/></svg>', atk: 25, hp: 150, price: 2000, rarity: 'epic' },
+  { id: 'thunder_ring', name: '雷神指环', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7" fill="none" stroke="#f1c40f" stroke-width="3"/><polygon points="12,3 10,8 14,8" fill="#f1c40f"/></svg>', atk: 40, price: 3000, rarity: 'epic' },
+  { id: 'time_hourglass', name: '时间沙漏', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="2" width="12" height="2" fill="#f1c40f"/><rect x="6" y="20" width="12" height="2" fill="#f1c40f"/><path d="M8 4l4 8-4 8h8l-4-8 4-8z" fill="none" stroke="#f39c12" stroke-width="1.5"/><path d="M10 16l2-2 2 2" fill="#f39c12" opacity="0.5"/></svg>', atk: 20, def: 20, hp: 200, price: 4000, rarity: 'epic' },
+  // --- Legendary ---
+  { id: 'immortal_amulet', name: '不朽护符', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#f1c40f"/></svg>', atk: 20, def: 20, hp: 200, price: 5000, rarity: 'legendary' },
+  { id: 'dragon_heart', name: '龙心坠饰', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 21l-7-7a5 5 0 017-7 5 5 0 017 7z" fill="#e74c3c"/><path d="M12 21l-7-7a5 5 0 017-7 5 5 0 017 7z" fill="none" stroke="#f39c12" stroke-width="1"/><circle cx="12" cy="12" r="2" fill="#f1c40f" opacity="0.6"/></svg>', atk: 50, hp: 500, price: 10000, rarity: 'legendary' },
+  { id: 'void_eye', name: '虚空之眼', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="12" rx="9" ry="6" fill="#1a1a2e"/><circle cx="12" cy="12" r="4" fill="#e74c3c"/><circle cx="12" cy="12" r="2" fill="#1a1a2e"/><circle cx="12" cy="12" r="0.8" fill="#fff"/></svg>', atk: 80, def: 30, price: 20000, rarity: 'legendary' },
+  { id: 'genesis_heart', name: '创世之心', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#f1c40f" opacity="0.2"/><circle cx="12" cy="12" r="5" fill="#e74c3c" opacity="0.3"/><circle cx="12" cy="12" r="3" fill="#fff" opacity="0.5"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3M12 2v3M12 21v-3M2 12h3M21 12h-3" stroke="#f1c40f" stroke-width="1" opacity="0.5"/></svg>', atk: 100, def: 50, hp: 800, price: 45000, rarity: 'legendary' }
+ ,
+  // --- Mythic (神话) ---
+  { id: 'eye_of_fate', name: '命运之眼', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><ellipse cx="12" cy="12" rx="10" ry="6" fill="#1a1a2e"/><ellipse cx="12" cy="12" rx="7" ry="4" fill="#9b59b6" opacity="0.4"/><circle cx="12" cy="12" r="3" fill="#f1c40f"/><circle cx="12" cy="12" r="1.5" fill="#1a1a2e"/><circle cx="12.5" cy="11.5" r="0.6" fill="#fff"/></svg>', atk: 150, def: 80, hp: 1000, price: 200000, rarity: 'mythic' },
+  { id: 'abyss_star', name: '深渊之星', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#1a1a2e"/><polygon points="12,4 14,10 20,10 15,14 17,20 12,16 7,20 9,14 4,10 10,10" fill="#9b59b6"/><polygon points="12,6 13.5,10.5 18,10.5 14.5,13.5 16,18 12,15 8,18 9.5,13.5 6,10.5 10.5,10.5" fill="#e8d5f5" opacity="0.5"/></svg>', atk: 300, def: 100, price: 500000, rarity: 'mythic' },
+  { id: 'spacetime_orb', name: '时空宝珠', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#3498db" opacity="0.2"/><circle cx="12" cy="12" r="6" fill="#9b59b6" opacity="0.3"/><circle cx="12" cy="12" r="4" fill="#e74c3c" opacity="0.4"/><circle cx="12" cy="12" r="2" fill="#f1c40f" opacity="0.6"/><circle cx="12" cy="12" r="0.8" fill="#fff"/><ellipse cx="12" cy="12" rx="9" ry="3" fill="none" stroke="#fff" stroke-width="0.5" opacity="0.3" transform="rotate(30, 12, 12)"/></svg>', atk: 500, def: 200, hp: 3000, price: 1500000, rarity: 'mythic' },
+  { id: 'origin_of_all', name: '万物之源', emoji: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="9" fill="url(#mythicAcc)"/><defs><radialGradient id="mythicAcc"><stop offset="0%" stop-color="#fff"/><stop offset="30%" stop-color="#f1c40f"/><stop offset="60%" stop-color="#e74c3c"/><stop offset="100%" stop-color="#9b59b6"/></radialGradient></defs><circle cx="12" cy="12" r="3" fill="#fff" opacity="0.5"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3M12 2v4M12 20v2M2 12h4M18 12h4" stroke="#fff" stroke-width="0.8" opacity="0.4"/></svg>', atk: 800, def: 400, hp: 5000, price: 5000000, rarity: 'mythic' }
+ ]
+};
+
+// ═══════════════════════════════════════════
+// 游戏状态
+// ═══════════════════════════════════════════
+
+let game = {
+ gold: 100,
+ gems: 200,
+ exp: 0,
+ currentStage: 1,
+ currentWave: 0,
+ heroes: [],
+ activeHeroId: null,
+ autoBattle: true,
+ lastOnline: Date.now(),
+ totalPower: 0,
+ inventory: {
+ weapons: [],
+ armor: [],
+ accessories: []
+ },
+ prestigeCount: 0,
+ battleSpeed: 1000,
+ stageLocked: false
+};
+
+let battle = {
+ playerHp: 100,
+ playerMaxHp: 100,
+ enemyHp: 100,
+ enemyMaxHp: 100,
+ enemy: null,
+ interval: null,
+ combo: 0,
+ transitioning: false
+};
+
+// ═══════════════════════════════════════════
+// 成就系统
+// ═══════════════════════════════════════════
+
+const ACHIEVEMENTS = [
+ // 战斗成就
+ { id: 'first_battle', category: 'battle', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#95a5a6"/></svg>', title: '初出茅庐', desc: '完成第一场战斗', requirement: { type: 'battles_won', value: 1 }, reward: { gold: 100 }, points: 10 },
+ { id: 'battles_10', category: 'battle', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M7 2l2 14-3 3 2 2 3-3L19 7z" fill="#bdc3c7"/></svg>', title: '连战连胜', desc: '赢得10场战斗', requirement: { type: 'battles_won', value: 10 }, reward: { gems: 10 }, points: 20 },
+ { id: 'battles_50', category: 'battle', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#cd7f32"/></svg>', title: '英勇战士', desc: '赢得50场战斗', requirement: { type: 'battles_won', value: 50 }, reward: { gems: 25 }, points: 50 },
+ { id: 'battles_100', category: 'battle', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l2 7h7l-6 4 2 7-5-4-5 4 2-7-6-4h7z" fill="#f1c40f"/></svg>', title: '战神传说', desc: '赢得100场战斗', requirement: { type: 'battles_won', value: 100 }, reward: { gems: 50 }, points: 100 },
+ 
+ // 收集成就
+ { id: 'gold_1k', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#f1c40f"/><text x="12" y="16" text-anchor="middle" font-size="12" fill="#fff">$</text></svg>', title: '小富翁', desc: '累计获得1000金币', requirement: { type: 'gold_earned', value: 1000 }, reward: { gems: 5 }, points: 15 },
+ { id: 'gold_10k', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#f39c12"/><text x="12" y="16" text-anchor="middle" font-size="12" fill="#fff">$</text></svg>', title: '大富翁', desc: '累计获得10000金币', requirement: { type: 'gold_earned', value: 10000 }, reward: { gems: 20 }, points: 30 },
+ { id: 'gold_100k', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="8" fill="#e67e22"/><text x="12" y="16" text-anchor="middle" font-size="12" fill="#fff">$</text></svg>', title: '黄金帝王', desc: '累计获得100000金币', requirement: { type: 'gold_earned', value: 100000 }, reward: { gems: 100 }, points: 100 },
+ { id: 'gems_100', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,2 15,9 22,9 16,14 18,22 12,17 6,22 8,14 2,9 9,9" fill="#3498db"/></svg>', title: '宝石收藏家', desc: '累计获得100钻石', requirement: { type: 'gems_earned', value: 100 }, reward: { gold: 1000 }, points: 25 },
+ { id: 'heroes_5', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="8" cy="10" r="4" fill="#e74c3c"/><circle cx="16" cy="10" r="4" fill="#3498db"/><circle cx="12" cy="16" r="4" fill="#2ecc71"/></svg>', title: '英雄团队', desc: '拥有5个英雄', requirement: { type: 'heroes_owned', value: 5 }, reward: { gems: 30 }, points: 40 },
+ 
+ // 进度成就
+ { id: 'stage_3', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20l6-8 4 4 6-12" stroke="#2ecc71" stroke-width="2.5" fill="none"/></svg>', title: '探险者', desc: '到达第3关', requirement: { type: 'stage_reached', value: 3 }, reward: { gems: 15 }, points: 30 },
+ { id: 'stage_5', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20l6-8 4 4 6-12" stroke="#f1c40f" stroke-width="2.5" fill="none"/></svg>', title: '冒险家', desc: '到达第5关', requirement: { type: 'stage_reached', value: 5 }, reward: { gems: 25 }, points: 50 },
+ { id: 'stage_10', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20l6-8 4 4 6-12" stroke="#e74c3c" stroke-width="2.5" fill="none"/></svg>', title: '神域闯入者', desc: '到达第10关', requirement: { type: 'stage_reached', value: 10 }, reward: { gems: 50 }, points: 80 },
+ { id: 'stage_15', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 20l6-8 4 4 6-12" stroke="#9b59b6" stroke-width="2.5" fill="none"/></svg>', title: '虚空征服者', desc: '到达第15关', requirement: { type: 'stage_reached', value: 15 }, reward: { gems: 80 }, points: 120 },
+ { id: 'stage_20', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,2 15,9 22,9 16,14 18,22 12,17 6,22 8,14 2,9 9,9" fill="#9b59b6"/></svg>', title: '深渊行者', desc: '到达第20关', requirement: { type: 'stage_reached', value: 20 }, reward: { gems: 120 }, points: 200 },
+ { id: 'stage_25', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,2 15,9 22,9 16,14 18,22 12,17 6,22 8,14 2,9 9,9" fill="#e74c3c"/></svg>', title: '天界来客', desc: '到达第25关', requirement: { type: 'stage_reached', value: 25 }, reward: { gems: 200 }, points: 300 },
+ { id: 'stage_30', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,2 15,9 22,9 16,14 18,22 12,17 6,22 8,14 2,9 9,9" fill="#f1c40f"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg>', title: '万王之上', desc: '通关第30关', requirement: { type: 'stage_reached', value: 30 }, reward: { gems: 500 }, points: 500 },
+ { id: 'level_10', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2v8l5 4-2 7-3-2-3 2-2-7 5-4z" fill="#2ecc71"/></svg>', title: '快速成长', desc: '任意英雄达到10级', requirement: { type: 'hero_max_level', value: 10 }, reward: { gold: 500 }, points: 25 },
+ { id: 'level_25', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2v8l5 4-2 7-3-2-3 2-2-7 5-4z" fill="#f1c40f"/></svg>', title: '精英训练', desc: '任意英雄达到25级', requirement: { type: 'hero_max_level', value: 25 }, reward: { gems: 40 }, points: 60 },
+ { id: 'power_1k', category: 'progress', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><polygon points="12,2 15,9 22,9 16,14 18,22 12,17 6,22 8,14 2,9 9,9" fill="#e74c3c"/></svg>', title: '强者之路', desc: '战力达到1000', requirement: { type: 'total_power', value: 1000 }, reward: { gems: 35 }, points: 70 },
+ { id: 'equipment_10', category: 'collect', icon: '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2l8 4v6c0 5-4 9-8 10-4-1-8-5-8-10V6z" fill="#3498db"/></svg>', title: '装备收藏家', desc: '拥有10件装备', requirement: { type: 'equipment_owned', value: 10 }, reward: { gems: 20 }, points: 35 }
+];
+
+// 在game对象中添加成就数据
+if (!game.achievements) {
+ game.achievements = {
+ completed: [],
+ progress: {},
+ totalScore: 0,
+ // 追踪统计数据
+ stats: {
+ battles_won: 0,
+ gold_earned: 0,
+ gems_earned: 0,
+ heroes_owned: 0,
+ stage_reached: 1,
+ hero_max_level: 1,
+ total_power: 0,
+ equipment_owned: 0
+ }
+ };
+}
+
+// ═══════════════════════════════════════════
+// 存档
+// ═══════════════════════════════════════════
+
+function saveGame() {
+ game.lastOnline = Date.now();
+ localStorage.setItem('idle-battle-v1', JSON.stringify(game));
+}
+
+function loadGame() {
+ const saved = localStorage.getItem('idle-battle-v1');
+ if (saved) {
+ try {
+ const data = JSON.parse(saved);
+ game = { ...game, ...data };
+ } catch(e) {}
+ }
+ 
+ // 初始化 prestige
+ if (game.prestigeCount === undefined) game.prestigeCount = 0;
+ if (game.battleSpeed === undefined) game.battleSpeed = 1000;
+ if (game.stageLocked === undefined) game.stageLocked = false;
+ 
+ // 初始化成就系统
+ if (!game.achievements) {
+ game.achievements = {
+ completed: [],
+ progress: {},
+ totalScore: 0,
+ stats: {
+ battles_won: 0,
+ gold_earned: 0,
+ gems_earned: 0,
+ heroes_owned: 0,
+ stage_reached: 1,
+ hero_max_level: 1,
+ total_power: 0,
+ equipment_owned: 0
+ }
+ };
+ }
+ 
+ // 初始英雄
+ if (game.heroes.length === 0) {
+ game.heroes.push({ id: 'warrior', level: 1, stars: 1, equipment: {} });
+ game.heroes.push({ id: 'mage', level: 1, stars: 1, equipment: {} });
+ game.activeHeroId = 'warrior';
+ }
+ 
+ // 确保所有英雄都有装备属性
+ game.heroes.forEach(hero => {
+ if (!hero.equipment) hero.equipment = {};
+ });
+ 
+ // 给新玩家一些初始装备
+ if (!game.inventory.weapons.length && !game.inventory.armor.length && !game.inventory.accessories.length) {
+ game.inventory.weapons.push('wood_sword', 'iron_sword');
+ game.inventory.armor.push('cloth_armor');
+ game.inventory.accessories.push('power_ring');
+ }
+ 
+ calculatePower();
+ checkOfflineRewards();
+ updateAllUI();
+ startBattle();
+}
+
+// ═══════════════════════════════════════════
+// 离线收益
+// ═══════════════════════════════════════════
+
+function checkOfflineRewards() {
+ const now = Date.now();
+ const elapsed = now - game.lastOnline;
+ const minutes = Math.floor(elapsed / 60000);
+ 
+ if (minutes < 1) return;
+ 
+ // 最多8小时
+ const cappedMinutes = Math.min(minutes, 480);
+ 
+ const stage = STAGES[game.currentStage - 1];
+ const goldEarned = Math.floor(stage.goldPerWave * cappedMinutes * 0.5);
+ const expEarned = Math.floor(stage.expPerWave * cappedMinutes * 0.3);
+ 
+ document.getElementById('offline-time').textContent = 
+ `你离开了 ${minutes >= 60 ? Math.floor(minutes/60) + '小时' : ''} ${minutes % 60} 分钟`;
+ document.getElementById('offline-rewards').innerHTML = `
+ 挂机收益：<br>
+ +${formatNumber(goldEarned)} 金币<br>
+ +${formatNumber(expEarned)} 经验
+ `;
+ 
+ game.gold += goldEarned;
+ game.exp += expEarned;
+ 
+ document.getElementById('offline-overlay').classList.add('show');
+}
+
+function claimOffline() {
+ document.getElementById('offline-overlay').classList.remove('show');
+ saveGame();
+ updateAllUI();
+}
+
+// ═══════════════════════════════════════════
+// 成就系统函数
+// ═══════════════════════════════════════════
+
+function checkAchievements() {
+ let newCompletions = [];
+ 
+ ACHIEVEMENTS.forEach(achievement => {
+ // 跳过已完成的成就
+ if (game.achievements.completed.includes(achievement.id)) return;
+ 
+ const req = achievement.requirement;
+ const currentValue = game.achievements.stats[req.type] || 0;
+ 
+ // 更新进度
+ game.achievements.progress[achievement.id] = Math.min(currentValue, req.value);
+ 
+ // 检查是否完成
+ if (currentValue >= req.value) {
+ game.achievements.completed.push(achievement.id);
+ game.achievements.totalScore += achievement.points;
+ 
+ // 给予奖励
+ if (achievement.reward.gold) game.gold += achievement.reward.gold;
+ if (achievement.reward.gems) game.gems += achievement.reward.gems;
+ 
+ newCompletions.push(achievement);
+ 
+ // 显示完成提示
+ showAchievementUnlock(achievement);
+ }
+ });
+ 
+ if (newCompletions.length > 0) {
+ saveGame();
+ updateAllUI();
+ }
+}
+
+function showAchievementUnlock(achievement) {
+ const popup = document.createElement('div');
+ popup.className = 'achievement-popup';
+ popup.innerHTML = `
+ <div class="achievement-popup-content">
+ <div class="achievement-popup-icon">${achievement.icon}</div>
+ <div class="achievement-popup-title">成就解锁！</div>
+ <div class="achievement-popup-name">${achievement.title}</div>
+ <div class="achievement-popup-desc">${achievement.desc}</div>
+ <div class="achievement-popup-reward">
+ ${achievement.reward.gold ? ` +${achievement.reward.gold}` : ''}
+ ${achievement.reward.gems ? ` +${achievement.reward.gems}` : ''}
+ +${achievement.points} 积分
+ </div>
+ </div>
+ `;
+ 
+ // 添加样式
+ popup.style.cssText = `
+ position: fixed;
+ top: 20px;
+ left: 50%;
+ transform: translateX(-50%);
+ z-index: 1000;
+ background: linear-gradient(135deg, #ffd700, #ff6b6b);
+ border-radius: 12px;
+ padding: 15px;
+ color: #fff;
+ text-align: center;
+ min-width: 250px;
+ animation: slideDown 0.5s ease-out;
+ `;
+ 
+ document.body.appendChild(popup);
+ setTimeout(() => popup.remove(), 4000);
+}
+
+function updateAchievementStats() {
+ // 更新战斗统计
+ game.achievements.stats.battles_won = game.gold > 0 ? Math.floor(game.gold / 10) : 0;
+ game.achievements.stats.gold_earned = game.gold + (game.gems * 100); // 估算总收入
+ game.achievements.stats.gems_earned = game.gems;
+ 
+ // 更新英雄统计
+ game.achievements.stats.heroes_owned = game.heroes.length;
+ game.achievements.stats.hero_max_level = Math.max(...game.heroes.map(h => h.level));
+ 
+ // 更新进度统计
+ game.achievements.stats.stage_reached = game.currentStage;
+ game.achievements.stats.total_power = game.totalPower;
+ 
+ // 更新装备统计
+ const totalEquipment = Object.values(game.inventory).reduce((sum, items) => sum + items.length, 0);
+ game.achievements.stats.equipment_owned = totalEquipment;
+ 
+ // 检查成就
+ checkAchievements();
+}
+
+function renderAchievements(category = 'all') {
+ const list = document.getElementById('achievements-list');
+ if (!list) return;
+ 
+ let filteredAchievements = ACHIEVEMENTS;
+ if (category !== 'all') {
+ filteredAchievements = ACHIEVEMENTS.filter(a => a.category === category);
+ }
+ 
+ list.innerHTML = '';
+ 
+ filteredAchievements.forEach(achievement => {
+ const isCompleted = game.achievements.completed.includes(achievement.id);
+ const progress = game.achievements.progress[achievement.id] || 0;
+ const requirement = achievement.requirement.value;
+ const currentValue = game.achievements.stats[achievement.requirement.type] || 0;
+ 
+ const item = document.createElement('div');
+ item.className = `achievement-item ${isCompleted ? 'completed' : ''}`;
+ 
+ const progressPercent = Math.min((currentValue / requirement) * 100, 100);
+ const progressText = `${Math.min(currentValue, requirement)}/${requirement}`;
+ 
+ let rewardText = '';
+ if (achievement.reward.gold) rewardText += ` ${achievement.reward.gold}<br>`;
+ if (achievement.reward.gems) rewardText += ` ${achievement.reward.gems}<br>`;
+ rewardText += `+${achievement.points}分`;
+ 
+ item.innerHTML = `
+ <div class="achievement-icon">${achievement.icon}</div>
+ <div class="achievement-info">
+ <div class="achievement-title">${achievement.title}</div>
+ <div class="achievement-desc">${achievement.desc}</div>
+ <div class="achievement-progress">${isCompleted ? ' 已完成' : progressText}</div>
+ </div>
+ <div class="achievement-reward">${rewardText}</div>
+ `;
+ 
+ if (!isCompleted && progressPercent > 0) {
+ const progressBar = document.createElement('div');
+ progressBar.style.cssText = `
+ position: absolute;
+ bottom: 0;
+ left: 0;
+ height: 3px;
+ background: linear-gradient(90deg, #ffd700, #ff6b6b);
+ border-radius: 0 0 10px 10px;
+ width: ${progressPercent}%;
+ `;
+ item.appendChild(progressBar);
+ }
+ 
+ list.appendChild(item);
+ });
+}
+
+function updateAchievementsUI() {
+ const totalAch = document.getElementById('total-achievements');
+ const completedAch = document.getElementById('completed-achievements');
+ const scoreAch = document.getElementById('achievement-score');
+ 
+ if (totalAch) totalAch.textContent = ACHIEVEMENTS.length;
+ if (completedAch) completedAch.textContent = game.achievements.completed.length;
+ if (scoreAch) scoreAch.textContent = game.achievements.totalScore;
+}
+
+// ═══════════════════════════════════════════
+// 战斗系统
+// ═══════════════════════════════════════════
+
+function getActiveHero() {
+ const heroData = game.heroes.find(h => h.id === game.activeHeroId);
+ if (!heroData) return null;
+ 
+ const base = HEROES.find(h => h.id === heroData.id);
+ const levelMult = 1 + (heroData.level - 1) * 0.1;
+ const starMult = 1 + (heroData.stars - 1) * 0.2;
+ 
+ // 计算装备加成
+ let equipBonus = { atk: 0, def: 0, hp: 0 };
+ if (heroData.equipment) {
+ ['weapon', 'armor', 'accessory'].forEach(slot => {
+ const equipId = heroData.equipment[slot];
+ if (equipId) {
+ const equipment = findEquipmentById(equipId);
+ if (equipment) {
+ equipBonus.atk += equipment.atk || 0;
+ equipBonus.def += equipment.def || 0;
+ equipBonus.hp += equipment.hp || 0;
+ }
+ }
+ });
+ }
+ 
+ const prestigeMult = 1 + (game.prestigeCount || 0) * 0.1;
+ 
+ return {
+ ...base,
+ ...heroData,
+ atk: Math.floor(((base.baseAtk * levelMult * starMult) + equipBonus.atk) * prestigeMult),
+ def: Math.floor((base.baseDef * levelMult * starMult) + equipBonus.def),
+ hp: Math.floor((base.baseHp * levelMult * starMult) + equipBonus.hp)
+ };
+}
+
+function startBattle() {
+ if (battle.interval) clearInterval(battle.interval);
+ battle.skillCooldown = 0;
+ 
+ const hero = getActiveHero();
+ if (!hero) return;
+ 
+ const stage = STAGES[game.currentStage - 1];
+ const enemyTemplate = stage.enemies[0];
+ const waveMult = 1 + game.currentWave * 0.1;
+ 
+ battle.playerMaxHp = hero.hp;
+ battle.playerHp = hero.hp;
+ battle.enemyMaxHp = Math.floor(enemyTemplate.hp * waveMult);
+ battle.enemyHp = battle.enemyMaxHp;
+ battle.enemy = {
+ ...enemyTemplate,
+ atk: Math.floor(enemyTemplate.atk * waveMult)
+ };
+ 
+ document.getElementById('player-sprite').innerHTML = hero.emoji;
+ document.getElementById('player-name').textContent = `${hero.name} Lv.${hero.level}`;
+ document.getElementById('enemy-sprite').innerHTML = battle.enemy.emoji;
+ document.getElementById('enemy-name').textContent = battle.enemy.name;
+ 
+ updateBattleUI();
+ 
+ if (game.autoBattle) {
+ battle.interval = setInterval(battleTick, game.battleSpeed);
+ }
+}
+
+function battleTick() {
+ if (!game.autoBattle || battle.transitioning) return;
+ 
+ const hero = getActiveHero();
+ if (!hero) return;
+
+ // Skill cooldown
+ if (hero.skillData) {
+  battle.skillMaxCooldown = hero.skillData.cooldown;
+  battle.skillCooldown++;
+  updateSkillBar();
+
+  if (battle.skillCooldown >= battle.skillMaxCooldown) {
+   activateSkill();
+   return; // skill replaces normal attack this tick
+  }
+ }
+ 
+ // 玩家攻击
+ let playerDmg = Math.max(1, hero.atk - battle.enemy.atk * 0.1);
+ const isCrit = Math.random() < 0.15;
+ if (isCrit) playerDmg = Math.floor(playerDmg * 1.5);
+ 
+ battle.enemyHp -= playerDmg;
+ 
+ SoundFX.play('hit');
+ addLog(`${hero.emoji} ${isCrit ? '暴击!' : '攻击'} 造成 ${formatNumber(Math.floor(playerDmg))} 伤害`, isCrit ? 'crit' : 'hit');
+ showDamage(playerDmg, isCrit ? 'crit-dmg' : 'enemy-dmg', 'enemy-fighter', isCrit);
+ 
+ // Player attack animation
+ const playerFighter = document.getElementById('player-fighter');
+ playerFighter.classList.add('attacking');
+ setTimeout(() => playerFighter.classList.remove('attacking'), 200);
+ 
+ // Enemy hit flash
+ triggerHitFlash('enemy-fighter');
+ 
+ if (battle.enemyHp <= 0) {
+ waveVictory();
+ return;
+ }
+ 
+ // 敌人攻击
+ const enemyDelay = Math.min(game.battleSpeed * 0.45, 450);
+ setTimeout(() => {
+ let enemyDmg = Math.max(1, battle.enemy.atk - hero.def * 0.3);
+ battle.playerHp -= enemyDmg;
+ 
+ addLog(`${battle.enemy.emoji} 攻击! 你受到 ${formatNumber(Math.floor(enemyDmg))} 伤害`, 'hit');
+ showDamage(enemyDmg, 'player-dmg', 'player-fighter', false);
+ 
+ // Enemy attack animation
+ const enemyFighter = document.getElementById('enemy-fighter');
+ enemyFighter.classList.add('attacking');
+ setTimeout(() => enemyFighter.classList.remove('attacking'), 200);
+ 
+ // Player hit flash
+ triggerHitFlash('player-fighter');
+ 
+ if (battle.playerHp <= 0) {
+ battle.combo = 0;
+ updateComboUI();
+ battleDefeat();
+ }
+ 
+ updateBattleUI();
+ }, enemyDelay);
+ 
+ updateBattleUI();
+}
+
+function triggerHitFlash(fighterId) {
+ const el = document.getElementById(fighterId);
+ el.classList.remove('hit-flash');
+ void el.offsetWidth; // force reflow
+ el.classList.add('hit-flash');
+ setTimeout(() => el.classList.remove('hit-flash'), 150);
+}
+
+function spawnKillParticles(fighterId) {
+ const el = document.getElementById(fighterId);
+ const colors = ['#ff6b6b','#ffd700','#2ed573','#48dbfb','#9b59b6','#ff9f43','#ff4757','#1dd1a1'];
+ const count = 6 + Math.floor(Math.random() * 3);
+ for (let i = 0; i < count; i++) {
+ const p = document.createElement('div');
+ p.className = 'kill-particle';
+ const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.5;
+ const dist = 30 + Math.random() * 30;
+ p.style.setProperty('--px', Math.cos(angle) * dist + 'px');
+ p.style.setProperty('--py', Math.sin(angle) * dist + 'px');
+ p.style.background = colors[Math.floor(Math.random() * colors.length)];
+ p.style.left = '50%';
+ p.style.top = '40%';
+ el.appendChild(p);
+ setTimeout(() => p.remove(), 650);
+ }
+}
+
+function updateComboUI() {
+ const el = document.getElementById('combo-counter');
+ if (battle.combo >= 2) {
+ el.style.display = 'block';
+ el.textContent = battle.combo + ' COMBO';
+ el.style.animation = 'none';
+ void el.offsetWidth;
+ el.style.animation = 'combo-pulse 0.3s ease';
+ } else {
+ el.style.display = 'none';
+ }
+}
+
+function waveVictory() {
+ const stage = STAGES[game.currentStage - 1];
+ 
+ game.gold += stage.goldPerWave;
+ game.exp += stage.expPerWave;
+ game.currentWave++;
+ battle.combo++;
+ 
+ // 更新成就统计
+ if (!game.achievements.stats.battles_won) game.achievements.stats.battles_won = 0;
+ game.achievements.stats.battles_won++;
+ game.achievements.stats.gold_earned = (game.achievements.stats.gold_earned || 0) + stage.goldPerWave;
+ 
+ // Kill particles
+ spawnKillParticles('enemy-fighter');
+ updateComboUI();
+ 
+ SoundFX.play('coin');
+ addLog(`击败! +${formatNumber(stage.goldPerWave)} 金币 +${formatNumber(stage.expPerWave)} 经验`, 'loot');
+ 
+ if (game.currentWave >= stage.waves) {
+ SoundFX.play('levelup');
+ if (game.stageLocked) {
+  addLog(`第${game.currentStage}章通关! (锁定中，重新开始)`, 'victory');
+  game.currentWave = 0;
+  game.gems += 50;
+  showToast(`🔒 通关! +50💎 继续刷本关`);
+ } else {
+  addLog(`第${game.currentStage}章通关!`, 'victory');
+  game.currentStage = Math.min(game.currentStage + 1, STAGES.length);
+  game.currentWave = 0;
+  game.gems += 50;
+  showToast(`通关! 获得 50 钻石`);
+ }
+ battle.combo = 0;
+ updateComboUI();
+ }
+ 
+ autoLevelUp();
+ saveGame();
+ updateAllUI();
+ 
+ // Wave transition with delay
+ battle.transitioning = true;
+ addLog('<span class="next-enemy-msg">下一个敌人...</span>', '');
+ setTimeout(() => {
+ battle.transitioning = false;
+ startBattle();
+ }, 500);
+}
+
+function battleDefeat() {
+ clearInterval(battle.interval);
+ battle.combo = 0;
+ updateComboUI();
+ SoundFX.play('fail');
+ addLog('战败...3秒后重新开始', 'hit');
+ 
+ setTimeout(() => {
+ battle.playerHp = battle.playerMaxHp;
+ startBattle();
+ }, 3000);
+}
+
+function toggleAuto() {
+ game.autoBattle = !game.autoBattle;
+ const toggle = document.getElementById('auto-toggle');
+ toggle.classList.toggle('on', game.autoBattle);
+ 
+ if (game.autoBattle) {
+ battle.interval = setInterval(battleTick, game.battleSpeed);
+ } else {
+ clearInterval(battle.interval);
+ }
+ 
+ saveGame();
+}
+
+function updateSpeed(val) {
+ game.battleSpeed = parseInt(val);
+ document.getElementById('speed-val').textContent = (game.battleSpeed / 1000).toFixed(1) + 's';
+ if (game.autoBattle) {
+ clearInterval(battle.interval);
+ battle.interval = setInterval(battleTick, game.battleSpeed);
+ }
+ saveGame();
+}
+
+function updateBattleUI() {
+ document.getElementById('player-hp-bar').style.width = 
+ Math.max(0, battle.playerHp / battle.playerMaxHp * 100) + '%';
+ document.getElementById('player-hp-text').textContent = 
+ `${formatNumber(Math.max(0, Math.floor(battle.playerHp)))}/${formatNumber(battle.playerMaxHp)}`;
+ 
+ document.getElementById('enemy-hp-bar').style.width = 
+ Math.max(0, battle.enemyHp / battle.enemyMaxHp * 100) + '%';
+ document.getElementById('enemy-hp-text').textContent = 
+ `${formatNumber(Math.max(0, Math.floor(battle.enemyHp)))}/${formatNumber(battle.enemyMaxHp)}`;
+}
+
+function addLog(text, type = '') {
+ const log = document.getElementById('battle-log');
+ const p = document.createElement('p');
+ p.className = type;
+ p.innerHTML = text;
+ log.appendChild(p);
+ log.scrollTop = log.scrollHeight;
+ 
+ // 限制日志数量
+ while (log.children.length > 50) {
+ log.removeChild(log.firstChild);
+ }
+}
+
+function showDamage(amount, type, fighterId, isCrit) {
+ const fighter = document.getElementById(fighterId || (type === 'enemy-dmg' ? 'enemy-fighter' : 'player-fighter'));
+ 
+ const popup = document.createElement('div');
+ popup.className = `damage-popup ${type}`;
+ if (isCrit) {
+ popup.innerHTML = `暴击! -${formatNumber(Math.floor(amount))}`;
+ } else {
+ popup.textContent = `-${formatNumber(Math.floor(amount))}`;
+ }
+ fighter.appendChild(popup);
+ setTimeout(() => popup.remove(), isCrit ? 1000 : 800);
+}
+
+// ═══════════════════════════════════════════
+// 英雄系统
+// ═══════════════════════════════════════════
+
+function calculatePower() {
+ let total = 0;
+ game.heroes.forEach(h => {
+ const base = HEROES.find(b => b.id === h.id);
+ const mult = (1 + (h.level - 1) * 0.1) * (1 + (h.stars - 1) * 0.2);
+ total += Math.floor((base.baseAtk + base.baseDef + base.baseHp / 10) * mult);
+ });
+ game.totalPower = total;
+}
+
+function autoLevelUp() {
+ const hero = game.heroes.find(h => h.id === game.activeHeroId);
+ if (!hero) return;
+ 
+ const cost = hero.level * 50;
+ if (game.exp >= cost) {
+ game.exp -= cost;
+ hero.level++;
+ calculatePower();
+ }
+}
+
+function upgradeHero(heroId) {
+ const hero = game.heroes.find(h => h.id === heroId);
+ if (!hero) return;
+ 
+ const cost = hero.level * 100;
+ if (game.gold >= cost) {
+ game.gold -= cost;
+ hero.level++;
+ SoundFX.play('levelup');
+ calculatePower();
+ showToast(`${HEROES.find(h => h.id === heroId).name} 升到 Lv.${hero.level}!`);
+ saveGame();
+ updateAllUI();
+ renderHeroDetail(heroId);
+ } else {
+ showToast('金币不足!');
+ }
+}
+
+function selectHero(heroId) {
+ game.activeHeroId = heroId;
+ saveGame();
+ updateAllUI();
+ renderHeroDetail(heroId);
+ startBattle();
+}
+
+function renderHeroGrid() {
+ const grid = document.getElementById('hero-grid');
+ grid.innerHTML = '';
+ 
+ game.heroes.forEach(h => {
+ const base = HEROES.find(b => b.id === h.id);
+ const isActive = h.id === game.activeHeroId;
+ 
+ const card = document.createElement('div');
+ card.className = `hero-card ${isActive ? 'selected' : ''}`;
+ card.innerHTML = `
+ <span class="rarity ${base.rarity}">${RARITY_NAMES[base.rarity]}</span>
+ <div class="h-emoji">${base.emoji}</div>
+ <div class="h-name">${base.name}</div>
+ <div class="h-level">Lv.${h.level}</div>
+ <div class="h-stars">${'⭐'.repeat(h.stars)}</div>
+ `;
+ card.onclick = () => {
+ selectHero(h.id);
+ };
+ grid.appendChild(card);
+ });
+}
+
+function renderHeroDetail(heroId) {
+ const hero = game.heroes.find(h => h.id === heroId);
+ if (!hero) {
+ document.getElementById('hero-detail').style.display = 'none';
+ return;
+ }
+ 
+ const base = HEROES.find(b => b.id === heroId);
+ const levelMult = 1 + (hero.level - 1) * 0.1;
+ const starMult = 1 + (hero.stars - 1) * 0.2;
+ 
+ const atk = Math.floor(base.baseAtk * levelMult * starMult);
+ const def = Math.floor(base.baseDef * levelMult * starMult);
+ const hp = Math.floor(base.baseHp * levelMult * starMult);
+ const cost = hero.level * 100;
+ 
+ document.getElementById('hero-detail').style.display = 'block';
+ document.getElementById('hero-detail').innerHTML = `
+ <div class="hero-detail-header">
+ <div class="hero-detail-emoji">${base.emoji}</div>
+ <div class="hero-detail-info">
+ <h3>${base.name} ${'⭐'.repeat(hero.stars)}</h3>
+ <p style="color:#888">Lv.${hero.level} | ${RARITY_NAMES[base.rarity]} | 技能: ${base.skill}</p>
+ </div>
+ </div>
+ <div class="hero-detail-stats">
+ <div class="hero-stat">
+ <div class="hero-stat-value">${atk}</div>
+ <div class="hero-stat-label"> 攻击</div>
+ </div>
+ <div class="hero-stat">
+ <div class="hero-stat-value">${def}</div>
+ <div class="hero-stat-label"> 防御</div>
+ </div>
+ <div class="hero-stat">
+ <div class="hero-stat-value">${hp}</div>
+ <div class="hero-stat-label"> 生命</div>
+ </div>
+ </div>
+ ${game.prestigeCount > 0 ? `<p style="color:#bb86fc;font-size:0.8em;margin-bottom:8px;">转生攻击倍率: ${getPrestigeMultiplier().toFixed(1)}x</p>` : ''}
+ <button class="upgrade-btn" onclick="upgradeHero('${heroId}')" ${game.gold < cost ? 'disabled' : ''}>
+ 升级 (${formatNumber(cost)} 金币)
+ </button>
+ `;
+}
+
+// ═══════════════════════════════════════════
+// 抽卡
+// ═══════════════════════════════════════════
+
+function doGacha(count) {
+ const cost = count === 1 ? 100 : 900;
+ if (game.gems < cost) {
+ showToast('钻石不足!');
+ return;
+ }
+ 
+ game.gems -= cost;
+ 
+ // 抽取
+ let bestHero = null;
+ for (let i = 0; i < count; i++) {
+ const hero = rollHero();
+ 
+ // 检查是否已有
+ const existing = game.heroes.find(h => h.id === hero.id);
+ if (existing) {
+ // 升星
+ existing.stars = Math.min(5, existing.stars + 1);
+ if (!bestHero || getRarityRank(hero.rarity) > getRarityRank(bestHero.rarity)) {
+ bestHero = { ...hero, upgraded: true };
+ }
+ } else {
+ game.heroes.push({ id: hero.id, level: 1, stars: 1, equipment: {} });
+ if (!bestHero || getRarityRank(hero.rarity) > getRarityRank(bestHero.rarity)) {
+ bestHero = hero;
+ }
+ }
+ }
+ 
+ // 显示结果
+ document.getElementById('gr-emoji').innerHTML = bestHero.emoji;
+ document.getElementById('gr-name').textContent = bestHero.name + (bestHero.upgraded ? ' 升星!' : ' 新!');
+ document.getElementById('gr-rarity').textContent = RARITY_NAMES[bestHero.rarity];
+ document.getElementById('gr-rarity').style.color = 
+ bestHero.rarity === 'legendary' ? '#ffd700' : 
+ bestHero.rarity === 'epic' ? '#9b59b6' : 
+ bestHero.rarity === 'rare' ? '#3498db' : '#888';
+ document.getElementById('gacha-result').classList.add('show');
+ 
+ setTimeout(() => document.getElementById('gacha-result').classList.remove('show'), 3000);
+ 
+ calculatePower();
+ saveGame();
+ updateAllUI();
+}
+
+function rollHero() {
+ const roll = Math.random();
+ let rarity;
+ 
+ if (roll < RARITY_RATES.common) rarity = 'common';
+ else if (roll < RARITY_RATES.common + RARITY_RATES.rare) rarity = 'rare';
+ else if (roll < RARITY_RATES.common + RARITY_RATES.rare + RARITY_RATES.epic) rarity = 'epic';
+ else rarity = 'legendary';
+ 
+ const pool = HEROES.filter(h => h.rarity === rarity);
+ return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function getRarityRank(rarity) {
+ return { common: 1, rare: 2, epic: 3, legendary: 4 }[rarity] || 0;
+}
+
+// ═══════════════════════════════════════════
+// 装备系统
+// ═══════════════════════════════════════════
+
+function findEquipmentById(equipId) {
+ for (let type of ['weapons', 'armor', 'accessories']) {
+ const equipment = EQUIPMENT[type].find(e => e.id === equipId);
+ if (equipment) return equipment;
+ }
+ return null;
+}
+
+function renderEquipmentShop() {
+ const activeType = document.querySelector('.equipment-tab.active').dataset.type;
+ const shop = document.getElementById('equipment-shop');
+ const equipments = EQUIPMENT[activeType] || [];
+ 
+ shop.innerHTML = equipments.map(equipment => {
+ const owned = game.inventory[activeType].includes(equipment.id);
+ const canAfford = game.gold >= equipment.price;
+ 
+ let stats = [];
+ if (equipment.atk) stats.push(`攻击+${equipment.atk}`);
+ if (equipment.def) stats.push(`防御+${equipment.def}`);
+ if (equipment.hp) stats.push(`生命+${equipment.hp}`);
+ 
+ return `
+ <div class="equipment-item rarity-${equipment.rarity} ${owned ? 'owned' : ''}" 
+ onclick="${owned || !canAfford ? '' : `buyEquipment('${activeType}', '${equipment.id}')`}">
+ <div class="equipment-icon">${equipment.emoji}</div>
+ <div class="equipment-info">
+ <div class="equipment-name">${equipment.name}</div>
+ <div class="equipment-stats">${stats.join(' ')}</div>
+ </div>
+ <div class="equipment-price">
+ ${owned ? '已拥有' : canAfford ? `${equipment.price}` : '金币不足'}
+ </div>
+ </div>
+ `;
+ }).join('');
+}
+
+function buyEquipment(type, equipId) {
+ const equipment = EQUIPMENT[type].find(e => e.id === equipId);
+ if (!equipment || game.gold < equipment.price) return;
+ 
+ game.gold -= equipment.price;
+ game.inventory[type].push(equipId);
+ 
+ showToast(`获得装备：${equipment.emoji} ${equipment.name}！`);
+ saveGame();
+ updateAllUI();
+ renderEquipmentShop();
+ renderCurrentEquipment();
+}
+
+function equipItem(slot, equipId) {
+ const hero = game.heroes.find(h => h.id === game.activeHeroId);
+ if (!hero) return;
+ 
+ if (!hero.equipment) hero.equipment = {};
+ 
+ // 卸下当前装备
+ if (hero.equipment[slot]) {
+ const currentEquip = findEquipmentById(hero.equipment[slot]);
+ if (currentEquip) {
+ const type = slot === 'weapon' ? 'weapons' : slot === 'armor' ? 'armor' : 'accessories';
+ game.inventory[type].push(hero.equipment[slot]);
+ }
+ }
+ 
+ // 装备新物品
+ hero.equipment[slot] = equipId;
+ 
+ // 从背包移除
+ const type = slot === 'weapon' ? 'weapons' : slot === 'armor' ? 'armor' : 'accessories';
+ const index = game.inventory[type].indexOf(equipId);
+ if (index >= 0) {
+ game.inventory[type].splice(index, 1);
+ }
+ 
+ const equipment = findEquipmentById(equipId);
+ showToast(`装备：${equipment.emoji} ${equipment.name}！`);
+ 
+ saveGame();
+ updateAllUI();
+ renderCurrentEquipment();
+ renderEquipmentShop();
+ renderInventory();
+}
+
+function renderCurrentEquipment() {
+ const hero = game.heroes.find(h => h.id === game.activeHeroId);
+ 
+ ['weapon', 'armor', 'accessory'].forEach(slot => {
+ const slotElement = document.querySelector(`.equipment-slot[data-slot="${slot}"] .slot-item`);
+ 
+ if (hero && hero.equipment && hero.equipment[slot]) {
+ const equipment = findEquipmentById(hero.equipment[slot]);
+ if (equipment) {
+ slotElement.innerHTML = `${equipment.emoji} ${equipment.name}`;
+ slotElement.style.color = '#ffd700';
+ } else {
+ slotElement.innerHTML = '无';
+ slotElement.style.color = '#aaa';
+ }
+ } else {
+ slotElement.innerHTML = '无';
+ slotElement.style.color = '#aaa';
+ }
+ });
+}
+
+// 装备标签页切换和装备槽点击
+document.addEventListener('DOMContentLoaded', () => {
+ // 装备标签页切换
+ document.querySelectorAll('.equipment-tab').forEach(tab => {
+ tab.onclick = () => {
+ document.querySelectorAll('.equipment-tab').forEach(t => t.classList.remove('active'));
+ tab.classList.add('active');
+ renderEquipmentShop();
+ renderInventory();
+ };
+ });
+ 
+ // 装备槽点击 - 快速装备背包中的装备
+ document.querySelectorAll('.equipment-slot').forEach(slot => {
+ slot.onclick = () => {
+ const slotType = slot.dataset.slot;
+ const type = slotType === 'weapon' ? 'weapons' : slotType === 'armor' ? 'armor' : 'accessories';
+ 
+ if (game.inventory[type].length > 0) {
+ const firstItem = game.inventory[type][0];
+ equipItem(slotType, firstItem);
+ } else {
+ showToast(`背包中没有可装备的${slotType === 'weapon' ? '武器' : slotType === 'armor' ? '防具' : '饰品'}`);
+ }
+ };
+ });
+});
+
+// ═══════════════════════════════════════════
+// 关卡
+// ═══════════════════════════════════════════
+
+function renderStages() {
+ const grid = document.getElementById('stage-grid');
+ grid.innerHTML = '';
+ 
+ STAGES.forEach(stage => {
+ const unlocked = stage.id <= game.currentStage;
+ const current = stage.id === game.currentStage;
+ 
+ const item = document.createElement('div');
+ item.className = `stage-item ${current ? 'current' : ''} ${!unlocked ? 'locked' : ''}`;
+ item.innerHTML = `
+ <div class="stage-icon">${unlocked ? stage.enemies[0].emoji : ''}</div>
+ <div class="stage-details">
+ <h4>第${stage.id}章 - ${stage.name}</h4>
+ <p>${unlocked ? `${game.currentWave}/${stage.waves} 波` : '未解锁'}</p>
+ </div>
+ <div class="stage-reward">
+ ${stage.goldPerWave}/波<br>
+ ${stage.expPerWave}/波
+ </div>
+ `;
+ 
+ if (unlocked) {
+ item.onclick = () => {
+ game.currentStage = stage.id;
+ game.currentWave = 0;
+ saveGame();
+ updateAllUI();
+ startBattle();
+ switchTab('battle');
+ };
+ }
+ 
+ grid.appendChild(item);
+ });
+}
+
+// ═══════════════════════════════════════════
+// UI
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════
+// Prestige 系统
+// ═══════════════════════════════════════════
+
+function getPrestigeMultiplier() {
+ return 1 + (game.prestigeCount || 0) * 0.1;
+}
+
+function showPrestigeConfirm() {
+ const currentMult = getPrestigeMultiplier();
+ const nextMult = currentMult + 0.1;
+ document.getElementById('prestige-gain-text').textContent = `攻击力 +${((game.prestigeCount + 1) * 10)}%`;
+ document.getElementById('prestige-current-mult').textContent = currentMult.toFixed(1) + 'x';
+ document.getElementById('prestige-next-mult').textContent = nextMult.toFixed(1) + 'x';
+ document.getElementById('prestige-overlay').classList.add('show');
+}
+
+function hidePrestigeConfirm() {
+ document.getElementById('prestige-overlay').classList.remove('show');
+}
+
+function doPrestige() {
+ hidePrestigeConfirm();
+ 
+ game.prestigeCount = (game.prestigeCount || 0) + 1;
+ 
+ // Reset
+ game.gold = 100;
+ game.gems = 200;
+ game.exp = 0;
+ game.currentStage = 1;
+ game.currentWave = 0;
+ game.heroes = [
+ { id: 'warrior', level: 1, stars: 1, equipment: {} },
+ { id: 'mage', level: 1, stars: 1, equipment: {} }
+ ];
+ game.activeHeroId = 'warrior';
+ game.inventory = { weapons: ['wood_sword','iron_sword'], armor: ['cloth_armor'], accessories: ['power_ring'] };
+ 
+ // Reset achievements stats but keep completed ones
+ if (game.achievements && game.achievements.stats) {
+ game.achievements.stats.battles_won = 0;
+ game.achievements.stats.gold_earned = 0;
+ }
+ 
+ SoundFX.play('levelup');
+ showToast(`转生成功! 攻击力倍率: ${getPrestigeMultiplier().toFixed(1)}x`);
+ 
+ calculatePower();
+ saveGame();
+ updateAllUI();
+ startBattle();
+}
+
+function updatePrestigeUI() {
+ const badge = document.getElementById('prestige-badge');
+ const section = document.getElementById('prestige-section');
+ 
+ if (game.prestigeCount > 0) {
+ badge.style.display = 'inline-flex';
+ document.getElementById('prestige-count').textContent = game.prestigeCount;
+ }
+ 
+ // Show prestige button if past chapter 10
+ if (game.currentStage > 20 || (game.currentStage === 20 && game.currentWave >= 10)) {
+ section.style.display = 'block';
+ } else {
+ section.style.display = 'none';
+ }
+ 
+ // Restore speed slider
+ const slider = document.getElementById('speed-slider');
+ if (slider && game.battleSpeed) {
+ slider.value = game.battleSpeed;
+ document.getElementById('speed-val').textContent = (game.battleSpeed / 1000).toFixed(1) + 's';
+ }
+}
+
+function updateAllUI() {
+ document.getElementById('gold').textContent = formatNumber(game.gold);
+ document.getElementById('gems').textContent = formatNumber(game.gems);
+ document.getElementById('exp').textContent = formatNumber(game.exp);
+ document.getElementById('power').textContent = formatNumber(game.totalPower);
+ 
+ const stage = STAGES[game.currentStage - 1];
+ document.getElementById('current-stage-name').textContent = 
+ `第${game.currentStage}章 - ${stage.name}`;
+ document.getElementById('stage-progress').style.width = 
+ (game.currentWave / stage.waves * 100) + '%';
+ document.getElementById('stage-progress-text').textContent = 
+ `${game.currentWave}/${stage.waves}`;
+ 
+ renderHeroGrid();
+ renderStages();
+ updateSkillBar();
+ updateStageLockUI();
+ 
+ // 更新成就
+ updateAchievementStats();
+ updateAchievementsUI();
+ 
+ // 更新 prestige
+ updatePrestigeUI();
+}
+
+function formatNumber(n) {
+ if (n >= 1000000000) return (n / 1000000000).toFixed(1) + 'B';
+ if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+ if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+ return Math.floor(n).toString();
+}
+
+function showToast(message) {
+ const existing = document.querySelector('.toast');
+ if (existing) existing.remove();
+ 
+ const toast = document.createElement('div');
+ toast.className = 'toast';
+ toast.innerHTML = message;
+ document.body.appendChild(toast);
+ setTimeout(() => toast.remove(), 3000);
+}
+
+function switchTab(tabName) {
+ document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+ document.querySelector(`.tab[data-tab="${tabName}"]`).classList.add('active');
+ document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+ document.getElementById(tabName + '-section').classList.add('active');
+ 
+ if (tabName === 'heroes') {
+ renderHeroDetail(game.activeHeroId);
+ } else if (tabName === 'equipment') {
+ renderEquipmentShop();
+ renderCurrentEquipment();
+ renderInventory();
+ } else if (tabName === 'achievements') {
+ renderAchievements('all');
+ updateAchievementsUI();
+ }
+}
+
+document.querySelectorAll('.tab').forEach(tab => {
+ tab.onclick = () => switchTab(tab.dataset.tab);
+});
+
+// 成就分类标签页
+document.addEventListener('DOMContentLoaded', () => {
+ setTimeout(() => {
+ document.querySelectorAll('.achievement-tab').forEach(tab => {
+ tab.onclick = () => {
+ document.querySelectorAll('.achievement-tab').forEach(t => t.classList.remove('active'));
+ tab.classList.add('active');
+ renderAchievements(tab.dataset.category);
+ };
+ });
+ }, 100);
+});
+
+// 自动保存
+setInterval(saveGame, 30000);
+
+
+
+
+// ═══════════════════════════════════════════
+// 背包 & 卖出
+// ═══════════════════════════════════════════
+
+function getSellPrice(equipment) {
+ return Math.floor(equipment.price * 0.4);
+}
+
+function sellEquipment(type, equipId) {
+ const idx = game.inventory[type].indexOf(equipId);
+ if (idx < 0) return;
+
+ const equipment = findEquipmentById(equipId);
+ if (!equipment) return;
+
+ const sellPrice = getSellPrice(equipment);
+ game.inventory[type].splice(idx, 1);
+ game.gold += sellPrice;
+
+ SoundFX.play('coin');
+ showToast(`💰 卖出 ${equipment.name}，获得 ${formatNumber(sellPrice)} 金币`);
+ saveGame();
+ updateAllUI();
+ renderInventory();
+ renderEquipmentShop();
+ renderCurrentEquipment();
+}
+
+function renderInventory() {
+ const container = document.getElementById('equipment-inventory');
+ if (!container) return;
+
+ const activeType = document.querySelector('.equipment-tab.active').dataset.type;
+ const items = game.inventory[activeType] || [];
+
+ if (items.length === 0) {
+  container.innerHTML = '<div style="color:#555;padding:10px;">背包空空如也</div>';
+  return;
+ }
+
+ // Count duplicates
+ const counts = {};
+ items.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+
+ container.innerHTML = Object.entries(counts).map(([equipId, count]) => {
+  const eq = findEquipmentById(equipId);
+  if (!eq) return '';
+  const sellPrice = getSellPrice(eq);
+  let stats = [];
+  if (eq.atk) stats.push('攻+' + eq.atk);
+  if (eq.def) stats.push('防+' + eq.def);
+  if (eq.hp) stats.push('HP+' + eq.hp);
+  const slotType = activeType === 'weapons' ? 'weapon' : activeType === 'armor' ? 'armor' : 'accessory';
+
+  return '<div class="inventory-item rarity-' + eq.rarity + '">' +
+   '<div class="equipment-icon">' + eq.emoji + '</div>' +
+   '<div class="equipment-info" style="flex:1">' +
+    '<div class="equipment-name">' + eq.name + (count > 1 ? ' x' + count : '') + '</div>' +
+    '<div class="equipment-stats">' + stats.join(' ') + '</div>' +
+   '</div>' +
+   '<div class="inventory-actions">' +
+    '<button class="btn-equip" onclick="equipItem(\'' + slotType + '\', \'' + equipId + '\')">装备</button>' +
+    '<button class="btn-sell" onclick="sellEquipment(\'' + activeType + '\', \'' + equipId + '\')">卖 <span class="sell-price">' + formatNumber(sellPrice) + '</span></button>' +
+   '</div>' +
+  '</div>';
+ }).join('');
+}
+
+// ═══════════════════════════════════════════
+// 关卡锁定
+// ═══════════════════════════════════════════
+
+function toggleStageLock() {
+ game.stageLocked = !game.stageLocked;
+ updateStageLockUI();
+ saveGame();
+ if (game.stageLocked) {
+  showToast('🔒 关卡已锁定 — 将反复刷本关');
+ } else {
+  showToast('🔓 关卡已解锁 — 通关后自动推进');
+ }
+}
+
+function updateStageLockUI() {
+ const btn = document.getElementById('stage-lock-btn');
+ if (game.stageLocked) {
+  btn.textContent = '🔒';
+  btn.classList.add('locked');
+ } else {
+  btn.textContent = '🔓';
+  btn.classList.remove('locked');
+ }
+}
+
+// ═══════════════════════════════════════════
+// 技能系统
+// ═══════════════════════════════════════════
+
+// Track skill cooldown in battle state
+if (battle.skillCooldown === undefined) battle.skillCooldown = 0;
+if (battle.skillMaxCooldown === undefined) battle.skillMaxCooldown = 8;
+
+function updateSkillBar() {
+ const hero = getActiveHero();
+ if (!hero || !hero.skillData) return;
+ const sd = hero.skillData;
+
+ document.getElementById('skill-icon').textContent = sd.icon;
+ document.getElementById('skill-bar-name').textContent = hero.skill;
+ document.getElementById('skill-bar-desc').textContent = sd.desc;
+
+ const pct = Math.min(battle.skillCooldown / battle.skillMaxCooldown * 100, 100);
+ const fill = document.getElementById('skill-charge-fill');
+ fill.style.width = pct + '%';
+
+ const overlay = document.getElementById('skill-cooldown-overlay');
+ overlay.style.height = (100 - pct) + '%';
+
+ const wrapper = document.getElementById('skill-icon-wrapper');
+ if (pct >= 100) {
+  fill.classList.add('charged');
+  wrapper.classList.add('ready');
+ } else {
+  fill.classList.remove('charged');
+  wrapper.classList.remove('ready');
+ }
+}
+
+function activateSkill() {
+ const hero = getActiveHero();
+ if (!hero || !hero.skillData) return;
+ const sd = hero.skillData;
+
+ battle.skillCooldown = 0;
+ updateSkillBar();
+
+ // Show skill banner
+ showSkillBanner(hero.skill, sd.icon, sd.color, sd.element);
+
+ // Screen shake
+ const container = document.querySelector('.container');
+ container.classList.remove('screen-shake', 'screen-shake-heavy');
+ void container.offsetWidth;
+ container.classList.add(sd.dmgMult >= 4 ? 'screen-shake-heavy' : 'screen-shake');
+ setTimeout(() => container.classList.remove('screen-shake', 'screen-shake-heavy'), 500);
+
+ // Screen flash
+ showScreenFlash(sd.color);
+
+ // Element-specific VFX
+ spawnElementVFX(sd.element, sd.color);
+
+ // Sound
+ SoundFX.play('levelup');
+
+ // Calculate damage
+ let totalDmg = 0;
+ const baseDmg = Math.max(1, hero.atk - (battle.enemy ? battle.enemy.atk * 0.1 : 0));
+ const hits = sd.hits || 1;
+
+ for (let i = 0; i < hits; i++) {
+  const dmg = baseDmg * sd.dmgMult;
+  totalDmg += dmg;
+  setTimeout(() => {
+   battle.enemyHp -= dmg;
+   showDamage(dmg, 'skill-dmg', 'enemy-fighter', false);
+   triggerHitFlash('enemy-fighter');
+   updateBattleUI();
+   if (battle.enemyHp <= 0 && i === hits - 1) {
+    waveVictory();
+   }
+  }, i * 150);
+ }
+
+ // Heal effect
+ if (sd.healPct) {
+  const healAmt = Math.floor(battle.playerMaxHp * sd.healPct);
+  battle.playerHp = Math.min(battle.playerMaxHp, battle.playerHp + healAmt);
+  showHealNumber(healAmt);
+  spawnHealSparkles();
+  updateBattleUI();
+ }
+
+ addLog('<span class="crit">' + sd.icon + ' ' + hero.skill + '! 造成 ' + formatNumber(Math.floor(totalDmg)) + ' 伤害!</span>', 'crit');
+}
+
+function showSkillBanner(name, icon, color, element) {
+ const banner = document.createElement('div');
+ banner.className = 'skill-banner';
+ banner.innerHTML = '<div class="skill-banner-name" style="color:' + color + '">' + icon + ' ' + name + '</div>' +
+  '<div class="skill-banner-sub" style="color:' + color + '">' + getElementName(element) + '</div>';
+ document.body.appendChild(banner);
+ setTimeout(() => banner.remove(), 1500);
+}
+
+function showScreenFlash(color) {
+ const flash = document.createElement('div');
+ flash.className = 'screen-flash';
+ flash.style.background = color;
+ document.body.appendChild(flash);
+ setTimeout(() => flash.remove(), 400);
+}
+
+function showHealNumber(amount) {
+ const fighter = document.getElementById('player-fighter');
+ const popup = document.createElement('div');
+ popup.className = 'damage-popup';
+ popup.style.color = '#2ecc71';
+ popup.style.fontSize = '1.5em';
+ popup.style.textShadow = '0 0 10px #2ecc71';
+ popup.style.animation = 'damage-float 1s ease-out forwards';
+ popup.textContent = '+' + formatNumber(amount);
+ fighter.appendChild(popup);
+ setTimeout(() => popup.remove(), 1000);
+}
+
+function getElementName(element) {
+ const names = { fire: '🔥 火焰', ice: '❄️ 冰霜', lightning: '⚡ 雷电', physical: '⚔️ 物理', holy: '✨ 神圣', dark: '💀 暗影', heal: '💚 治愈' };
+ return names[element] || element;
+}
+
+function spawnElementVFX(element, color) {
+ switch(element) {
+  case 'fire': spawnFireVFX(); break;
+  case 'lightning': spawnLightningVFX(); break;
+  case 'holy': spawnHolyVFX(); break;
+  case 'dark': spawnDarkVFX(); break;
+  case 'heal': spawnHealSparkles(); break;
+  case 'physical': spawnSlashVFX(); break;
+ }
+}
+
+function spawnFireVFX() {
+ const enemyEl = document.getElementById('enemy-fighter');
+ const rect = enemyEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+ const cy = rect.top + rect.height / 2;
+
+ for (let i = 0; i < 20; i++) {
+  const p = document.createElement('div');
+  p.className = 'element-particle fire-particle';
+  const size = 8 + Math.random() * 16;
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 20 + Math.random() * 60;
+  p.style.cssText = 'width:' + size + 'px;height:' + size + 'px;' +
+   'left:' + (cx - size/2) + 'px;top:' + (cy - size/2) + 'px;' +
+   '--tx:' + (Math.cos(angle) * dist) + 'px;--ty:' + (Math.sin(angle) * dist - 40) + 'px;' +
+   '--duration:' + (0.5 + Math.random() * 0.5) + 's;';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 1000);
+ }
+}
+
+function spawnLightningVFX() {
+ const enemyEl = document.getElementById('enemy-fighter');
+ const rect = enemyEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+
+ for (let i = 0; i < 3; i++) {
+  setTimeout(() => {
+   const bolt = document.createElement('div');
+   bolt.className = 'lightning-bolt';
+   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+   svg.setAttribute('width', '60');
+   svg.setAttribute('height', '200');
+   svg.setAttribute('viewBox', '0 0 60 200');
+   svg.style.overflow = 'visible';
+
+   let path = 'M30,0 ';
+   let y = 0;
+   while (y < 200) {
+    y += 15 + Math.random() * 25;
+    const x = 15 + Math.random() * 30;
+    path += 'L' + x + ',' + y + ' ';
+   }
+
+   const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+   pathEl.setAttribute('d', path);
+   pathEl.setAttribute('stroke', '#f1c40f');
+   pathEl.setAttribute('stroke-width', '3');
+   pathEl.setAttribute('fill', 'none');
+   pathEl.setAttribute('filter', 'drop-shadow(0 0 8px #f1c40f)');
+   svg.appendChild(pathEl);
+
+   // Glow layer
+   const glow = pathEl.cloneNode();
+   glow.setAttribute('stroke', '#fff');
+   glow.setAttribute('stroke-width', '1.5');
+   glow.setAttribute('filter', 'drop-shadow(0 0 4px #fff)');
+   svg.appendChild(glow);
+
+   bolt.appendChild(svg);
+   bolt.style.left = (cx - 30 + (Math.random() - 0.5) * 40) + 'px';
+   bolt.style.top = '0px';
+   document.body.appendChild(bolt);
+   setTimeout(() => bolt.remove(), 300);
+  }, i * 100);
+ }
+}
+
+function spawnHolyVFX() {
+ const enemyEl = document.getElementById('enemy-fighter');
+ const rect = enemyEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+
+ for (let i = 0; i < 5; i++) {
+  const ray = document.createElement('div');
+  ray.className = 'holy-ray';
+  const w = 3 + Math.random() * 6;
+  const x = cx - 30 + Math.random() * 60;
+  ray.style.cssText = 'width:' + w + 'px;height:' + window.innerHeight + 'px;left:' + x + 'px;top:0;' +
+   'animation-delay:' + (i * 0.08) + 's;';
+  document.body.appendChild(ray);
+  setTimeout(() => ray.remove(), 1200);
+ }
+}
+
+function spawnDarkVFX() {
+ const enemyEl = document.getElementById('enemy-fighter');
+ const rect = enemyEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+ const cy = rect.top + rect.height / 2;
+
+ for (let i = 0; i < 3; i++) {
+  const vortex = document.createElement('div');
+  vortex.className = 'dark-vortex';
+  const size = 40 + i * 30;
+  vortex.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + cx + 'px;top:' + cy + 'px;' +
+   'animation-delay:' + (i * 0.15) + 's;';
+  document.body.appendChild(vortex);
+  setTimeout(() => vortex.remove(), 1200);
+ }
+
+ // Dark particles
+ for (let i = 0; i < 12; i++) {
+  const p = document.createElement('div');
+  p.className = 'element-particle';
+  const size = 6 + Math.random() * 10;
+  const angle = (Math.PI * 2 / 12) * i;
+  const dist = 30 + Math.random() * 40;
+  p.style.cssText = 'width:' + size + 'px;height:' + size + 'px;border-radius:50%;' +
+   'background:radial-gradient(circle, #9b59b6, #6c3483, transparent);' +
+   'left:' + (cx - size/2) + 'px;top:' + (cy - size/2) + 'px;' +
+   'animation: fire-particle-anim 0.8s ease-out forwards;' +
+   '--tx:' + (Math.cos(angle) * dist) + 'px;--ty:' + (Math.sin(angle) * dist) + 'px;';
+  document.body.appendChild(p);
+  setTimeout(() => p.remove(), 800);
+ }
+}
+
+function spawnSlashVFX() {
+ const enemyEl = document.getElementById('enemy-fighter');
+ const rect = enemyEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+ const cy = rect.top + rect.height / 2;
+
+ const slashes = [
+  { angle: -30, delay: 0 },
+  { angle: 30, delay: 80 },
+  { angle: 0, delay: 160 }
+ ];
+
+ slashes.forEach(s => {
+  setTimeout(() => {
+   const el = document.createElement('div');
+   el.className = 'slash-effect';
+   el.style.left = (cx - 40) + 'px';
+   el.style.top = (cy - 40) + 'px';
+   el.innerHTML = '<svg width="80" height="80" viewBox="0 0 80 80">' +
+    '<line x1="5" y1="40" x2="75" y2="40" stroke="#fff" stroke-width="3" stroke-linecap="round" ' +
+    'transform="rotate(' + s.angle + ', 40, 40)" filter="drop-shadow(0 0 6px #fff)"/>' +
+    '<line x1="5" y1="40" x2="75" y2="40" stroke="rgba(255,255,255,0.5)" stroke-width="8" stroke-linecap="round" ' +
+    'transform="rotate(' + s.angle + ', 40, 40)" filter="blur(3px)"/>' +
+    '</svg>';
+   document.body.appendChild(el);
+   setTimeout(() => el.remove(), 500);
+  }, s.delay);
+ });
+}
+
+function spawnHealSparkles() {
+ const playerEl = document.getElementById('player-fighter');
+ const rect = playerEl.getBoundingClientRect();
+ const cx = rect.left + rect.width / 2;
+ const cy = rect.top + rect.height / 2;
+
+ const symbols = ['✦', '✧', '+', '♦', '◆'];
+ for (let i = 0; i < 8; i++) {
+  const sp = document.createElement('div');
+  sp.className = 'heal-sparkle';
+  sp.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+  sp.style.cssText = 'left:' + (cx + (Math.random() - 0.5) * 60) + 'px;' +
+   'top:' + (cy + Math.random() * 30) + 'px;' +
+   '--sx:' + ((Math.random() - 0.5) * 20) + 'px;' +
+   'animation-delay:' + (Math.random() * 0.3) + 's;';
+  document.body.appendChild(sp);
+  setTimeout(() => sp.remove(), 1500);
+ }
+}
+
+// ═══════════════════════════════════════════
+// 启动
+// ═══════════════════════════════════════════
+
+loadGame();
+</script>
+
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

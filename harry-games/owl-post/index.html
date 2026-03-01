@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猫头鹰邮局 · O.W.L. 知识问答</title>
+    <script src="../hp-sounds.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #2c1810 0%, #1a0f0a 100%);
+            color: #f4e4bc;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Parchment style card */
+        .card {
+            background: linear-gradient(135deg, #f4e4bc 0%, #e8d5a3 50%, #dcc78e 100%);
+            border-radius: 8px;
+            padding: 40px;
+            box-shadow: 
+                0 4px 6px rgba(0, 0, 0, 0.3),
+                inset 0 0 80px rgba(139, 90, 43, 0.1);
+            color: #2c1810;
+            position: relative;
+            border: 3px solid #8b5a2b;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 1px solid rgba(139, 90, 43, 0.3);
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 10px;
+            color: #5c3317;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .owl-emoji {
+            font-size: 4em;
+            text-align: center;
+            margin-bottom: 15px;
+            animation: flutter 2s ease-in-out infinite;
+        }
+
+        .owl-svg {
+            width: 4em;
+            height: 4em;
+            fill: #8b5a2b;
+            display: inline-block;
+            animation: flutter 2s ease-in-out infinite;
+        }
+
+        .seal-owl-svg {
+            width: 1.8em;
+            height: 1.8em;
+            fill: #f4e4bc;
+        }
+
+        .subject-svg {
+            width: 2em;
+            height: 2em;
+            display: block;
+            margin: 0 auto 8px;
+            fill: #f4e4bc;
+        }
+
+        .inline-svg {
+            width: 1em;
+            height: 1em;
+            vertical-align: middle;
+            fill: currentColor;
+        }
+
+        @keyframes flutter {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b4423;
+            margin-bottom: 25px;
+            font-style: italic;
+            font-size: 1.1em;
+        }
+
+        /* Subject Selection */
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .subject-btn {
+            background: linear-gradient(135deg, #8b5a2b 0%, #6b4423 100%);
+            color: #f4e4bc;
+            border: 2px solid #5c3317;
+            border-radius: 10px;
+            padding: 20px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .subject-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            background: linear-gradient(135deg, #9b6a3b 0%, #7b5433 100%);
+        }
+
+        .subject-btn .emoji {
+            font-size: 2em;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .subject-btn .name {
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        .subject-btn .desc {
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        .mix-btn {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #4a2c17 0%, #2c1810 100%);
+        }
+
+        /* Question Display */
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #8b5a2b;
+        }
+
+        .question-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .subject-badge {
+            background: #8b5a2b;
+            color: #f4e4bc;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .difficulty {
+            color: #d4af37;
+            font-size: 1.2em;
+        }
+
+        .score-display {
+            background: #5c3317;
+            color: #ffd700;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .question-text {
+            font-size: 1.25em;
+            line-height: 1.7;
+            margin-bottom: 25px;
+            color: #3c2415;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: rgba(139, 90, 43, 0.15);
+            border: 2px solid #8b5a2b;
+            border-radius: 10px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.05em;
+            text-align: left;
+        }
+
+        .option:hover:not(.disabled) {
+            background: rgba(139, 90, 43, 0.3);
+            transform: translateX(5px);
+        }
+
+        .option.correct {
+            background: rgba(34, 139, 34, 0.3);
+            border-color: #228b22;
+            animation: correctPulse 0.5s ease;
+        }
+
+        .option.wrong {
+            background: rgba(178, 34, 34, 0.3);
+            border-color: #b22222;
+            animation: shake 0.5s ease;
+        }
+
+        .option.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .option.show-correct {
+            background: rgba(34, 139, 34, 0.2);
+            border-color: #228b22;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Feedback */
+        .feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .feedback.correct {
+            background: rgba(34, 139, 34, 0.15);
+            border: 2px solid #228b22;
+        }
+
+        .feedback.wrong {
+            background: rgba(178, 34, 34, 0.15);
+            border: 2px solid #b22222;
+        }
+
+        .feedback-header {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .feedback.correct .feedback-header {
+            color: #228b22;
+        }
+
+        .feedback.wrong .feedback-header {
+            color: #b22222;
+        }
+
+        .explanation {
+            line-height: 1.7;
+            color: #3c2415;
+        }
+
+        .explanation strong {
+            color: #5c3317;
+        }
+
+        .points-earned {
+            margin-top: 15px;
+            font-weight: bold;
+            color: #d4af37;
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, #8b5a2b 0%, #6b4423 100%);
+            color: #f4e4bc;
+            border: 2px solid #5c3317;
+            border-radius: 10px;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-center {
+            text-align: center;
+        }
+
+        /* Results */
+        .results {
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 3em;
+            font-weight: bold;
+            color: #d4af37;
+            margin: 20px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .owl-grade {
+            font-size: 2em;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(139, 90, 43, 0.2);
+            border-radius: 10px;
+        }
+
+        .grade-letter {
+            font-size: 2.5em;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .grade-O .grade-letter { color: #ffd700; }
+        .grade-E .grade-letter { color: #c0c0c0; }
+        .grade-A .grade-letter { color: #cd7f32; }
+        .grade-P .grade-letter { color: #8b5a2b; }
+        .grade-D .grade-letter { color: #666; }
+        .grade-T .grade-letter { color: #444; }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 25px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #5c3317;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #6b4423;
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            height: 8px;
+            background: rgba(139, 90, 43, 0.2);
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #8b5a2b, #d4af37);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* === N.E.W.T. Mode Styles === */
+        .newt-btn {
+            grid-column: span 2;
+            background: linear-gradient(135deg, #5c0000 0%, #2c0000 100%);
+            border-color: #8b0000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .newt-btn::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.1) 0%, transparent 60%);
+            animation: newtGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes newtGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        .newt-badge {
+            display: inline-block;
+            background: #ffd700;
+            color: #2c0000;
+            font-size: 0.7em;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle;
+            font-weight: bold;
+        }
+
+        /* Timer bar */
+        .timer-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(139, 90, 43, 0.2);
+            border-radius: 3px;
+            margin: 10px 0 15px;
+            overflow: hidden;
+        }
+
+        .timer-bar {
+            height: 100%;
+            width: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #228b22, #ffd700);
+            transform-origin: left center;
+            transition: background 0.3s;
+        }
+
+        .timer-bar.running {
+            animation: timerShrink 15s linear forwards;
+        }
+
+        .timer-bar.warning {
+            background: linear-gradient(90deg, #dc2626, #ff6b6b);
+        }
+
+        .timer-bar.stopped {
+            animation-play-state: paused;
+        }
+
+        @keyframes timerShrink {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        .timer-text {
+            text-align: center;
+            font-size: 0.9em;
+            color: #6b4423;
+            margin-bottom: 5px;
+        }
+
+        .timer-text.urgent {
+            color: #dc2626;
+            font-weight: bold;
+        }
+
+        /* Difficulty labels */
+        .difficulty-label {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .diff-1 {
+            background: rgba(34, 139, 34, 0.2);
+            color: #228b22;
+            border: 1px solid #228b22;
+        }
+
+        .diff-2 {
+            background: rgba(212, 175, 55, 0.2);
+            color: #b8860b;
+            border: 1px solid #d4af37;
+        }
+
+        .diff-3 {
+            background: rgba(178, 34, 34, 0.2);
+            color: #b22222;
+            border: 1px solid #b22222;
+        }
+
+        /* Combo display */
+        .combo-display {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5), 2px 2px 4px rgba(0,0,0,0.5);
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0;
+            font-family: Georgia, serif;
+        }
+
+        .combo-display.show {
+            animation: comboPopup 1.2s ease-out forwards;
+        }
+
+        @keyframes comboPopup {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+            40% { transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -60%) scale(1); }
+        }
+
+        /* Screen flash on correct */
+        .flash-correct {
+            animation: greenFlash 0.6s ease-out;
+        }
+
+        @keyframes greenFlash {
+            0% { box-shadow: inset 0 0 100px rgba(34, 139, 34, 0.4); }
+            100% { box-shadow: none; }
+        }
+
+        /* Screen shake on wrong */
+        .shake-screen {
+            animation: screenShake 0.4s ease-out;
+        }
+
+        @keyframes screenShake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-4px); }
+            40% { transform: translateX(4px); }
+            60% { transform: translateX(-3px); }
+            80% { transform: translateX(3px); }
+        }
+
+        /* N.E.W.T. results extras */
+        .newt-stats {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .newt-stat {
+            text-align: center;
+            padding: 10px 15px;
+            background: rgba(139, 90, 43, 0.15);
+            border-radius: 8px;
+        }
+
+        .newt-stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #d4af37;
+        }
+
+        .newt-stat-label {
+            font-size: 0.85em;
+            color: #6b4423;
+        }
+
+        .newt-best {
+            margin: 15px 0;
+            padding: 10px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px dashed #d4af37;
+            border-radius: 8px;
+            color: #d4af37;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* Wrong answer review */
+        .review-section {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .review-item {
+            background: rgba(139, 90, 43, 0.1);
+            border: 1px solid rgba(139, 90, 43, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .review-question {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #3c2415;
+        }
+
+        .review-your-answer {
+            color: #b22222;
+            text-decoration: line-through;
+            margin-bottom: 5px;
+            padding: 5px 10px;
+            background: rgba(178, 34, 34, 0.08);
+            border-radius: 4px;
+        }
+
+        .review-correct-answer {
+            color: #228b22;
+            font-weight: bold;
+            margin-bottom: 8px;
+            padding: 5px 10px;
+            background: rgba(34, 139, 34, 0.1);
+            border-radius: 4px;
+        }
+
+        .review-explanation {
+            font-size: 0.9em;
+            color: #5c3317;
+            line-height: 1.6;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(139, 90, 43, 0.3);
+        }
+
+        .review-toggle-btn {
+            margin-top: 10px;
+            margin-right: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 500px) {
+            .subjects-grid {
+                grid-template-columns: 1fr;
+            }
+            .mix-btn {
+                grid-column: span 1;
+            }
+            .card {
+                padding: 25px;
+            }
+            .question-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        /* Wax seal decoration */
+        .seal {
+            position: absolute;
+            top: -20px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #8b0000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            border: 3px solid #5c0000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="seal">
+                <svg class="seal-owl-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C8.5 2 6 4.5 6 8c0 1.5.5 3 1 4l-1 3c0 1 1 2 2 2h8c1 0 2-1 2-2l-1-3c.5-1 1-2.5 1-4 0-3.5-2.5-6-6-6z"/>
+                    <circle cx="9" cy="8" r="2" fill="#2c1810"/>
+                    <circle cx="15" cy="8" r="2" fill="#2c1810"/>
+                    <path d="M12 10l-1 2h2z" fill="#d4af37"/>
+                    <path d="M6 7c-1.5-1-3-1.5-3-3s1.5-2 3-2c.5 0 1 .2 1.5.5M18 7c1.5-1 3-1.5 3-3s-1.5-2-3-2c-.5 0-1 .2-1.5.5" stroke="#d4af37" fill="none"/>
+                </svg>
+            </div>
+
+            <!-- Start Screen -->
+            <div id="start-screen">
+                <div class="owl-emoji">
+                    <svg class="owl-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C8.5 2 6 4.5 6 8c0 1.5.5 3 1 4l-1 3c0 1 1 2 2 2h8c1 0 2-1 2-2l-1-3c.5-1 1-2.5 1-4 0-3.5-2.5-6-6-6z"/>
+                        <circle cx="9" cy="8" r="2" fill="#2c1810"/>
+                        <circle cx="15" cy="8" r="2" fill="#2c1810"/>
+                        <path d="M12 10l-1 2h2z" fill="#d4af37"/>
+                        <path d="M6 7c-1.5-1-3-1.5-3-3s1.5-2 3-2c.5 0 1 .2 1.5.5M18 7c1.5-1 3-1.5 3-3s-1.5-2-3-2c-.5 0-1 .2-1.5.5" stroke="#d4af37" fill="none"/>
+                    </svg>
+                </div>
+                <h1>猫头鹰邮局</h1>
+                <p class="subtitle">O.W.L. 普通巫术等级考试 · 模拟测验</p>
+                
+                <p style="text-align: center; line-height: 1.8; margin-bottom: 20px;">
+                    一只猫头鹰从窗户飞进来，嘴里叼着一封信——<br>
+                    <em>"亲爱的学生，您的 O.W.L. 模拟考试即将开始。"</em>
+                </p>
+
+                <p style="text-align: center; margin-bottom: 25px; color: #6b4423;">
+                    选择一个科目开始考试，或来一份混合卷：
+                </p>
+
+                <div class="subjects-grid">
+                    <button class="subject-btn" onclick="startQuiz('potions')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 2v2h2V2h2v2h1c.55 0 1 .45 1 1v2H8V5c0-.55.45-1 1-1h0zm-1 5h8l2 12c.1 1.1-.8 2-1.9 2H7.9c-1.1 0-2-.9-1.9-2l2-12z"/>
+                            <circle cx="12" cy="14" r="2" fill="#ff6b6b"/>
+                            <circle cx="10" cy="11" r="1" fill="#4ecdc4"/>
+                            <circle cx="14" cy="16" r="1.5" fill="#ffe66d"/>
+                        </svg>
+                        <span class="name">魔药学</span>
+                        <span class="desc">化学 & 生物</span>
+                    </button>
+                    <button class="subject-btn" onclick="startQuiz('defense')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z" fill="#ffd700"/>
+                        </svg>
+                        <span class="name">黑魔法防御术</span>
+                        <span class="desc">物理 & 能量</span>
+                    </button>
+                    <button class="subject-btn" onclick="startQuiz('herbology')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.73 17.73C15.35 20.11 11.75 20.11 9.37 17.73C6.99 15.35 6.99 11.75 9.37 9.37C11.75 6.99 15.35 6.99 17.73 9.37C20.11 11.75 20.11 15.35 17.73 17.73Z" fill="none" stroke="#4ade80" stroke-width="2"/>
+                            <path d="M8 12c3-8 8-4 6 0" fill="#4ade80"/>
+                            <path d="M16 12c-3 8-8 4-6 0" fill="#22c55e"/>
+                            <path d="M12 8c0 4-4 4-4 0s4-4 4 0" fill="#16a34a"/>
+                        </svg>
+                        <span class="name">草药学</span>
+                        <span class="desc">植物 & 生态</span>
+                    </button>
+                    <button class="subject-btn" onclick="startQuiz('charms')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 1l2.4 7.2H22l-6 4.6 2.4 7.2L12 16.4 5.6 20l2.4-7.2L2 8.2h7.6z" fill="#ffd700"/>
+                            <path d="M8 8l2-2 2 2-2 2z" fill="#ffed4e"/>
+                            <path d="M16 8l2-2 2 2-2 2z" fill="#ffed4e"/>
+                            <circle cx="6" cy="14" r="1" fill="#fbbf24"/>
+                            <circle cx="18" cy="14" r="1" fill="#fbbf24"/>
+                        </svg>
+                        <span class="name">魔咒学</span>
+                        <span class="desc">数学 & 逻辑</span>
+                    </button>
+                    <button class="subject-btn" onclick="startQuiz('astronomy')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="12" cy="10" r="8" fill="url(#crystalGrad)" stroke="#9333ea" stroke-width="1"/>
+                            <ellipse cx="12" cy="18" rx="10" ry="2" fill="#4338ca" opacity="0.3"/>
+                            <defs>
+                                <radialGradient id="crystalGrad">
+                                    <stop offset="0%" stop-color="#a855f7"/>
+                                    <stop offset="50%" stop-color="#7c3aed"/>
+                                    <stop offset="100%" stop-color="#5b21b6"/>
+                                </radialGradient>
+                            </defs>
+                            <path d="M8 8c2-1 4-1 6 0" stroke="#e0e7ff" stroke-width="1" fill="none" opacity="0.8"/>
+                            <circle cx="10" cy="12" r="1" fill="#fbbf24" opacity="0.6"/>
+                            <circle cx="14" cy="9" r="0.5" fill="#f59e0b" opacity="0.8"/>
+                        </svg>
+                        <span class="name">占卜学</span>
+                        <span class="desc">天文 & 地球科学</span>
+                    </button>
+                    <button class="subject-btn" onclick="startQuiz('creatures')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M4 12c0-4 3-7 8-7s8 3 8 7c0 2-1 4-2 5l1 3c0 1-1 2-2 2H7c-1 0-2-1-2-2l1-3c-1-1-2-3-2-5z" fill="#dc2626"/>
+                            <path d="M12 5c-2 0-4 1-5 3 1-1 2-1 4-1s3 0 4 1c-1-2-3-3-3-3z" fill="#b91c1c"/>
+                            <circle cx="9" cy="10" r="1.5" fill="#fbbf24"/>
+                            <circle cx="15" cy="10" r="1.5" fill="#fbbf24"/>
+                            <path d="M2 10c2-1 4 0 4 2s-2 3-4 2M22 10c-2-1-4 0-4 2s2 3 4 2" fill="#dc2626"/>
+                            <path d="M12 14l-1 2h2z" fill="#991b1b"/>
+                        </svg>
+                        <span class="name">神奇动物学</span>
+                        <span class="desc">动物 & 进化</span>
+                    </button>
+                    <button class="subject-btn mix-btn" onclick="startQuiz('mix')">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M6 2h12c1.1 0 2 .9 2 2v16c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2z" fill="#d4af37" stroke="#8b5a2b" stroke-width="1"/>
+                            <path d="M8 6h8M8 9h6M8 12h8M8 15h5" stroke="#8b5a2b" stroke-width="1"/>
+                            <circle cx="16" cy="17" r="2" fill="#dc2626"/>
+                        </svg>
+                        <span class="name">混合卷</span>
+                        <span class="desc">各科目随机出题</span>
+                    </button>
+                    <button class="subject-btn newt-btn" onclick="startNewt()">
+                        <svg class="subject-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 1l3 9h9l-7.5 5.5 3 9L12 19l-7.5 5.5 3-9L0 10h9z" fill="#ffd700" stroke="#b8860b" stroke-width="0.5"/>
+                            <circle cx="12" cy="10" r="3" fill="#5c0000"/>
+                            <path d="M10.5 9.5l1.5 2 1.5-2" stroke="#ffd700" stroke-width="0.8" fill="none"/>
+                        </svg>
+                        <span class="name">N.E.W.T. 终极挑战<span class="newt-badge">计时赛</span></span>
+                        <span class="desc">10题限时挑战 / 连击奖励 / 排行榜</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quiz-screen" class="hidden">
+                <div class="question-header">
+                    <div class="question-info">
+                        <span class="subject-badge" id="current-subject">魔药学</span>
+                        <span class="difficulty" id="current-difficulty">⭐⭐</span>
+                    </div>
+                    <div class="score-display">
+                        得分: <span id="current-score">0</span>
+                    </div>
+                </div>
+
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+                </div>
+
+                <!-- N.E.W.T. Timer (hidden in normal mode) -->
+                <div id="newt-timer-area" class="hidden">
+                    <div class="timer-text" id="timer-text">剩余 15 秒</div>
+                    <div class="timer-container">
+                        <div class="timer-bar" id="timer-bar"></div>
+                    </div>
+                </div>
+
+                <p id="question-counter" style="text-align: center; margin-bottom: 15px; color: #6b4423;">
+                    第 1 题 / 共 5 题
+                </p>
+
+                <div class="question-text" id="question-text"></div>
+
+                <div class="options" id="options"></div>
+
+                <div class="feedback hidden" id="feedback">
+                    <div class="feedback-header" id="feedback-header"></div>
+                    <div class="explanation" id="explanation"></div>
+                    <div class="points-earned" id="points-earned"></div>
+                </div>
+
+                <div class="btn-center">
+                    <button class="btn hidden" id="next-btn" onclick="nextQuestion()">下一题 →</button>
+                </div>
+            </div>
+
+            <!-- Results Screen -->
+            <div id="results-screen" class="hidden">
+                <div class="results">
+                    <div class="owl-emoji">
+                        <svg class="owl-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C8.5 2 6 4.5 6 8c0 1.5.5 3 1 4l-1 3c0 1 1 2 2 2h8c1 0 2-1 2-2l-1-3c.5-1 1-2.5 1-4 0-3.5-2.5-6-6-6z" fill="#8b5a2b"/>
+                            <circle cx="9" cy="8" r="2" fill="#2c1810"/>
+                            <circle cx="15" cy="8" r="2" fill="#2c1810"/>
+                            <path d="M12 10l-1 2h2z" fill="#d4af37"/>
+                            <path d="M6 7c-1.5-1-3-1.5-3-3s1.5-2 3-2c.5 0 1 .2 1.5.5M18 7c1.5-1 3-1.5 3-3s-1.5-2-3-2c-.5 0-1 .2-1.5.5" stroke="#d4af37" fill="none"/>
+                        </svg>
+                    </div>
+                    <h1>考试结束！</h1>
+                    
+                    <div class="final-score">
+                        <span id="final-score">0</span> 分
+                    </div>
+
+                    <div class="owl-grade" id="owl-grade">
+                        <span class="grade-letter" id="grade-letter">O</span>
+                        <span id="grade-name">Outstanding</span>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat-value" id="correct-count">0</div>
+                            <div class="stat-label">答对</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="wrong-count">0</div>
+                            <div class="stat-label">答错</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="accuracy">0%</div>
+                            <div class="stat-label">正确率</div>
+                        </div>
+                    </div>
+
+                    <p id="grade-message" style="font-style: italic; color: #6b4423; margin: 20px 0;"></p>
+
+                    <!-- N.E.W.T. specific results (hidden in normal mode) -->
+                    <div id="newt-results-extra" class="hidden">
+                        <div class="newt-stats">
+                            <div class="newt-stat">
+                                <div class="newt-stat-value" id="newt-max-combo">0</div>
+                                <div class="newt-stat-label">最高连击</div>
+                            </div>
+                            <div class="newt-stat">
+                                <div class="newt-stat-value" id="newt-time-used">0s</div>
+                                <div class="newt-stat-label">总用时</div>
+                            </div>
+                            <div class="newt-stat">
+                                <div class="newt-stat-value" id="newt-bonus-points">0</div>
+                                <div class="newt-stat-label">连击奖励</div>
+                            </div>
+                        </div>
+                        <div class="newt-best" id="newt-best-display"></div>
+                    </div>
+
+                    <button class="btn review-toggle-btn hidden" id="review-btn" onclick="toggleReview()">错题回顾</button>
+                    <button class="btn" onclick="restart()">再考一次</button>
+                    <button class="btn" onclick="backToMenu()" style="margin-left: 10px;">返回选择</button>
+
+                    <!-- Wrong answer review section -->
+                    <div id="review-section" class="review-section hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Combo popup overlay -->
+        <div class="combo-display" id="combo-display"></div>
+
+        <p style="text-align: center; margin-top: 20px; color: #8b7355; font-size: 0.9em;">
+            "考试成绩并不能定义一个巫师。" — Harry Potter <svg style="width: 1em; height: 1em; vertical-align: middle; fill: #ffd700;" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z"/></svg>
+        </p>
+    </div>
+
+    <script>
+        // Question Bank
+        const questionBank = {
+            potions: {
+                name: "魔药学",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><path d="M9 2v2h2V2h2v2h1c.55 0 1 .45 1 1v2H8V5c0-.55.45-1 1-1h0zm-1 5h8l2 12c.1 1.1-.8 2-1.9 2H7.9c-1.1 0-2-.9-1.9-2l2-12z" fill="#f4e4bc"/><circle cx="12" cy="14" r="2" fill="#ff6b6b"/></svg>',
+                questions: [
+                    {
+                        text: "斯内普问：为什么魔药搅拌的方向很重要？在真正的化学实验中，搅拌方向重要吗？",
+                        options: [
+                            "非常重要，必须顺时针",
+                            "非常重要，必须逆时针", 
+                            "大多数情况不重要，但某些高分子合成例外",
+                            "完全不重要，只是迷信"
+                        ],
+                        correct: 2,
+                        difficulty: 1,
+                        explanation: "在大多数化学实验中搅拌方向不重要！但在某些高分子合成中，搅拌方向和速度会影响分子链的排列方式。这就是\"手性分子\"的概念——它们就像左手和右手，形状一样但互为镜像，化学性质可能完全不同！"
+                    },
+                    {
+                        text: "福灵剂（液态幸运）呈金色。真实世界中，金色的液体化学物质有哪些？",
+                        options: [
+                            "只有融化的黄金",
+                            "碘酒、某些铁盐溶液、蜂蜜",
+                            "只有啤酒",
+                            "不存在金色液体"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "很多化学物质呈金色！氯化铁溶液是金黄色的，碘的酒精溶液是棕金色，胶体金溶液甚至可以呈红到金色。颜色来自不同波长的光被吸收——分子结构决定了哪些光被吸收，剩下的就是我们看到的颜色！"
+                    },
+                    {
+                        text: "迷情剂让人闻到自己最喜欢的气味。人类能分辨多少种不同的气味？",
+                        options: [
+                            "大约100种",
+                            "大约1000种",
+                            "超过1万亿种",
+                            "大约1万种"
+                        ],
+                        correct: 2,
+                        difficulty: 2,
+                        explanation: "2014年洛克菲勒大学的研究表明，人类鼻子能区分超过1万亿种不同气味！我们有约400种嗅觉受体，它们的组合可以识别天文数字的气味。狗的嗅觉受体是人的40倍，所以它们的世界主要是\u201c气味\u201d构成的！"
+                    },
+                    {
+                        text: "解毒石（Bezoar）真的能解毒吗？",
+                        options: [
+                            "纯属虚构",
+                            "真的存在！是动物胃里的结石，历史上确实被认为能解毒",
+                            "只在中国传统医学中使用",
+                            "只对蛇毒有效"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "Bezoar 真的存在！它是山羊等反刍动物胃里未消化物质形成的硬块。中世纪欧洲和波斯贵族真的相信它能解毒——国王们把它随身携带！现代研究发现某些bezoar确实能吸附砷等毒素，但效果远不如现代解毒剂。"
+                    },
+                    {
+                        text: "变色药水能改变颜色。什么化学反应能让液体瞬间变色？",
+                        options: [
+                            "没有这种反应",
+                            "酸碱指示剂（如石蕊试剂）",
+                            "只有加热才能变色",
+                            "只有加入金属才能变色"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "酸碱指示剂能瞬间变色！石蕊遇酸变红遇碱变蓝，酚酞遇碱变粉红。还有更酷的\u201c碘钟反应\u201d——两种无色液体混合后，等几秒突然变成深蓝色！这是因为反应产物积累到临界浓度后瞬间显色。"
+                    },
+                    {
+                        text: "液体可以在低于100°C时沸腾吗？",
+                        options: [
+                            "不可能，100°C是固定沸点",
+                            "可以！在低气压下沸点会降低",
+                            "只有魔药才能",
+                            "只有酒精可以"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "在珠穆朗玛峰顶（气压约海平面1/3），水在约70°C就沸腾了！宇航员在太空中如果暴露在真空里，体液会在体温下沸腾。气压越低，分子越容易逃离液面。这就是为什么高海拔煮饭需要用高压锅！"
+                    },
+                    {
+                        text: "为什么有些魔药需要加入银刀切的材料而不是铁刀？",
+                        options: [
+                            "纯粹是迷信",
+                            "银有抗菌性，且化学性质较惰性",
+                            "银更锋利",
+                            "铁太便宜了"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "银确实有特殊的化学性质！银离子能杀菌（寡动力效应），银本身很惰性不会和大多数有机物反应。铁刀可能会和酸性物质反应生成铁盐，改变溶液成分。这就是为什么高级实验室用铂金坩埚——化学惰性越强，越不会\u201c污染\u201d实验！"
+                    },
+                    {
+                        text: "复方汤剂需要煮一个月。为什么有些化学反应需要很长时间？",
+                        options: [
+                            "因为分子在偷懒",
+                            "因为反应物需要足够的能量来突破\"能量壁垒\"",
+                            "因为容器太大",
+                            "因为搅拌不够快"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "这叫\"活化能\"——就像你要翻过一座山才能到达另一边。温度越高，分子能量越大，反应越快。催化剂就像挖了一条隧道——它不改变起点和终点，但降低了\"山\"的高度！"
+                    },
+                    {
+                        text: "吐真剂只需要3滴就能让人说真话。真实世界中，什么物质极少量就能产生巨大效果？",
+                        options: [
+                            "只有糖和盐",
+                            "酶、激素、某些毒素",
+                            "只有水",
+                            "没有这种物质"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "酶（enzyme）一个分子每秒能催化数千次反应；激素纳克级别就能改变身体行为；1克肉毒杆菌毒素理论上能杀死百万人。这说明浓度和效力不是线性关系！"
+                    }
+                ]
+            },
+            defense: {
+                name: "黑魔法防御术",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.88 0-.33-.75-.31-.78C8.48 10.94 10.42 7.54 13.01 3h1.02L13 10h3.5c.49 0 .56.75.54.78C15.52 13.06 13.58 16.46 11.01 21z" fill="#ffd700"/></svg>',
+                questions: [
+                    {
+                        text: "除你武器（Expelliarmus）能把对手的魔杖打飞。在物理学中，什么力能让物体\"飞出去\"？",
+                        options: [
+                            "魔法力",
+                            "重力",
+                            "动量转移（动量守恒）",
+                            "电磁力"
+                        ],
+                        correct: 2,
+                        difficulty: 1,
+                        explanation: "当一个物体被另一个物体撞击，动量会转移。这叫\"动量守恒\"——咒语的动量传给了对方的魔杖！试试把一排硬币排成一排，弹最左边那个——最右边的会飞出去！（牛顿摆原理）"
+                    },
+                    {
+                        text: "真正的闪电有多热？",
+                        options: [
+                            "跟沸水一样热（100°C）",
+                            "跟太阳表面一样热（5,500°C）",
+                            "比太阳表面还热5倍（约30,000°C）",
+                            "跟烤箱一样热（200°C）"
+                        ],
+                        correct: 2,
+                        difficulty: 2,
+                        explanation: "闪电通道的温度约30,000°C，是太阳表面的5倍！但因为持续时间极短（不到1秒），总能量其实不算特别大。被闪电击中的人不会\"蒸发\"是因为能量传导时间太短，大部分沿身体表面流过。"
+                    },
+                    {
+                        text: "守护神咒产生银色的光。光本身有质量吗？",
+                        options: [
+                            "有，很重",
+                            "有，很轻",
+                            "没有静止质量，但有动量",
+                            "既没有质量也没有动量"
+                        ],
+                        correct: 2,
+                        difficulty: 3,
+                        explanation: "光子没有静止质量，但光有动量！E = pc（能量 = 动量 × 光速）。光压确实存在——NASA正在研究太阳帆飞船，不需要燃料，靠阳光推进！"
+                    },
+                    {
+                        text: "隐形斗篷能让光线绕过物体。现实中有\u201c隐形\u201d技术吗？",
+                        options: [
+                            "完全不可能",
+                            "有！超材料可以引导光线绕过物体",
+                            "只有在水中可以",
+                            "只能隐藏声音不能隐藏光"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "超材料（metamaterials）可以引导电磁波绕过物体！2006年杜克大学做出了微波隐形斗篷，2019年中国科学家实现了可见光波段的部分隐形。原理是让光线弯曲绕过物体再汇合，就像河水绕过石头！但目前只能在特定波长和角度工作。"
+                    },
+                    {
+                        text: "铂金坩埚融化后能破坏魂器。铂金的熔点有多高？",
+                        options: [
+                            "约500°C，比铁低",
+                            "约1000°C，和金差不多",
+                            "约1768°C，非常高",
+                            "约3000°C，最高的金属"
+                        ],
+                        correct: 2,
+                        difficulty: 1,
+                        explanation: "铂金熔点1768°C，比金（1064°C）和铁（1538°C）都高！但钨更厉害——熔点3422°C，是金属之最。这就是为什么灯泡里用钨丝——它能在极高温下发光而不融化。熔点高低取决于原子间的金属键强度！"
+                    },
+                    {
+                        text: "声音能打碎玻璃吗？就像魔法咒语那样？",
+                        options: [
+                            "不可能，那是电影特效",
+                            "可以！特定频率的声波能让玻璃共振碎裂",
+                            "只有超声波才能",
+                            "只有非常厚的玻璃才会碎"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "共振能碎玻璃！每个物体都有固有频率，当外部振动频率匹配时产生共振。歌手用特定高音能让酒杯碎裂（需要约105分贝）。1940年塔科马海峡大桥就因风引起共振而坍塌！共振是物理学中最强大的现象之一。"
+                    },
+                    {
+                        text: "摄魂怪让周围变冷。真实世界中什么过程能让环境突然降温？",
+                        options: [
+                            "不存在这种过程",
+                            "吸热反应！比如硝酸铵溶解可以降温20°C",
+                            "只有冰箱才能",
+                            "只有在北极才会"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "吸热反应能让环境快速降温！硝酸铵溶解时大量吸热，温度可以从室温降到接近0°C——这就是\u201c速冷冰袋\u201d的原理。蒸发也是吸热过程——出汗后吹风感觉凉就是因为汗液蒸发带走热量。宇宙中最冷的地方是回力棒星云，只有-272°C！"
+                    },
+                    {
+                        text: "黑魔法防御术中，银器能伤害狼人。银在医学中真的有特殊作用吗？",
+                        options: [
+                            "没有，纯属迷信",
+                            "有！银有强效抗菌作用，医学上真的在使用",
+                            "只对病毒有效",
+                            "只在古代有用"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "银离子（Ag+）确实能杀菌！银能破坏细菌的细胞膜和DNA。现代医学用银敷料治疗烧伤，用银涂层导管防止感染，甚至用纳米银做消毒剂。古罗马人用银壶储水，牛仔把银币丢进水壶——他们不知道原理，但确实有效！"
+                    },
+                    {
+                        text: "钻心咒让人感受到极度疼痛。人体最多能承受多少疼痛？",
+                        options: [
+                            "疼痛有固定上限",
+                            "理论上无上限，但大脑会让人昏迷作为保护",
+                            "最多10级疼痛",
+                            "训练后可以完全不感受疼痛"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "疼痛没有理论上限！当疼痛信号过强时，大脑会释放内啡肽（天然止痛物质）并可能让人昏迷来保护自己。有一种病叫\u201c先天性无痛症\u201d——患者完全感受不到疼痛，但这其实很危险，因为他们不知道自己受伤了。疼痛是一种保护机制！"
+                    }
+                ]
+            },
+            herbology: {
+                name: "草药学",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><path d="M8 12c3-8 8-4 6 0" fill="#4ade80"/><path d="M16 12c-3 8-8 4-6 0" fill="#22c55e"/></svg>',
+                questions: [
+                    {
+                        text: "曼德拉草（Mandrake）的尖叫声能让人昏迷。真正的曼德拉草存在吗？",
+                        options: [
+                            "不存在，纯属虚构",
+                            "存在！而且真的有药效",
+                            "存在，但没有任何效果",
+                            "只在澳大利亚有"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "曼德拉草真实存在！学名 Mandragora officinarum，根部真的像小人形，含有生物碱，确实有催眠和镇痛效果。古代做手术前用它当\"麻醉剂\"！很多魔法传说都有真实的植物学基础。"
+                    },
+                    {
+                        text: "打人柳能感知靠近的人并攻击。真实植物能\"感知\"吗？",
+                        options: [
+                            "不能，植物没有感觉",
+                            "能！含羞草和捕蝇草都能感知",
+                            "只有热带植物能",
+                            "只能感知阳光"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "植物能感知！含羞草触碰就会合拢叶子，捕蝇草0.1秒内合拢捕虫。植物没有神经系统，但用电信号和化学信号来\"感知\"环境。某些植物还能通过化学信号\"警告\"邻居有害虫！"
+                    },
+                    {
+                        text: "真实世界中，有多少现代药物来自植物？",
+                        options: [
+                            "几乎没有（不到5%）",
+                            "很少（约10%）",
+                            "相当多（约25-50%）",
+                            "大部分（超过80%）"
+                        ],
+                        correct: 2,
+                        difficulty: 3,
+                        explanation: "约25-50%的现代药物直接或间接来自植物！阿司匹林来自柳树皮，青蒿素来自青蒿（屠呦呦因此获诺贝尔奖），吗啡来自罂粟，紫杉醇来自太平洋紫杉。这就是为什么保护雨林很重要！"
+                    },
+                    {
+                        text: "魔鬼网害怕光和火。真实世界中，有没有植物会\u201c躲避\u201d光线？",
+                        options: [
+                            "没有，植物都喜欢光",
+                            "有！某些根系和真菌会远离光源生长",
+                            "只有深海植物会",
+                            "只有夜间开花的植物"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "这叫\u201c负向光性\u201d！大部分植物茎向光生长（正向光性），但根系往往背光生长。真菌更是大多在黑暗中生长。生长素（auxin）在光照侧浓度降低，导致暗侧细胞伸长更快，产生弯曲！"
+                    },
+                    {
+                        text: "斯普劳特教授说有些植物能\u201c交流\u201d。植物真的能互相\u201c说话\u201d吗？",
+                        options: [
+                            "完全不能",
+                            "能！通过化学信号和地下真菌网络",
+                            "只能通过根系接触",
+                            "只有花能通过颜色交流"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "植物通过\u201c木联网\u201d（Wood Wide Web）——地下菌根真菌网络——分享营养和警告信号！被虫咬的树会释放化学物质，让邻近的树提前产生防虫物质。母树甚至会通过真菌网络给小树苗输送营养！"
+                    },
+                    {
+                        text: "狼毒药水需要乌头花。乌头在真实世界中毒性如何？",
+                        options: [
+                            "完全无毒，可以食用",
+                            "轻微刺激皮肤",
+                            "剧毒！曾被用作箭毒和暗杀",
+                            "只对狼有毒"
+                        ],
+                        correct: 2,
+                        difficulty: 2,
+                        explanation: "乌头（Aconitum）是世界上最毒的植物之一！含乌头碱，能通过皮肤吸收，几毫克就能致命。古代猎人用它涂箭头（所以英文叫wolfsbane/狼毒），中世纪还被用来暗杀。中医用炮制后的附子入药，但剂量必须极精确！"
+                    },
+                    {
+                        text: "哭泣的植物浇水后会发出声音。真实植物缺水时会\u201c叫\u201d吗？",
+                        options: [
+                            "不会，植物没有声带",
+                            "会！2023年研究发现植物缺水时发出超声波",
+                            "只有仙人掌会",
+                            "只在地震前会"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "2023年以色列特拉维夫大学的研究发现，番茄和烟草在缺水或被切割时会发出20-100千赫兹的超声波咔嗒声！人耳听不到（我们最高听到20千赫兹），但某些动物和昆虫可能能感知到。这是植物科学的重大突破！"
+                    },
+                    {
+                        text: "光合作用中，植物吸收什么颜色的光最多？",
+                        options: [
+                            "绿色（所以叶子是绿色的）",
+                            "红色和蓝色（绿色被反射了）",
+                            "所有颜色一样多",
+                            "只吸收紫外线"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "叶子之所以是绿色，是因为叶绿素主要吸收红光和蓝光，把绿光反射回来！这就是为什么植物在紫色LED灯下长得最好——红+蓝=紫。NASA在国际空间站用红蓝LED种菜！"
+                    },
+                    {
+                        text: "世界上最大的花有多大？",
+                        options: [
+                            "比篮球大一点",
+                            "直径可达1米，重11公斤",
+                            "跟人差不多高",
+                            "和向日葵差不多大"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "大花草（Rafflesia arnoldii）直径可达1米，重达11公斤！它是寄生植物，没有茎叶根，寄生在藤蔓上，开花时散发腐肉气味吸引苍蝇传粉。它就像植物界的摄魂怪——巨大、吓人、还会散发恶臭！"
+                    }
+                ]
+            },
+            charms: {
+                name: "魔咒学",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><path d="M12 1l2.4 7.2H22l-6 4.6 2.4 7.2L12 16.4 5.6 20l2.4-7.2L2 8.2h7.6z" fill="#ffd700"/></svg>',
+                questions: [
+                    {
+                        text: "霍格沃茨有4个学院，每个学院有100名学生。如果每个学院选1名代表，有多少种不同的组合？",
+                        options: [
+                            "4种",
+                            "400种",
+                            "1亿种（100×100×100×100）",
+                            "无法计算"
+                        ],
+                        correct: 2,
+                        difficulty: 1,
+                        explanation: "乘法原理：独立选择的总数 = 各步选择数的乘积。每个学院有100种选择，4个学院独立选择，所以是 100×100×100×100 = 1亿种组合！"
+                    },
+                    {
+                        text: "密室的密码锁有4个转盘，每个能转到0-9。暴力破解最多需要试多少次？",
+                        options: [
+                            "40次",
+                            "400次",
+                            "10,000次",
+                            "1,000,000次"
+                        ],
+                        correct: 2,
+                        difficulty: 2,
+                        explanation: "10×10×10×10 = 10,000次。如果每次试一个组合需要5秒，全试完需要约13.9小时！这就是为什么密码越长越安全——6位密码需要100万次尝试，约57.8天！"
+                    },
+                    {
+                        text: "赫敏用时间转换器每天多上3节课。如果她每次回退1小时，正常8小时的上课日她实际经历了多少小时？",
+                        options: [
+                            "8小时",
+                            "11小时（主观时间）",
+                            "5小时",
+                            "24小时"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "她的主观时间是11小时，但钟表时间只过了8小时。当她回退1小时，那个小时里有\"两个赫敏\"！这涉及相对时间vs绝对时间——爱因斯坦的相对论说，以接近光速旅行时，你的时间会比地球上的人慢！"
+                    },
+                    {
+                        text: "霍格沃茨的移动楼梯有142条。如果每条楼梯随机连接两个楼层，Harry从1楼到7楼平均需要尝试几次？",
+                        options: [
+                            "刚好6次",
+                            "取决于运气，可能无限次",
+                            "平均约42次",
+                            "7次"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "这是\u201c随机游走\u201d问题！如果楼梯随机连接，你可能上上下下很久。这就像分子在液体中的布朗运动——看似随机，但统计上有规律。GPS导航解决的就是类似的\u201c最短路径\u201d问题！"
+                    },
+                    {
+                        text: "魔杖选择巫师。在概率中，如果Ollivanders有5000根魔杖，你试了第37根才找到合适的，这算幸运吗？",
+                        options: [
+                            "非常幸运",
+                            "运气一般",
+                            "非常不幸",
+                            "无法判断"
+                        ],
+                        correct: 0,
+                        difficulty: 1,
+                        explanation: "非常幸运！如果每根魔杖有1/5000的概率适合你，平均要试5000次。第37次就找到了？概率只有约0.7%！不过哈利试了很多根才找到冬青木凤凰羽毛魔杖——Ollivander说是\u201c魔杖选择巫师\u201d。"
+                    },
+                    {
+                        text: "飞路粉让你通过壁炉网络旅行。互联网的数据包传输和飞路粉有什么相似之处？",
+                        options: [
+                            "没有任何相似之处",
+                            "都是通过网络节点传输，且可能走错路",
+                            "都需要火焰",
+                            "都是直线传输"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "互联网数据包就像飞路粉旅行！数据被拆成小包，通过路由器（壁炉）网络传输，可能走不同路径到达目的地，然后重新组装。Harry说错目的地到了翻倒巷——就像数据包被错误路由！TCP协议确保数据包最终到达正确地点。"
+                    },
+                    {
+                        text: "移形幻影（Apparition）是瞬间传送。量子物理中的\u201c量子隧穿\u201d是什么？",
+                        options: [
+                            "把物体变成光传送",
+                            "粒子穿过按经典物理不可能穿过的屏障",
+                            "用虫洞旅行",
+                            "超光速传输"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "量子隧穿是亚原子粒子\u201c穿过\u201d能量屏障的现象——就像你撞向一面墙，突然出现在另一边！这不是魔法，而是量子力学的波函数性质。闪存芯片（你手机存数据）和太阳的核聚变都依赖量子隧穿！但它只在极小尺度上有效，人体不行。"
+                    },
+                    {
+                        text: "1加隆=17西可，1西可=29纳特。1加隆等于多少纳特？",
+                        options: [
+                            "46纳特",
+                            "493纳特",
+                            "290纳特",
+                            "170纳特"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "17 × 29 = 493纳特！这种单位换算在日常生活中很常见——比如1英里=5280英尺，1公斤=1000克。有趣的是，巫师界的货币系统用17和29这种奇怪的数字，而麻瓜世界大多用10进制——因为我们有10个手指！"
+                    },
+                    {
+                        text: "赫敏说\u201c你不能凭空变出食物\u201d（甘普基本变形法则第五例外）。这和哪个物理定律最像？",
+                        options: [
+                            "牛顿第三定律",
+                            "质能守恒定律",
+                            "热力学第二定律",
+                            "万有引力定律"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "质能守恒（E=mc\u00b2）！能量和物质不能凭空产生或消失，只能转换。食物包含化学能，你不能无中生有。有趣的是，甘普法则允许复制和变大已有的食物——就像物理中能量可以转换形式但总量不变！"
+                    }
+                ]
+            },
+            astronomy: {
+                name: "占卜学",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><circle cx="12" cy="10" r="6" fill="#a855f7" opacity="0.8"/><circle cx="10" cy="9" r="0.5" fill="#fbbf24"/></svg>',
+                questions: [
+                    {
+                        text: "木星上的\"大红斑\"有多大？",
+                        options: [
+                            "和中国差不多大",
+                            "比地球还大",
+                            "和一座城市差不多",
+                            "比月球大一点"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "大红斑直径约16,000公里——可以装下整个地球！而且它已经持续了至少350年。地球上最大的台风直径约2,000公里，大红斑是它的8倍！"
+                    },
+                    {
+                        text: "天狼星（Sirius，小天狼星名字的来源）是夜空最亮的恒星。为什么它这么亮？",
+                        options: [
+                            "它是宇宙中最大的恒星",
+                            "它离我们很近且本身比太阳亮25倍",
+                            "它正在爆炸",
+                            "它反射了太阳的光"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "天狼星距离我们8.6光年（很近！），而且本身比太阳亮25倍。8.6光年意味着你现在看到的天狼星的光，是8.6年前发出的——你看到的是\"过去的天狼星\"！"
+                    },
+                    {
+                        text: "满月时狼人会变身。月亮自己会发光吗？",
+                        options: [
+                            "会，月亮是恒星",
+                            "不会，月亮反射太阳光",
+                            "只有满月时会发光",
+                            "月亮发出微弱的蓝光"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "月亮不发光！它像一面镜子反射太阳光。满月时我们看到月球被太阳完全照亮的一面。月球表面反射率只有12%（灰色岩石），但因为离地球很近（38万公里），看起来很亮。如果月球是面镜子，它会亮得像个小太阳！"
+                    },
+                    {
+                        text: "火星（Mars）是罗马战神的名字。火星为什么是红色的？",
+                        options: [
+                            "因为很热",
+                            "因为表面覆盖着铁锈（氧化铁）",
+                            "因为大气层是红色的",
+                            "因为布满了红色植物"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "火星是红色的因为表面富含氧化铁——没错，就是铁锈！几十亿年前火星表面的铁和氧气反应，整个星球变成了一颗巨大的生锈铁球。有趣的是，火星的日落是蓝色的，和地球正好相反！"
+                    },
+                    {
+                        text: "半人马有什么特别的天文学知识？如果从马人的角度看，天空中的星星会动吗？",
+                        options: [
+                            "星星永远不动",
+                            "星星确实在移动，但太慢人眼看不出来",
+                            "只有行星会动",
+                            "星星每天转一圈"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "恒星确实在移动（自行运动），但因为距离太远，肉眼需要几千年才能看出变化。北斗七星10万年后形状会完全不同！但行星移动就明显多了——\u201cplanet\u201d这个词来自希腊语\u201c漫游者\u201d，因为古人发现它们在星空中\u201c游荡\u201d。"
+                    },
+                    {
+                        text: "黑洞是什么？伏地魔如果掉进黑洞会怎样？",
+                        options: [
+                            "黑洞是宇宙中的大洞",
+                            "黑洞是引力极大的天体，会被拉成面条",
+                            "黑洞里很黑但可以生存",
+                            "黑洞不存在"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "黑洞是密度极大的天体，引力大到连光都逃不出去。接近黑洞时，你的脚（更靠近黑洞）受到的引力比头大得多，会被\u201c面条化\u201d（spaghettification）——拉成一根长面条！连伏地魔的魂器都挡不住。2019年人类拍到了第一张黑洞照片！"
+                    },
+                    {
+                        text: "国际空间站上的宇航员处于\u201c失重\u201d状态。他们真的没有重力吗？",
+                        options: [
+                            "对，太空中没有重力",
+                            "不对！他们在持续自由落体",
+                            "空间站有反重力装置",
+                            "只是重力变弱了"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "空间站距地面只有400公里，那里的重力是地面的90%！宇航员\u201c失重\u201d是因为空间站在做自由落体——它一边向地球\u201c掉\u201d，一边因为极快的水平速度让地球曲面\u201c弯\u201d走。就像不停地摔但永远摔不到地上！这就是\u201c轨道\u201d的本质。"
+                    },
+                    {
+                        text: "如果你坐光速火车去最近的恒星（比邻星），要多久？",
+                        options: [
+                            "几秒钟",
+                            "约4.2年",
+                            "约100年",
+                            "瞬间到达"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "比邻星距离4.2光年，即使坐光速也要4.2年！但根据爱因斯坦的相对论，如果你接近光速，你的时间会变慢——你可能觉得只过了几个月。但地球上的人确实过了4.2年。这叫\u201c时间膨胀\u201d，已经被GPS卫星验证了！"
+                    },
+                    {
+                        text: "为什么太空是黑色的，即使到处都是恒星？",
+                        options: [
+                            "因为太空中没有空气散射光线",
+                            "因为恒星太少了",
+                            "因为宇宙有边界，光传不过来",
+                            "因为太空吸收所有光线"
+                        ],
+                        correct: 0,
+                        difficulty: 3,
+                        explanation: "地球天空之所以是蓝色，是因为大气层散射阳光。太空没有空气，所以只有直视恒星才看到光，其他方向是黑暗的。但还有更深的原因（奥伯斯佯谬）：宇宙在膨胀，远处恒星的光被红移到我们看不到的波长了！"
+                    }
+                ]
+            },
+            creatures: {
+                name: "神奇动物学",
+                emoji: '<svg class="inline-svg" viewBox="0 0 24 24"><path d="M12 5c-4 0-7 3-7 7s3 7 7 7 7-3 7-7-3-7-7-7z" fill="#dc2626"/><circle cx="9" cy="10" r="1" fill="#fbbf24"/><circle cx="15" cy="10" r="1" fill="#fbbf24"/></svg>',
+                questions: [
+                    {
+                        text: "巴克比克是一半鹰一半马。真实世界有没有\"混合\"两种动物特征的生物？",
+                        options: [
+                            "没有，生物学不允许",
+                            "有！鸭嘴兽、海马、穿山甲等",
+                            "只有通过基因编辑才能创造",
+                            "只存在于化石中"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "这是进化的结果！鸭嘴兽：哺乳动物身体+鸟类般的嘴+能下蛋+有毒刺！海马：鱼+马形头部+雄性怀孕。穿山甲：哺乳动物+爬行动物般的鳞片。这叫\"趋同进化\"——不同物种可能独立演化出相似特征。"
+                    },
+                    {
+                        text: "凤凰能浴火重生。自然界有\"不死\"的生物吗？",
+                        options: [
+                            "没有，所有生物都会死",
+                            "有！灯塔水母能理论上无限循环生长",
+                            "只有细菌不会死",
+                            "乌龟可以永生"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "灯塔水母（Turritopsis dohrnii）被称为\"永生水母\"——当它受伤或变老时，能回到幼年状态再重新生长！这叫\"转分化\"，成熟细胞变回干细胞。但它仍会被吃掉或得病，不是真正\"不死\"。"
+                    },
+                    {
+                        text: "三头犬（路威）用音乐就能催眠。音乐真的能影响动物吗？",
+                        options: [
+                            "完全不能",
+                            "能！不同频率的声音对动物行为有明显影响",
+                            "只对狗有效",
+                            "只有古典音乐才行"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "音乐确实影响动物！研究发现奶牛听慢音乐产奶量增加3%，猫对特定频率的\u201c猫音乐\u201d有反应（基于猫叫和呼噜声频率），鸟类有自己的\u201c歌曲语法\u201d。蛇对音乐没反应（它们几乎听不到空气中的声音），耍蛇人其实靠的是蛇对笛子运动的视觉反应！"
+                    },
+                    {
+                        text: "蛇怪的目光能杀人。自然界中有没有动物的目光有特殊能力？",
+                        options: [
+                            "没有，视觉不能伤害其他动物",
+                            "有！某些动物的眼睛能看到紫外线、红外线或偏振光",
+                            "蛇的眼睛能催眠猎物",
+                            "鹰能用目光震慑小动物"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "虽然没有动物的目光能杀人，但动物的视觉能力远超人类！螳螂虾能看到16种颜色（人类只有3种），蛇的颊窝能\u201c看到\u201d红外线热量，蜜蜂能看到紫外线（花在紫外线下有人类看不到的图案指引蜜蜂），鹰的视力是人类的8倍！"
+                    },
+                    {
+                        text: "独角兽的血能维持生命。真实世界中有没有动物的血液有特殊医学价值？",
+                        options: [
+                            "没有",
+                            "有！鲎的蓝色血液用于检测细菌毒素",
+                            "只有人血有医学价值",
+                            "蛇的血能治百病"
+                        ],
+                        correct: 1,
+                        difficulty: 2,
+                        explanation: "鲎（horseshoe crab）的蓝色血液含有LAL（鲎变形细胞裂解物），能检测细菌内毒素。每年药企抽取约60万只鲎的血液用于疫苗和药品安全检测！它的血是蓝色的因为用铜基蛋白（血蓝蛋白）代替铁基蛋白（血红蛋白）运输氧气。一升鲎血价值约1万美元！"
+                    },
+                    {
+                        text: "变形术能把动物变成杯子。真实生物有没有\u201c变形\u201d能力？",
+                        options: [
+                            "没有，形态是固定的",
+                            "有！毛毛虫变蝴蝶、蝌蚪变青蛙",
+                            "只有微生物能变形",
+                            "只有章鱼能短暂变色"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "变态发育就是真实版变形术！毛毛虫在蛹里几乎完全溶解再重组成蝴蝶——它的身体被分解成\u201c原材料\u201d然后重新建造。蝌蚪长腿、吸收尾巴、长出肺。章鱼能在毫秒内改变皮肤的颜色、纹理甚至质地来模仿其他动物和物体！"
+                    },
+                    {
+                        text: "海马在水中直立游泳。真实海马有什么特别之处？",
+                        options: [
+                            "没什么特别的",
+                            "雄性海马怀孕生宝宝",
+                            "海马能活100年",
+                            "海马是哺乳动物"
+                        ],
+                        correct: 1,
+                        difficulty: 1,
+                        explanation: "雄性海马怀孕！雌性把卵放入雄性的育儿袋中，雄性负责孵化和\u201c分娩\u201d——一次可以生出多达2000只小海马！海马还是终身配对的，每天早上会和伴侣跳\u201c问候舞\u201d。它们是鱼类，但没有鳞片也没有胃！"
+                    },
+                    {
+                        text: "家养小精灵（如多比）被束缚于主人。自然界有没有\u201c被束缚\u201d的共生关系？",
+                        options: [
+                            "没有，动物都是自由的",
+                            "有！小丑鱼和海葵、地衣中的真菌和藻类等",
+                            "只有宠物和人的关系",
+                            "只有寄生关系"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "互利共生关系中双方都\u201c离不开\u201d对方！小丑鱼住在海葵的有毒触手中获得保护，同时为海葵清除寄生虫并提供食物残渣。地衣是真菌和藻类的\u201c联合体\u201d，分开后双方都难以生存。你的肠道里有约39万亿个细菌——没有它们你无法正常消化食物！"
+                    },
+                    {
+                        text: "地球上最聪明的非人类动物是什么？",
+                        options: [
+                            "狗",
+                            "黑猩猩和倭黑猩猩",
+                            "海豚",
+                            "大象"
+                        ],
+                        correct: 1,
+                        difficulty: 3,
+                        explanation: "黑猩猩和人类共享约98.7%的DNA！它们会制作工具、有文化传承、能学手语、理解因果关系、甚至有欺骗行为。但\u201c聪明\u201d取决于标准：乌鸦能解复杂逻辑题，章鱼能打开罐头越狱，大象会哀悼死者并有长期记忆。每种动物都有它独特的智慧！"
+                    }
+                ]
+            }
+        };
+
+        // Game state
+        let currentSubject = '';
+        let questions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let answered = false;
+
+        // N.E.W.T. mode state
+        let isNewtMode = false;
+        let comboCount = 0;
+        let maxCombo = 0;
+        let totalBonusPoints = 0;
+        let newtStartTime = 0;
+        let timerInterval = null;
+        let timerTimeout = null;
+        let timeRemaining = 15;
+        let questionStartTime = 0;
+
+        // Wrong answer tracking (for review)
+        let wrongAnswers = [];
+
+        const difficultyLabels = {
+            1: { text: '普通巫术', cls: 'diff-1' },
+            2: { text: '超劳巫术', cls: 'diff-2' },
+            3: { text: '终极巫术', cls: 'diff-3' }
+        };
+
+        function startQuiz(subject) {
+            currentSubject = subject;
+            isNewtMode = false;
+            comboCount = 0;
+            maxCombo = 0;
+            totalBonusPoints = 0;
+            wrongAnswers = [];
+            
+            if (subject === 'mix') {
+                // Get random questions from all subjects
+                questions = [];
+                const allSubjects = Object.keys(questionBank);
+                const shuffled = allSubjects.sort(() => Math.random() - 0.5);
+                
+                for (let i = 0; i < 5; i++) {
+                    const subj = questionBank[shuffled[i % shuffled.length]];
+                    const q = subj.questions[Math.floor(Math.random() * subj.questions.length)];
+                    questions.push({ ...q, subjectName: subj.name, subjectEmoji: subj.emoji });
+                }
+            } else {
+                const subj = questionBank[subject];
+                questions = subj.questions.map(q => ({
+                    ...q,
+                    subjectName: subj.name,
+                    subjectEmoji: subj.emoji
+                }));
+            }
+
+            // Shuffle questions — show up to 7 per round
+            questions = questions.sort(() => Math.random() - 0.5).slice(0, 7);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+
+            document.getElementById('newt-timer-area').classList.add('hidden');
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function startNewt() {
+            isNewtMode = true;
+            currentSubject = 'newt';
+            comboCount = 0;
+            maxCombo = 0;
+            totalBonusPoints = 0;
+            wrongAnswers = [];
+
+            // Gather all questions from all subjects
+            const allQuestions = [];
+            Object.keys(questionBank).forEach(key => {
+                const subj = questionBank[key];
+                subj.questions.forEach(q => {
+                    allQuestions.push({ ...q, subjectName: subj.name, subjectEmoji: subj.emoji });
+                });
+            });
+
+            // Shuffle and pick 10
+            questions = allQuestions.sort(() => Math.random() - 0.5).slice(0, 10);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            newtStartTime = Date.now();
+
+            document.getElementById('newt-timer-area').classList.remove('hidden');
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const q = questions[currentQuestionIndex];
+            
+            document.getElementById('current-subject').innerHTML = q.subjectEmoji + ' ' + q.subjectName;
+            
+            // Show difficulty label instead of just stars
+            const diffInfo = difficultyLabels[q.difficulty] || difficultyLabels[1];
+            document.getElementById('current-difficulty').innerHTML = 
+                '<span class="difficulty-label ' + diffInfo.cls + '">' + diffInfo.text + '</span>';
+            
+            document.getElementById('current-score').textContent = score;
+            document.getElementById('question-counter').textContent = 
+                '\u7B2C ' + (currentQuestionIndex + 1) + ' \u9898 / \u5171 ' + questions.length + ' \u9898';
+            document.getElementById('progress-fill').style.width = 
+                ((currentQuestionIndex / questions.length) * 100) + '%';
+            document.getElementById('question-text').textContent = q.text;
+
+            var optionsHtml = '';
+            for (var i = 0; i < q.options.length; i++) {
+                optionsHtml += '<div class="option" onclick="selectOption(' + i + ')">' + q.options[i] + '</div>';
+            }
+            document.getElementById('options').innerHTML = optionsHtml;
+
+            document.getElementById('feedback').classList.add('hidden');
+            document.getElementById('next-btn').classList.add('hidden');
+
+            // Start timer in N.E.W.T. mode
+            if (isNewtMode) {
+                startTimer();
+            }
+        }
+
+        // === N.E.W.T. Timer ===
+        function startTimer() {
+            timeRemaining = 15;
+            questionStartTime = Date.now();
+            var timerBar = document.getElementById('timer-bar');
+            var timerText = document.getElementById('timer-text');
+            
+            // Reset bar
+            timerBar.classList.remove('running', 'warning', 'stopped');
+            timerBar.style.transform = 'scaleX(1)';
+            timerText.textContent = '\u5269\u4F59 15 \u79D2';
+            timerText.classList.remove('urgent');
+            
+            // Force reflow then start animation
+            void timerBar.offsetWidth;
+            timerBar.classList.add('running');
+
+            // Clear old timers
+            if (timerInterval) clearInterval(timerInterval);
+            if (timerTimeout) clearTimeout(timerTimeout);
+
+            timerInterval = setInterval(function() {
+                var elapsed = (Date.now() - questionStartTime) / 1000;
+                timeRemaining = Math.max(0, 15 - elapsed);
+                timerText.textContent = '\u5269\u4F59 ' + Math.ceil(timeRemaining) + ' \u79D2';
+                if (timeRemaining <= 5) {
+                    timerText.classList.add('urgent');
+                    timerBar.classList.add('warning');
+                    if (Math.ceil(timeRemaining) > 0) HPS.play('tick');
+                }
+            }, 200);
+
+            timerTimeout = setTimeout(function() {
+                if (!answered) {
+                    // Time's up — treat as wrong
+                    handleTimeout();
+                }
+            }, 15000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            if (timerTimeout) { clearTimeout(timerTimeout); timerTimeout = null; }
+            var timerBar = document.getElementById('timer-bar');
+            timerBar.classList.add('stopped');
+        }
+
+        function handleTimeout() {
+            HPS.play('warning');
+            answered = true;
+            stopTimer();
+            
+            var q = questions[currentQuestionIndex];
+            var options = document.querySelectorAll('.option');
+            
+            options.forEach(function(opt) { opt.classList.add('disabled'); });
+            options[q.correct].classList.add('show-correct');
+            
+            wrongCount++;
+            comboCount = 0;
+
+            // Track wrong answer (timeout)
+            wrongAnswers.push({
+                question: q.text,
+                yourAnswer: '(超时未答)',
+                correctAnswer: q.options[q.correct],
+                explanation: q.explanation
+            });
+
+            // Shake effect
+            var card = document.querySelector('.card');
+            card.classList.add('shake-screen');
+            setTimeout(function() { card.classList.remove('shake-screen'); }, 500);
+
+            document.getElementById('feedback').className = 'feedback wrong';
+            document.getElementById('feedback-header').innerHTML = '<svg class="inline-svg" viewBox="0 0 24 24" fill="#dc2626"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg> \u65F6\u95F4\u5230\uFF01';
+            document.getElementById('points-earned').textContent = '';
+            document.getElementById('explanation').innerHTML = '<strong>\u77E5\u8BC6\u70B9\uFF1A</strong>' + q.explanation;
+            document.getElementById('feedback').classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+            var nextText = currentQuestionIndex < questions.length - 1 ? '\u4E0B\u4E00\u9898 \u2192' : '\u67E5\u770B\u6210\u7EE9';
+            document.getElementById('next-btn').innerHTML = nextText;
+        }
+
+        // === Combo Visual Feedback ===
+        function showCombo(count) {
+            var comboEl = document.getElementById('combo-display');
+            var text = '';
+            if (count >= 5) {
+                var specials = ['Outstanding!', '\u5DEB\u5E08\u6C34\u5E73\uFF01', '\u795E\u4E4E\u5176\u795E\uFF01'];
+                text = count + 'x \u8FDE\u51FB\uFF01 ' + specials[Math.floor(Math.random() * specials.length)];
+            } else if (count >= 2) {
+                text = count + 'x \u8FDE\u51FB\uFF01';
+            }
+            if (!text) return;
+            
+            comboEl.textContent = text;
+            comboEl.classList.remove('show');
+            void comboEl.offsetWidth;
+            comboEl.classList.add('show');
+            setTimeout(function() { comboEl.classList.remove('show'); }, 1300);
+        }
+
+        function flashCorrect() {
+            var card = document.querySelector('.card');
+            card.classList.add('flash-correct');
+            setTimeout(function() { card.classList.remove('flash-correct'); }, 700);
+        }
+
+        function shakeWrong() {
+            var card = document.querySelector('.card');
+            card.classList.add('shake-screen');
+            setTimeout(function() { card.classList.remove('shake-screen'); }, 500);
+        }
+
+        function selectOption(index) {
+            if (answered) return;
+            answered = true;
+
+            if (isNewtMode) stopTimer();
+
+            const q = questions[currentQuestionIndex];
+            const options = document.querySelectorAll('.option');
+            const isCorrect = index === q.correct;
+
+            // Disable all options
+            options.forEach(opt => opt.classList.add('disabled'));
+
+            // Mark selected
+            if (isCorrect) {
+                HPS.play('success');
+                options[index].classList.add('correct');
+                correctCount++;
+                
+                // Base points: difficulty * 15, in N.E.W.T. mode difficulty matters more
+                let points = isNewtMode ? q.difficulty * 20 : q.difficulty * 15;
+                
+                // Combo logic
+                comboCount++;
+                if (comboCount > maxCombo) maxCombo = comboCount;
+                
+                let bonusMultiplier = 0;
+                if (comboCount >= 5) bonusMultiplier = 2.0;
+                else if (comboCount >= 3) bonusMultiplier = 1.0;
+                else if (comboCount >= 2) bonusMultiplier = 0.5;
+                
+                let bonusPoints = Math.round(points * bonusMultiplier);
+                totalBonusPoints += bonusPoints;
+                points += bonusPoints;
+                
+                score += points;
+                document.getElementById('current-score').textContent = score;
+                
+                // Visual feedback
+                flashCorrect();
+                if (comboCount >= 2) { showCombo(comboCount); HPS.play('coin'); }
+                
+                document.getElementById('feedback').className = 'feedback correct';
+                var headerText = '<svg class="inline-svg" viewBox="0 0 24 24" fill="#22c55e"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg> \u6B63\u786E\uFF01\u592A\u68D2\u4E86\uFF01';
+                document.getElementById('feedback-header').innerHTML = headerText;
+                var pointsText = '+' + (points - bonusPoints) + ' \u5206';
+                if (bonusPoints > 0) {
+                    pointsText += '  (+' + bonusPoints + ' \u8FDE\u51FB\u5956\u52B1)';
+                }
+                document.getElementById('points-earned').textContent = pointsText;
+            } else {
+                HPS.play('error');
+                options[index].classList.add('wrong');
+                options[q.correct].classList.add('show-correct');
+                wrongCount++;
+                comboCount = 0;
+                
+                // Track wrong answer
+                wrongAnswers.push({
+                    question: q.text,
+                    yourAnswer: q.options[index],
+                    correctAnswer: q.options[q.correct],
+                    explanation: q.explanation
+                });
+                
+                // Visual feedback
+                shakeWrong();
+                
+                document.getElementById('feedback').className = 'feedback wrong';
+                document.getElementById('feedback-header').innerHTML = '<svg class="inline-svg" viewBox="0 0 24 24" fill="#dc2626"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg> \u4E0D\u5BF9\u54E6\uFF0C\u6B63\u786E\u7B54\u6848\u662F\u4E0A\u9762\u9AD8\u4EAE\u7684\u90A3\u4E2A';
+                document.getElementById('points-earned').textContent = '';
+            }
+
+            document.getElementById('explanation').innerHTML = '<strong><svg class="inline-svg" viewBox="0 0 24 24" fill="#fbbf24"><path d="M12 2C8.13 2 5 5.13 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.87-3.13-7-7-7zm-2 15v1h4v-1H10zm0 2v1h4v-1H10z"/></svg> \u77E5\u8BC6\u70B9\uFF1A</strong>' + q.explanation;
+            document.getElementById('feedback').classList.remove('hidden');
+            document.getElementById('next-btn').classList.remove('hidden');
+            var nextBtnText = currentQuestionIndex < questions.length - 1 ? '\u4E0B\u4E00\u9898 \u2192' : '\u67E5\u770B\u6210\u7EE9';
+            document.getElementById('next-btn').innerHTML = nextBtnText;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            if (isNewtMode) stopTimer();
+            
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            document.getElementById('progress-fill').style.width = '100%';
+            document.getElementById('newt-timer-area').classList.add('hidden');
+
+            document.getElementById('final-score').textContent = score;
+            
+            // Save high score (compatible with existing)
+            var prevBest = parseInt(localStorage.getItem('hp_owlpost_best') || '0');
+            if (score > prevBest) localStorage.setItem('hp_owlpost_best', score);
+            localStorage.setItem('hp_owlpost_last', score);
+
+            document.getElementById('correct-count').textContent = correctCount;
+            document.getElementById('wrong-count').textContent = wrongCount;
+            document.getElementById('accuracy').textContent = 
+                Math.round((correctCount / questions.length) * 100) + '%';
+
+            // N.E.W.T. specific results
+            var newtExtra = document.getElementById('newt-results-extra');
+            if (isNewtMode) {
+                newtExtra.classList.remove('hidden');
+                document.getElementById('newt-max-combo').textContent = maxCombo;
+                var totalTime = Math.round((Date.now() - newtStartTime) / 1000);
+                document.getElementById('newt-time-used').textContent = totalTime + 's';
+                document.getElementById('newt-bonus-points').textContent = '+' + totalBonusPoints;
+                
+                // Save N.E.W.T. best
+                var newtBest = parseInt(localStorage.getItem('hp_owl_newt_best') || '0');
+                var isNewRecord = score > newtBest;
+                if (isNewRecord) {
+                    localStorage.setItem('hp_owl_newt_best', score);
+                    newtBest = score;
+                }
+                document.getElementById('newt-best-display').textContent = 
+                    (isNewRecord ? '* \u65B0\u7EAA\u5F55\uFF01* ' : '') + 'N.E.W.T. \u6700\u9AD8\u5206\uFF1A' + newtBest;
+            } else {
+                newtExtra.classList.add('hidden');
+            }
+
+            // Show review button if there are wrong answers
+            var reviewBtn = document.getElementById('review-btn');
+            var reviewSection = document.getElementById('review-section');
+            reviewSection.classList.add('hidden');
+            reviewSection.innerHTML = '';
+            if (wrongAnswers.length > 0) {
+                reviewBtn.classList.remove('hidden');
+            } else {
+                reviewBtn.classList.add('hidden');
+            }
+
+            // Determine grade
+            let grade, gradeName, message;
+            if (isNewtMode) {
+                // N.E.W.T. has higher thresholds
+                if (score >= 350) {
+                    grade = 'O'; gradeName = 'Outstanding\uFF08\u6770\u51FA\uFF09';
+                    message = '\u4F0F\u5730\u9B54\u90FD\u4F1A\u5BF9\u4F60\u523E\u76EE\u76F8\u770B\uFF01\u4F60\u662F\u771F\u6B63\u7684\u5DEB\u5E08\u5927\u5E08\uFF01';
+                } else if (score >= 250) {
+                    grade = 'E'; gradeName = 'Exceeds Expectations\uFF08\u8D85\u51FA\u9884\u671F\uFF09';
+                    message = '\u90D3\u5E03\u5229\u591A\u4F1A\u4EE5\u4F60\u4E3A\u8363\uFF01\u975E\u5E38\u51FA\u8272\u7684 N.E.W.T. \u6210\u7EE9\uFF01';
+                } else if (score >= 150) {
+                    grade = 'A'; gradeName = 'Acceptable\uFF08\u53CA\u683C\uFF09';
+                    message = '\u901A\u8FC7\u4E86 N.E.W.T.\uFF01\u7EE7\u7EED\u52AA\u529B\uFF0C\u5411\u66F4\u9AD8\u7B49\u7EA7\u51B2\u523A\uFF01';
+                } else if (score >= 80) {
+                    grade = 'P'; gradeName = 'Poor\uFF08\u8F83\u5DEE\uFF09';
+                    message = 'N.E.W.T. \u6BD5\u7ADF\u662F\u6700\u96BE\u7684\u8003\u8BD5\uFF0C\u518D\u8BD5\u8BD5\uFF01';
+                } else if (score >= 40) {
+                    grade = 'D'; gradeName = 'Dreadful\uFF08\u7CDF\u7CD5\uFF09';
+                    message = '\u522B\u7076\u5FC3\uFF0C\u8FDE\u8D6B\u654F\u9ED1\u9ED1\u4E5F\u662F\u82E6\u7EC3\u51FA\u6765\u7684\uFF01';
+                } else {
+                    grade = 'T'; gradeName = 'Troll\uFF08\u5DE8\u602A\uFF09';
+                    message = '\u5148\u53BB\u666E\u901A\u6A21\u5F0F\u7EC3\u7EC3\uFF0C\u518D\u6765\u6311\u6218 N.E.W.T.\uFF01';
+                }
+            } else {
+                if (score >= 200) {
+                    grade = 'O'; gradeName = 'Outstanding\uFF08\u6770\u51FA\uFF09';
+                    message = '\u9EA6\u683C\u6559\u6388\u4F1A\u975E\u5E38\u9A84\u50B2\uFF01\u4F60\u5C55\u73B0\u4E86\u5353\u8D8A\u7684\u77E5\u8BC6\u6C34\u5E73\uFF01';
+                } else if (score >= 150) {
+                    grade = 'E'; gradeName = 'Exceeds Expectations\uFF08\u8D85\u51FA\u9884\u671F\uFF09';
+                    message = '\u975E\u5E38\u51FA\u8272\uFF01\u4F60\u7684\u8868\u73B0\u8D85\u8D8A\u4E86\u666E\u901A\u5DEB\u5E08\u7684\u6C34\u5E73\uFF01';
+                } else if (score >= 100) {
+                    grade = 'A'; gradeName = 'Acceptable\uFF08\u53CA\u683C\uFF09';
+                    message = '\u901A\u8FC7\u4E86\uFF01\u7EE7\u7EED\u52AA\u529B\uFF0C\u4F60\u4E00\u5B9A\u80FD\u505A\u5F97\u66F4\u597D\uFF01';
+                } else if (score >= 60) {
+                    grade = 'P'; gradeName = 'Poor\uFF08\u8F83\u5DEE\uFF09';
+                    message = '\u8FD8\u9700\u8981\u66F4\u591A\u7EC3\u4E60\uFF0C\u4F46\u522B\u7070\u5FC3\u2014\u2014\u8FDE Harry \u7684 OWL \u6210\u7EE9\u4E5F\u4E0D\u662F\u5168 O\uFF01';
+                } else if (score >= 30) {
+                    grade = 'D'; gradeName = 'Dreadful\uFF08\u7CDF\u7CD5\uFF09';
+                    message = '\u8FD9\u6B21\u4E0D\u592A\u7406\u60F3\uFF0C\u4F46\u6BCF\u4E2A\u4F1F\u5927\u7684\u5DEB\u5E08\u90FD\u4ECE\u5931\u8D25\u4E2D\u5B66\u4E60\uFF01';
+                } else {
+                    grade = 'T'; gradeName = 'Troll\uFF08\u5DE8\u602A\uFF09';
+                    message = '\u55EF...\u81F3\u5C11\u4F60\u6765\u8003\u8BD5\u4E86\uFF01\u8BD5\u8BD5\u5176\u4ED6\u79D1\u76EE\uFF1F';
+                }
+            }
+
+            document.getElementById('owl-grade').className = 'owl-grade grade-' + grade;
+            document.getElementById('grade-letter').textContent = grade;
+            document.getElementById('grade-name').textContent = gradeName;
+            document.getElementById('grade-message').textContent = message;
+
+            // Play grade sound
+            if (grade === 'O') HPS.play('grade_o');
+            else if (grade === 'E') HPS.play('grade_e');
+            else if (grade === 'A') HPS.play('grade_a');
+            else HPS.play('grade_fail');
+        }
+
+        // === Wrong Answer Review ===
+        function toggleReview() {
+            var section = document.getElementById('review-section');
+            if (!section.classList.contains('hidden')) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            var html = '<h3 style="margin-bottom: 15px; color: #5c3317;">\u9519\u9898\u56DE\u987E (' + wrongAnswers.length + ' \u9898)</h3>';
+            wrongAnswers.forEach(function(item, idx) {
+                html += '<div class="review-item">';
+                html += '<div class="review-question">' + (idx + 1) + '. ' + item.question + '</div>';
+                html += '<div class="review-your-answer">\u4F60\u7684\u7B54\u6848\uFF1A' + item.yourAnswer + '</div>';
+                html += '<div class="review-correct-answer">\u6B63\u786E\u7B54\u6848\uFF1A' + item.correctAnswer + '</div>';
+                html += '<div class="review-explanation">' + item.explanation + '</div>';
+                html += '</div>';
+            });
+            
+            section.innerHTML = html;
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function restart() {
+            document.getElementById('results-screen').classList.add('hidden');
+            document.getElementById('review-section').classList.add('hidden');
+            if (isNewtMode) {
+                startNewt();
+            } else {
+                startQuiz(currentSubject);
+            }
+        }
+
+        function backToMenu() {
+            if (isNewtMode) stopTimer();
+            isNewtMode = false;
+            document.getElementById('results-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('newt-timer-area').classList.add('hidden');
+            document.getElementById('review-section').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+        // Sound toggle
+        document.body.appendChild(HPS.createToggleBtn());
+    </script>
+</body>
+</html>

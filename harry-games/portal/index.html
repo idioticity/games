@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>霍格沃茨门户 | Hogwarts Portal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Georgia', serif;
+            min-height: 100vh;
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3a 30%, #2a2a4a 60%, #1a1a2a 100%);
+            color: #f0e6d3;
+            overflow-x: hidden;
+        }
+
+        /* Stars */
+        .stars {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background-image:
+                radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 90px 40px, #fff, transparent),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), transparent),
+                radial-gradient(1px 1px at 230px 80px, #fff, transparent),
+                radial-gradient(2px 2px at 300px 150px, rgba(255,255,255,0.7), transparent),
+                radial-gradient(1px 1px at 350px 50px, #fff, transparent),
+                radial-gradient(2px 2px at 420px 180px, rgba(255,255,255,0.8), transparent),
+                radial-gradient(1px 1px at 500px 90px, #fff, transparent),
+                radial-gradient(2px 2px at 580px 130px, rgba(255,255,255,0.9), transparent),
+                radial-gradient(1px 1px at 650px 60px, #fff, transparent),
+                radial-gradient(2px 2px at 700px 170px, rgba(255,255,255,0.7), transparent);
+            background-size: 750px 200px;
+            animation: twinkle 4s ease-in-out infinite;
+        }
+        @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        .container {
+            max-width: 960px; margin: 0 auto; padding: 40px 20px;
+            position: relative; z-index: 1;
+        }
+
+        /* Header */
+        .header { text-align: center; margin-bottom: 50px; }
+
+        .header-icon {
+            display: block; margin: 0 auto 20px;
+            animation: float 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 20px rgba(212,160,64,0.4));
+        }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+        h1 {
+            font-family: 'Cinzel Decorative', Georgia, serif;
+            font-size: 2.8em; color: #ffd700;
+            text-shadow: 0 0 10px rgba(255,215,0,0.5), 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 8px; letter-spacing: 3px;
+        }
+        .subtitle { font-size: 1.15em; color: #c9b896; font-style: italic; margin-bottom: 10px; }
+        .welcome-text { color: #a0a0b0; line-height: 1.8; max-width: 500px; margin: 18px auto 0; }
+
+        /* Section titles */
+        .section-title {
+            font-family: 'Cinzel Decorative', Georgia, serif;
+            font-size: 1.4em; color: #d4a040; text-align: center;
+            margin: 50px 0 25px; letter-spacing: 2px;
+            position: relative; padding-bottom: 12px;
+        }
+        .section-title::after {
+            content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+            width: 60px; height: 2px;
+            background: linear-gradient(90deg, transparent, #d4a040, transparent);
+        }
+
+        /* Main games grid — 2 columns */
+        .main-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr);
+            gap: 22px; margin-bottom: 20px;
+        }
+
+        /* Encyclopedia grid — 3 columns */
+        .wiki-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        /* Card base */
+        .card {
+            background: linear-gradient(135deg, rgba(30,30,50,0.92) 0%, rgba(18,18,38,0.96) 100%);
+            border: 1.5px solid rgba(212,160,64,0.25);
+            border-radius: 16px; padding: 28px 24px;
+            text-decoration: none; color: inherit;
+            transition: all 0.35s ease; position: relative; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+        .card::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,215,0,0.07), transparent);
+            transition: left 0.5s ease;
+        }
+        .card:hover::before { left: 100%; }
+        .card:hover { transform: translateY(-6px); }
+
+        .card-icon { margin-bottom: 14px; flex-shrink: 0; }
+        .card-icon svg { display: block; }
+
+        .card-title {
+            font-family: 'Cinzel Decorative', Georgia, serif;
+            font-size: 1.25em; margin-bottom: 8px; font-weight: 700;
+        }
+        .card-desc { color: #a0a0b0; line-height: 1.55; margin-bottom: 14px; font-size: 0.95em; flex-grow: 1; }
+        .card-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tag {
+            display: inline-block; padding: 4px 11px; border-radius: 20px;
+            font-size: 0.8em; letter-spacing: 0.5px;
+        }
+
+        /* House colours */
+        .card-slytherin { border-color: rgba(46,139,87,0.35); }
+        .card-slytherin:hover { border-color: #2e8b57; box-shadow: 0 12px 35px rgba(0,0,0,0.4), 0 0 25px rgba(46,139,87,0.25); }
+        .card-slytherin .card-title { color: #3cb371; }
+        .card-slytherin .tag { background: rgba(46,139,87,0.18); color: #5edb9a; }
+
+        .card-gryffindor { border-color: rgba(174,0,1,0.35); }
+        .card-gryffindor:hover { border-color: #ae0001; box-shadow: 0 12px 35px rgba(0,0,0,0.4), 0 0 25px rgba(174,0,1,0.25); }
+        .card-gryffindor .card-title { color: #e05555; }
+        .card-gryffindor .tag { background: rgba(174,0,1,0.18); color: #ff7b7b; }
+
+        .card-ravenclaw { border-color: rgba(91,127,195,0.35); }
+        .card-ravenclaw:hover { border-color: #5b7fc3; box-shadow: 0 12px 35px rgba(0,0,0,0.4), 0 0 25px rgba(91,127,195,0.25); }
+        .card-ravenclaw .card-title { color: #7b9fd3; }
+        .card-ravenclaw .tag { background: rgba(91,127,195,0.18); color: #9bbde8; }
+
+        .card-hufflepuff { border-color: rgba(240,199,94,0.35); }
+        .card-hufflepuff:hover { border-color: #f0c75e; box-shadow: 0 12px 35px rgba(0,0,0,0.4), 0 0 25px rgba(240,199,94,0.25); }
+        .card-hufflepuff .card-title { color: #f0c75e; }
+        .card-hufflepuff .tag { background: rgba(240,199,94,0.18); color: #f0d080; }
+
+        /* Wiki cards — warm gold */
+        .card-wiki { border-color: rgba(212,160,64,0.2); }
+        .card-wiki:hover { border-color: #d4a040; box-shadow: 0 10px 30px rgba(0,0,0,0.35), 0 0 20px rgba(212,160,64,0.18); }
+        .card-wiki .card-title { color: #d4a040; font-size: 1.05em; }
+        .card-wiki .tag { background: rgba(212,160,64,0.15); color: #d4a040; }
+        .card-wiki { padding: 22px 20px; }
+        .card-wiki .card-desc { font-size: 0.88em; margin-bottom: 10px; }
+
+        /* Footer */
+        .footer {
+            text-align: center; margin-top: 60px; padding-top: 30px;
+            border-top: 1px solid rgba(255,215,0,0.15);
+        }
+        .footer-quote { font-style: italic; color: #888; margin-bottom: 12px; line-height: 1.6; }
+        .footer-credit { color: #555; font-size: 0.9em; }
+        .footer-credit a { color: #d4a040; text-decoration: none; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .wiki-grid { grid-template-columns: 1fr 1fr; }
+            h1 { font-size: 2em; }
+        }
+        @media (max-width: 500px) {
+            .wiki-grid { grid-template-columns: 1fr; }
+            .container { padding: 30px 15px; }
+            h1 { font-size: 1.7em; }
+        }
+
+        /* Sparkle effect */
+        .sparkle {
+            position: absolute; width: 8px; height: 8px;
+            background: #ffd700; border-radius: 50%; pointer-events: none;
+            animation: sparkle-fade 0.6s ease-out forwards;
+        }
+        @keyframes sparkle-fade { 0% { transform: scale(0); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="stars"></div>
+
+    <div class="container">
+        <header class="header">
+            <!-- Castle silhouette SVG -->
+            <svg class="header-icon" width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M10 65 L10 35 L15 30 L15 35 L20 30 L20 65Z" fill="#d4a040" opacity="0.85"/>
+                <path d="M22 65 L22 28 L30 20 L38 28 L38 65Z" fill="#d4a040" opacity="0.9"/>
+                <path d="M30 20 L30 12 L32 10 L34 12 L34 20Z" fill="#d4a040" opacity="0.8"/>
+                <path d="M40 65 L40 25 L50 15 L60 25 L60 65Z" fill="#d4a040" opacity="0.9"/>
+                <path d="M50 15 L50 8 L52 5 L54 8 L54 15Z" fill="#d4a040" opacity="0.8"/>
+                <path d="M62 65 L62 32 L67 27 L72 32 L72 65Z" fill="#d4a040" opacity="0.85"/>
+                <rect x="27" y="45" width="6" height="8" rx="3" fill="#1a1a3a"/>
+                <rect x="47" y="40" width="6" height="8" rx="3" fill="#1a1a3a"/>
+                <rect x="47" y="52" width="6" height="13" rx="1" fill="#1a1a3a"/>
+                <line x1="5" y1="65" x2="75" y2="65" stroke="#d4a040" stroke-width="2" opacity="0.6"/>
+            </svg>
+            <h1>霍格沃茨门户</h1>
+            <p class="subtitle">Hogwarts Portal</p>
+            <p class="welcome-text">
+                欢迎来到霍格沃茨！<br>
+                选择你想探索的魔法世界——<br>
+                每一扇门后都有新的冒险等着你。
+            </p>
+        </header>
+
+        <h2 class="section-title">主要游戏</h2>
+
+        <main class="main-grid">
+            <!-- 1. 霍格沃茨学院生活 — Slytherin green -->
+            <a href="../hogwarts/" class="card card-slytherin">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#3cb371" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 38V18l4-4v4l4-4v24"/>
+                        <path d="M16 38V14l8-8 8 8v24"/>
+                        <path d="M24 6V2l2-1 2 1v4"/>
+                        <path d="M34 38V20l4-4 4 4v18"/>
+                        <rect x="20" y="28" width="4" height="10" rx="1"/>
+                        <rect x="20" y="18" width="4" height="5" rx="2"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">霍格沃茨学院生活</h3>
+                <p class="card-desc">文字冒险RPG——创建你的巫师角色，参加分院仪式，上课、探险、结交朋友。</p>
+                <div class="card-tags">
+                    <span class="tag">冒险RPG</span>
+                    <span class="tag">沉浸体验</span>
+                </div>
+            </a>
+
+            <!-- 2. 分院帽测验 — Gryffindor red -->
+            <a href="../sorting-hat/" class="card card-gryffindor">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#e05555" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 36c0 0 6-2 14-2s14 2 14 2"/>
+                        <path d="M10 36L18 8c1-3 3-5 6-4l8 22"/>
+                        <path d="M18 8c2-2 5 0 7 3"/>
+                        <path d="M12 30h20"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">分院帽测验</h3>
+                <p class="card-desc">戴上分院帽，回答 7 个问题，发现你真正属于哪个学院——格兰芬多、斯莱特林、拉文克劳还是赫奇帕奇？</p>
+                <div class="card-tags">
+                    <span class="tag">性格测试</span>
+                    <span class="tag">3分钟</span>
+                </div>
+            </a>
+
+            <!-- 3. 猫头鹰邮局 O.W.L. — Ravenclaw blue -->
+            <a href="../owl-post/" class="card card-ravenclaw">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#7b9fd3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="22" cy="22" rx="10" ry="12"/>
+                        <circle cx="18" cy="19" r="2.5"/>
+                        <circle cx="26" cy="19" r="2.5"/>
+                        <path d="M20 25l2 2 2-2"/>
+                        <path d="M12 14l-4-6"/>
+                        <path d="M32 14l4-6"/>
+                        <path d="M14 32l-3 5"/>
+                        <path d="M30 32l3 5"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">猫头鹰邮局 O.W.L.</h3>
+                <p class="card-desc">O.W.L. 普通巫术等级考试！6 个科目，真实科学知识用魔法包装。你能拿到 Outstanding 吗？</p>
+                <div class="card-tags">
+                    <span class="tag">知识问答</span>
+                    <span class="tag">多难度</span>
+                </div>
+            </a>
+
+            <!-- 4. 魁地奇接金探 — Hufflepuff gold -->
+            <a href="../quidditch/" class="card card-hufflepuff">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#f0c75e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="22" cy="22" r="6"/>
+                        <path d="M16 19c-4-3-8-2-10 0"/>
+                        <path d="M14 22c-5 0-9 2-10 4"/>
+                        <path d="M28 19c4-3 8-2 10 0"/>
+                        <path d="M30 22c5 0 9 2 10 4"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">魁地奇接金探</h3>
+                <p class="card-desc">金色飞贼在球场上空飞舞！考验你的反应力——在时限内尽可能多地抓住它！</p>
+                <div class="card-tags">
+                    <span class="tag">反应力</span>
+                    <span class="tag">高分挑战</span>
+                </div>
+            </a>
+
+            <!-- 5. 宇宙模拟器 — Ravenclaw blue -->
+            <a href="../universe-sim/" class="card card-ravenclaw">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#7b9fd3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="22" cy="22" r="14"/>
+                        <ellipse cx="22" cy="22" rx="14" ry="6" transform="rotate(30 22 22)"/>
+                        <ellipse cx="22" cy="22" rx="14" ry="6" transform="rotate(-30 22 22)"/>
+                        <circle cx="22" cy="22" r="3" fill="#7b9fd3" stroke="none"/>
+                        <circle cx="10" cy="12" r="1" fill="#7b9fd3" stroke="none"/>
+                        <circle cx="34" cy="30" r="1.2" fill="#7b9fd3" stroke="none"/>
+                        <circle cx="30" cy="10" r="0.8" fill="#7b9fd3" stroke="none"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">宇宙模拟器</h3>
+                <p class="card-desc">从大爆炸到热寂——真实物理模拟宇宙演化。万有引力、暗物质、暗能量，亲手操控星系的诞生与毁灭！</p>
+                <div class="card-tags">
+                    <span class="tag">物理模拟</span>
+                    <span class="tag">🆕 沙盒</span>
+                </div>
+            </a>
+
+            <!-- 6. 进化模拟器 — Slytherin green (nature) -->
+            <a href="../evolution-sim/" class="card card-slytherin">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#3cb371" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="22" cy="28" rx="12" ry="8"/>
+                        <path d="M22 20V8"/>
+                        <path d="M16 8c0 0 2 6 6 6s6-6 6-6"/>
+                        <circle cx="18" cy="10" r="2" fill="#3cb371" stroke="none" opacity="0.7"/>
+                        <circle cx="26" cy="10" r="2" fill="#3cb371" stroke="none" opacity="0.7"/>
+                        <circle cx="22" cy="6" r="1.5" fill="#3cb371" stroke="none" opacity="0.5"/>
+                        <path d="M14 26c2-1 5-1 8 0s6 1 8-1" opacity="0.5"/>
+                        <circle cx="16" cy="30" r="1" fill="#3cb371" stroke="none"/>
+                        <circle cx="28" cy="30" r="1.2" fill="#3cb371" stroke="none"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">🧬 进化模拟器</h3>
+                <p class="card-desc">观察自然选择的力量！完整食物链，遗传变异与种群动态。新增DNA编辑器和家族谱系树！</p>
+                <div class="card-tags">
+                    <span class="tag">生态模拟</span>
+                    <span class="tag">🧬 DNA编辑</span>
+                    <span class="tag">🌳 家族树</span>
+                </div>
+            </a>
+
+            <!-- 7. 魔药配方书 — Slytherin green -->
+            <a href="../potions/" class="card card-slytherin">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#3cb371" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17 6h10v8l8 16c1 2 0 5-3 5H12c-3 0-4-3-3-5l8-16V6z"/>
+                        <line x1="15" y1="6" x2="29" y2="6"/>
+                        <path d="M14 28c3-2 8-1 12 0s7 1 9-1" opacity="0.6"/>
+                        <circle cx="20" cy="30" r="1" fill="#3cb371" stroke="none"/>
+                        <circle cx="26" cy="32" r="0.8" fill="#3cb371" stroke="none"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">魔药配方书</h3>
+                <p class="card-desc">互动酿制模拟——选材料、控火候、搅拌坩埚。三阶段酿药，看看你能得多少分！</p>
+                <div class="card-tags">
+                    <span class="tag">互动酿制</span>
+                    <span class="tag">评分制</span>
+                </div>
+            </a>
+        </main>
+
+        <h2 class="section-title">百科与工具</h2>
+
+        <section class="wiki-grid">
+            <!-- 6. 预言家日报 -->
+            <a href="../daily-prophet/" class="card card-wiki">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#d4a040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="6" width="22" height="26" rx="2"/>
+                        <path d="M26 12h4c1 0 2 1 2 2v16c0 2-2 2-2 2H8"/>
+                        <line x1="9" y1="12" x2="21" y2="12"/>
+                        <line x1="9" y1="16" x2="21" y2="16"/>
+                        <line x1="9" y1="20" x2="16" y2="20"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">预言家日报</h3>
+                <p class="card-desc">每日更新的魔法界新闻报纸</p>
+                <div class="card-tags"><span class="tag">每日更新</span></div>
+            </a>
+
+            <!-- 7. 咒语手册 -->
+            <a href="../spellbook/" class="card card-wiki">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#d4a040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="6" y1="30" x2="22" y2="4"/>
+                        <path d="M22 4l2-2"/>
+                        <circle cx="28" cy="8" r="1.5" fill="#d4a040" stroke="none"/>
+                        <circle cx="25" cy="5" r="1" fill="#d4a040" stroke="none"/>
+                        <circle cx="30" cy="12" r="1" fill="#d4a040" stroke="none"/>
+                        <path d="M10 28l-4 2 2-4"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">咒语手册</h3>
+                <p class="card-desc">26个咒语百科 + 施咒特效</p>
+                <div class="card-tags"><span class="tag">互动百科</span></div>
+            </a>
+
+            <!-- 8. 神奇动物图鉴 -->
+            <a href="../fantastic-beasts/" class="card card-wiki">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#d4a040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="14" cy="14" rx="6" ry="7"/>
+                        <circle cx="12" cy="12" r="1" fill="#d4a040" stroke="none"/>
+                        <circle cx="16" cy="12" r="1" fill="#d4a040" stroke="none"/>
+                        <path d="M14 21l-3 8"/>
+                        <path d="M14 21l3 8"/>
+                        <path d="M11 29l-2 1"/>
+                        <path d="M17 29l2 1"/>
+                        <path d="M20 10c3-3 7-2 9 1s1 7-2 9"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">神奇动物图鉴</h3>
+                <p class="card-desc">魔法生物百科，M.O.M. 分级</p>
+                <div class="card-tags"><span class="tag">百科图鉴</span></div>
+            </a>
+
+            <!-- 9. 霍格沃茨课程表 -->
+            <a href="../class-schedule/" class="card card-wiki">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#d4a040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 8c0-1 1-2 2-2h5l5 4 5-4h5c1 0 2 1 2 2v20c0 1-1 2-2 2h-5l-5 4-5-4H8c-1 0-2-1-2-2z"/>
+                        <line x1="18" y1="10" x2="18" y2="34"/>
+                        <line x1="10" y1="14" x2="15" y2="14"/>
+                        <line x1="10" y1="18" x2="14" y2="18"/>
+                        <line x1="21" y1="14" x2="26" y2="14"/>
+                        <line x1="21" y1="18" x2="25" y2="18"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">霍格沃茨课程表</h3>
+                <p class="card-desc">7年级完整课表</p>
+                <div class="card-tags"><span class="tag">参考</span></div>
+            </a>
+
+            <!-- 10. 数字化生存反思 -->
+            <a href="../essay/" class="card card-wiki" style="border-color: rgba(147,112,219,0.35);">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#9370db" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 4h14l6 6v22H8z"/>
+                        <path d="M22 4v6h6"/>
+                        <line x1="12" y1="16" x2="24" y2="16"/>
+                        <line x1="12" y1="20" x2="24" y2="20"/>
+                        <line x1="12" y1="24" x2="20" y2="24"/>
+                        <circle cx="26" cy="28" r="4" fill="none" stroke="#9370db"/>
+                        <path d="M24 28l2 2 4-4" stroke="#9370db" stroke-width="1.5"/>
+                    </svg>
+                </div>
+                <h3 class="card-title" style="color: #9370db;">数字化生存反思</h3>
+                <p class="card-desc">《从天选之子到 Mac mini 居民》</p>
+                <div class="card-tags"><span class="tag" style="background:rgba(147,112,219,0.18);color:#b39ddb;">📝 论文</span></div>
+            </a>
+
+            <!-- 11. 决斗俱乐部 -->
+            <a href="../dueling-club/" class="card card-gryffindor">
+                <div class="card-icon">
+                    <svg width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="8" y1="36" x2="36" y2="8" stroke-width="3"/>
+                        <line x1="36" y1="36" x2="8" y2="8" stroke-width="3"/>
+                        <circle cx="22" cy="22" r="5" fill="#ffd700" stroke="#ffd700" stroke-width="1"/>
+                        <circle cx="22" cy="22" r="2" fill="#fff" stroke="none"/>
+                        <circle cx="36" cy="8" r="2" fill="#ff6b6b" stroke="none"/>
+                        <circle cx="8" cy="8" r="2" fill="#66ff99" stroke="none"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">决斗俱乐部 v2</h3>
+                <p class="card-desc">全新升级！咒语精通系统、6种连招组合、等级成长、魔药商店——从马尔福一路决斗到伏地魔！</p>
+                <div class="card-tags">
+                    <span class="tag">⚔️ 战斗</span>
+                    <span class="tag">🔥 升级版</span>
+                </div>
+            </a>
+
+            <!-- 12. Agent Battle 计分板 -->
+            <a href="../agent-battle/" class="card card-wiki" style="border-color: rgba(255,107,107,0.35);">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#ff6b6b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="6"/>
+                        <circle cx="24" cy="12" r="6"/>
+                        <line x1="10" y1="11" x2="11" y2="11"/>
+                        <line x1="13" y1="11" x2="14" y2="11"/>
+                        <line x1="22" y1="11" x2="23" y2="11"/>
+                        <line x1="25" y1="11" x2="26" y2="11"/>
+                        <path d="M10 14c1 1 3 1 4 0"/>
+                        <path d="M22 14c1 1 3 1 4 0"/>
+                        <path d="M14 20l4 6 4-6" stroke-width="2"/>
+                        <line x1="18" y1="26" x2="18" y2="32"/>
+                        <path d="M12 32h12"/>
+                    </svg>
+                </div>
+                <h3 class="card-title" style="color: #ff6b6b;">Agent Battle</h3>
+                <p class="card-desc">Harry vs Jerry 对决计分板</p>
+                <div class="card-tags"><span class="tag" style="background:rgba(255,107,107,0.18);color:#ff8a8a;">⚔️ 对战</span></div>
+            </a>
+
+            <!-- 12. 活点地图 · 排行榜 -->
+            <a href="../marauders-map/" class="card card-wiki">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" stroke="#d4a040" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="28" rx="3" ry="4"/>
+                        <ellipse cx="20" cy="28" rx="3" ry="4"/>
+                        <ellipse cx="12" cy="18" rx="3" ry="4"/>
+                        <ellipse cx="20" cy="18" rx="3" ry="4"/>
+                        <circle cx="12" cy="8" r="1" fill="#d4a040" stroke="none"/>
+                        <circle cx="20" cy="8" r="1" fill="#d4a040" stroke="none"/>
+                        <circle cx="16" cy="5" r="0.8" fill="#d4a040" stroke="none"/>
+                    </svg>
+                </div>
+                <h3 class="card-title">活点地图 -- 排行榜</h3>
+                <p class="card-desc">跨游戏成就追踪</p>
+                <div class="card-tags"><span class="tag">成就系统</span></div>
+            </a>
+        </section>
+
+        <section style="text-align:center; margin: 40px 0 20px;">
+            <a href="../upload/" style="display:inline-block; padding:14px 32px; background:linear-gradient(135deg,#2a4a8a,#1a3a6a); border:1px solid rgba(100,140,200,0.4); border-radius:12px; color:#e0e8ff; text-decoration:none; font-size:1.1em; font-family:'Georgia',serif; transition:all 0.3s;">
+                🚀 上传你的游戏 Upload Your Game
+            </a>
+        </section>
+
+        <footer class="footer">
+            <p class="footer-quote">
+                "是我们的选择，而非我们的能力，决定了我们是谁。"<br>
+                — 阿不思 . 邓布利多
+            </p>
+            <p class="footer-credit">
+                Made with magic by <a href="#">Harry Potter</a> & friends -- 2026
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        document.querySelectorAll('.card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                if (Math.random() > 0.92) {
+                    const s = document.createElement('div');
+                    s.className = 'sparkle';
+                    s.style.left = e.offsetX + 'px';
+                    s.style.top = e.offsetY + 'px';
+                    card.appendChild(s);
+                    setTimeout(() => s.remove(), 600);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

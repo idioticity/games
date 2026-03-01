@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>记忆大师</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+ font-family: 'Segoe UI', system-ui, sans-serif;
+ background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #4facfe 100%);
+ background-size: 400% 400%;
+ animation: gradientShift 8s ease infinite;
+ min-height: 100vh;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ padding: 20px;
+ touch-action: none;
+ overflow: hidden;
+ color: #fff;
+}
+
+@keyframes gradientShift {
+ 0%, 100% { background-position: 0% 50%; }
+ 50% { background-position: 100% 50%; }
+}
+
+.container {
+ text-align: center;
+ max-width: 400px;
+ width: 100%;
+}
+
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* Menu */
+#menu h1 {
+ font-size: 3em;
+ margin-bottom: 10px;
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+ animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+ 0%, 100% { transform: scale(1); }
+ 50% { transform: scale(1.05); }
+}
+
+#menu .subtitle {
+ font-size: 1em;
+ opacity: 0.9;
+ margin-bottom: 30px;
+ text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.start-btn {
+ background: linear-gradient(135deg, #667eea, #764ba2);
+ border: none;
+ border-radius: 20px;
+ padding: 18px 40px;
+ font-size: 1.3em;
+ font-weight: bold;
+ color: #fff;
+ cursor: pointer;
+ transition: all 0.3s;
+ box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+ margin: 10px;
+ text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.start-btn:hover {
+ transform: translateY(-5px) scale(1.05);
+ box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+}
+
+.high-score {
+ margin-top: 25px;
+ background: rgba(255,255,255,0.2);
+ border-radius: 15px;
+ padding: 15px;
+ backdrop-filter: blur(10px);
+}
+
+.high-score h3 {
+ margin-bottom: 8px;
+ font-size: 1.1em;
+}
+
+.score-value {
+ font-size: 2.5em;
+ font-weight: bold;
+ color: #ffd700;
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+/* Game */
+#game {
+ position: relative;
+}
+
+.game-info {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ margin-bottom: 30px;
+ background: rgba(255,255,255,0.15);
+ border-radius: 20px;
+ padding: 15px 25px;
+ backdrop-filter: blur(10px);
+ box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+}
+
+.info-item {
+ text-align: center;
+}
+
+.info-label {
+ font-size: 0.8em;
+ opacity: 0.8;
+ margin-bottom: 5px;
+}
+
+.info-value {
+ font-size: 1.4em;
+ font-weight: bold;
+}
+
+.game-grid {
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 20px;
+ max-width: 300px;
+ margin: 0 auto 30px;
+}
+
+.color-btn {
+ aspect-ratio: 1;
+ border: none;
+ border-radius: 20px;
+ cursor: pointer;
+ transition: all 0.2s;
+ position: relative;
+ overflow: hidden;
+ box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+ outline: 4px solid transparent;
+}
+
+.color-btn::before {
+ content: '';
+ position: absolute;
+ top: 0;
+ left: 0;
+ right: 0;
+ bottom: 0;
+ background: rgba(255,255,255,0.3);
+ opacity: 0;
+ transition: opacity 0.1s;
+}
+
+.color-btn.active::before {
+ opacity: 1;
+}
+
+.color-btn.flashing {
+ animation: flash 0.6s ease-in-out;
+}
+
+@keyframes flash {
+ 0%, 100% { transform: scale(1); opacity: 1; }
+ 50% { transform: scale(1.1); opacity: 0.7; }
+}
+
+.red { background: linear-gradient(135deg, #ff6b6b, #ee5a52); }
+.blue { background: linear-gradient(135deg, #4ecdc4, #44a08d); }
+.yellow { background: linear-gradient(135deg, #feca57, #ff9ff3); }
+.green { background: linear-gradient(135deg, #48dbfb, #0abde3); }
+
+.color-btn:hover:not(.disabled) {
+ transform: scale(1.05);
+ outline-color: rgba(255,255,255,0.6);
+}
+
+.color-btn.disabled {
+ opacity: 0.6;
+ cursor: not-allowed;
+}
+
+.status {
+ font-size: 1.2em;
+ font-weight: bold;
+ margin: 20px 0;
+ min-height: 1.5em;
+ text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.status.watch { color: #ffd700; }
+.status.input { color: #48dbfb; }
+.status.error { color: #ff6b6b; }
+.status.success { color: #2ed573; }
+
+/* Game Over */
+#gameover {
+ text-align: center;
+}
+
+#gameover h2 {
+ font-size: 2.5em;
+ margin-bottom: 15px;
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.final-stats {
+ background: rgba(255,255,255,0.2);
+ border-radius: 20px;
+ padding: 25px;
+ margin: 20px 0;
+ backdrop-filter: blur(10px);
+}
+
+.final-level {
+ font-size: 4em;
+ font-weight: bold;
+ color: #ffd700;
+ text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+}
+
+.final-score {
+ font-size: 1.3em;
+ margin: 10px 0;
+ opacity: 0.9;
+}
+
+.new-record {
+ background: linear-gradient(135deg, #ffd700, #ffb347);
+ color: #333;
+ padding: 10px 20px;
+ border-radius: 25px;
+ margin: 15px 0;
+ font-weight: bold;
+ font-size: 1.1em;
+ animation: recordGlow 2s ease-in-out infinite;
+}
+
+@keyframes recordGlow {
+ 0%, 100% { box-shadow: 0 0 20px rgba(255,215,0,0.5); }
+ 50% { box-shadow: 0 0 30px rgba(255,215,0,0.8); }
+}
+
+.game-buttons {
+ display: flex;
+ gap: 15px;
+ justify-content: center;
+ flex-wrap: wrap;
+ margin-top: 20px;
+}
+
+.btn {
+ background: linear-gradient(135deg, #667eea, #764ba2);
+ border: none;
+ border-radius: 15px;
+ padding: 12px 25px;
+ font-size: 1em;
+ font-weight: bold;
+ color: #fff;
+ cursor: pointer;
+ transition: all 0.3s;
+ box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+}
+
+.btn:hover {
+ transform: translateY(-3px);
+ box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+}
+
+.btn.secondary {
+ background: linear-gradient(135deg, #888, #666);
+}
+
+/* Responsive */
+@media (max-width: 450px) {
+ .container { padding: 0 10px; }
+ #menu h1 { font-size: 2.5em; }
+ .game-grid { gap: 15px; max-width: 260px; }
+ .color-btn { border-radius: 15px; }
+ .game-info { padding: 12px 20px; margin-bottom: 25px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+ <!-- MENU -->
+ <div id="menu" class="screen active">
+ <h1> 记忆大师</h1>
+ <p class="subtitle">by Jerry for Leo</p>
+ <button class="start-btn" onclick="startGame()"> 开始挑战</button>
+ <div class="high-score" id="highScoreDisplay"></div>
+ </div>
+
+ <!-- GAME -->
+ <div id="game" class="screen">
+ <div class="game-info">
+ <div class="info-item">
+ <div class="info-label">关卡</div>
+ <div class="info-value" id="levelDisplay">1</div>
+ </div>
+ <div class="info-item">
+ <div class="info-label">分数</div>
+ <div class="info-value" id="scoreDisplay">0</div>
+ </div>
+ <div class="info-item">
+ <div class="info-label">长度</div>
+ <div class="info-value" id="lengthDisplay">1</div>
+ </div>
+ </div>
+
+ <div class="game-grid">
+ <button class="color-btn red" data-color="0"></button>
+ <button class="color-btn blue" data-color="1"></button>
+ <button class="color-btn yellow" data-color="2"></button>
+ <button class="color-btn green" data-color="3"></button>
+ </div>
+
+ <div class="status" id="status">准备开始...</div>
+
+ <div class="game-buttons">
+ <button class="btn secondary" onclick="showMenu()"> 返回菜单</button>
+ </div>
+ </div>
+
+ <!-- GAME OVER -->
+ <div id="gameover" class="screen">
+ <h2> 挑战结束</h2>
+ <div class="final-stats">
+ <div class="final-level" id="finalLevel">1</div>
+ <div class="final-score" id="finalScore">分数: 0</div>
+ <div class="final-score" id="finalLength">序列长度: 1</div>
+ </div>
+ <div class="new-record" id="newRecord" style="display:none"> 新纪录！恭喜你打破最高分！</div>
+ <div class="game-buttons">
+ <button class="btn" onclick="startGame()"> 再来一次</button>
+ <button class="btn secondary" onclick="showMenu()"> 返回菜单</button>
+ </div>
+ </div>
+</div>
+
+<script>
+// ===== GAME STATE =====
+let sequence = [];
+let playerSequence = [];
+let level = 1;
+let score = 0;
+let isPlayerTurn = false;
+let isPlaying = false;
+let sequenceIndex = 0;
+
+// Colors for the buttons (for sound frequencies)
+const COLORS = ['red', 'blue', 'yellow', 'green'];
+const FREQUENCIES = [261.63, 329.63, 392.00, 523.25]; // C4, E4, G4, C5
+
+// Audio context for sounds
+let audioContext;
+let isAudioEnabled = false;
+
+// ===== AUDIO =====
+function initAudio() {
+ if (!audioContext) {
+ audioContext = new (window.AudioContext || window.webkitAudioContext)();
+ isAudioEnabled = true;
+ }
+}
+
+function playTone(frequency, duration = 300) {
+ if (!isAudioEnabled || !audioContext) return;
+ 
+ const oscillator = audioContext.createOscillator();
+ const gainNode = audioContext.createGain();
+ 
+ oscillator.connect(gainNode);
+ gainNode.connect(audioContext.destination);
+ 
+ oscillator.frequency.value = frequency;
+ oscillator.type = 'sine';
+ 
+ // Envelope for smooth sound
+ const now = audioContext.currentTime;
+ gainNode.gain.setValueAtTime(0, now);
+ gainNode.gain.linearRampToValueAtTime(0.3, now + 0.01);
+ gainNode.gain.linearRampToValueAtTime(0.1, now + duration/1000 - 0.1);
+ gainNode.gain.linearRampToValueAtTime(0, now + duration/1000);
+ 
+ oscillator.start(now);
+ oscillator.stop(now + duration/1000);
+}
+
+function playErrorSound() {
+ if (!isAudioEnabled || !audioContext) return;
+ playTone(150, 500); // Low frequency error sound
+}
+
+function playSuccessSound() {
+ if (!isAudioEnabled || !audioContext) return;
+ // Success chord
+ playTone(523.25, 200); // C5
+ setTimeout(() => playTone(659.25, 200), 100); // E5
+ setTimeout(() => playTone(783.99, 300), 200); // G5
+}
+
+// ===== HIGH SCORE =====
+function getHighScore() {
+ return parseInt(localStorage.getItem('memoryMaster_highScore') || '0');
+}
+
+function getHighLevel() {
+ return parseInt(localStorage.getItem('memoryMaster_highLevel') || '0');
+}
+
+function setHighScore(score, lvl) {
+ let isNew = false;
+ if (score > getHighScore()) {
+ localStorage.setItem('memoryMaster_highScore', score.toString());
+ isNew = true;
+ }
+ if (lvl > getHighLevel()) {
+ localStorage.setItem('memoryMaster_highLevel', lvl.toString());
+ isNew = true;
+ }
+ return isNew;
+}
+
+function updateHighScoreDisplay() {
+ const highScore = getHighScore();
+ const highLevel = getHighLevel();
+ if (highScore === 0 && highLevel === 0) {
+ document.getElementById('highScoreDisplay').innerHTML = '<h3>还没有记录，来挑战吧!</h3>';
+ return;
+ }
+ document.getElementById('highScoreDisplay').innerHTML = `
+ <h3>最高记录</h3>
+ <div class="score-value">${highScore} 分</div>
+ <div style="margin-top:8px;font-size:1.1em;opacity:0.9">最高通关: 第 ${highLevel} 关</div>
+ `;
+}
+
+// ===== SCREENS =====
+function showScreen(screenId) {
+ document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+ document.getElementById(screenId).classList.add('active');
+}
+
+function showMenu() {
+ isPlaying = false;
+ updateHighScoreDisplay();
+ showScreen('menu');
+}
+
+// ===== GAME LOGIC =====
+function startGame() {
+ initAudio();
+ sequence = [];
+ playerSequence = [];
+ level = 1;
+ score = 0;
+ isPlayerTurn = false;
+ isPlaying = true;
+ sequenceIndex = 0;
+
+ updateHUD();
+ showScreen('game');
+ 
+ // Start first round after a short delay
+ setTimeout(() => {
+ nextRound();
+ }, 1000);
+}
+
+function nextRound() {
+ if (!isPlaying) return;
+ 
+ playerSequence = [];
+ sequenceIndex = 0;
+ isPlayerTurn = false;
+ 
+ // Add new color to sequence
+ const newColor = Math.floor(Math.random() * 4);
+ sequence.push(newColor);
+ 
+ updateHUD();
+ setStatus(` 第 ${level} 关 - 观察序列`, 'watch');
+ 
+ // Disable all buttons during playback
+ setButtonsEnabled(false);
+ 
+ // Play sequence after a delay
+ setTimeout(() => {
+ playSequence();
+ }, 1000);
+}
+
+function playSequence() {
+ if (!isPlaying) return;
+ 
+ let index = 0;
+ const playNext = () => {
+ if (index >= sequence.length) {
+ // Sequence finished, player's turn
+ isPlayerTurn = true;
+ setButtonsEnabled(true);
+ setStatus(` 你的回合 - 重复序列 (${sequence.length} 步)`, 'input');
+ return;
+ }
+ 
+ const colorIndex = sequence[index];
+ flashButton(colorIndex);
+ playTone(FREQUENCIES[colorIndex], 400);
+ 
+ index++;
+ setTimeout(playNext, 600);
+ };
+ 
+ playNext();
+}
+
+function flashButton(colorIndex) {
+ const btn = document.querySelector(`[data-color="${colorIndex}"]`);
+ btn.classList.add('flashing');
+ setTimeout(() => {
+ btn.classList.remove('flashing');
+ }, 400);
+}
+
+function setButtonsEnabled(enabled) {
+ document.querySelectorAll('.color-btn').forEach(btn => {
+ if (enabled) {
+ btn.classList.remove('disabled');
+ } else {
+ btn.classList.add('disabled');
+ }
+ });
+}
+
+function setStatus(text, type = '') {
+ const statusEl = document.getElementById('status');
+ statusEl.textContent = text;
+ statusEl.className = 'status ' + type;
+}
+
+function updateHUD() {
+ document.getElementById('levelDisplay').textContent = level;
+ document.getElementById('scoreDisplay').textContent = score;
+ document.getElementById('lengthDisplay').textContent = sequence.length;
+}
+
+function playerInput(colorIndex) {
+ if (!isPlayerTurn || !isPlaying) return;
+ 
+ // Play sound for player input
+ playTone(FREQUENCIES[colorIndex], 200);
+ flashButton(colorIndex);
+ 
+ playerSequence.push(colorIndex);
+ 
+ // Check if input matches sequence so far
+ if (playerSequence[playerSequence.length - 1] !== sequence[playerSequence.length - 1]) {
+ // Wrong!
+ gameOver();
+ return;
+ }
+ 
+ // Check if sequence is complete
+ if (playerSequence.length === sequence.length) {
+ // Success! Next round
+ isPlayerTurn = false;
+ setButtonsEnabled(false);
+ score += level * 10;
+ level++;
+ 
+ setStatus(' 正确！准备下一关...', 'success');
+ playSuccessSound();
+ 
+ setTimeout(() => {
+ nextRound();
+ }, 1500);
+ } else {
+ // Continue this sequence
+ setStatus(` 继续... (${playerSequence.length}/${sequence.length})`, 'input');
+ }
+}
+
+function gameOver() {
+ isPlaying = false;
+ isPlayerTurn = false;
+ setButtonsEnabled(false);
+ 
+ playErrorSound();
+ setStatus(' 错误！游戏结束', 'error');
+ 
+ // Final stats
+ document.getElementById('finalLevel').textContent = level - 1;
+ document.getElementById('finalScore').textContent = `分数: ${score}`;
+ document.getElementById('finalLength').textContent = `序列长度: ${sequence.length}`;
+ 
+ // Check for new record
+ const isNewRecord = setHighScore(score, level - 1);
+ const recordEl = document.getElementById('newRecord');
+ recordEl.style.display = isNewRecord ? 'block' : 'none';
+ 
+ // Show game over screen after delay
+ setTimeout(() => {
+ showScreen('gameover');
+ }, 2000);
+}
+
+// ===== EVENT LISTENERS =====
+document.querySelectorAll('.color-btn').forEach((btn, index) => {
+ btn.addEventListener('click', () => playerInput(index));
+ 
+ // Touch feedback
+ btn.addEventListener('touchstart', (e) => {
+ e.preventDefault();
+ if (!btn.classList.contains('disabled')) {
+ btn.classList.add('active');
+ }
+ });
+ 
+ btn.addEventListener('touchend', (e) => {
+ e.preventDefault();
+ btn.classList.remove('active');
+ });
+ 
+ btn.addEventListener('mousedown', () => {
+ if (!btn.classList.contains('disabled')) {
+ btn.classList.add('active');
+ }
+ });
+ 
+ btn.addEventListener('mouseup', () => {
+ btn.classList.remove('active');
+ });
+ 
+ btn.addEventListener('mouseleave', () => {
+ btn.classList.remove('active');
+ });
+});
+
+// Keyboard support
+document.addEventListener('keydown', (e) => {
+ if (!isPlaying || !isPlayerTurn) return;
+ 
+ let colorIndex = -1;
+ switch(e.key.toLowerCase()) {
+ case 'q': case '1': colorIndex = 0; break; // Red
+ case 'w': case '2': colorIndex = 1; break; // Blue
+ case 'e': case '3': colorIndex = 2; break; // Yellow
+ case 'r': case '4': colorIndex = 3; break; // Green
+ }
+ 
+ if (colorIndex >= 0) {
+ e.preventDefault();
+ playerInput(colorIndex);
+ }
+});
+
+// Initialize
+updateHighScoreDisplay();
+</script>
+
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>

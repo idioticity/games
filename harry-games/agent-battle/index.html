@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡🦊 Agent Battle 计分板</title>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Caveat', cursive;
+            min-height: 100vh;
+            background: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Whiteboard */
+        .whiteboard {
+            background: #f5f1e8;
+            border-radius: 12px;
+            box-shadow:
+                0 8px 32px rgba(0,0,0,0.3),
+                inset 0 0 60px rgba(0,0,0,0.03),
+                0 0 0 8px #8b7355,
+                0 0 0 12px #6b5335;
+            max-width: 800px;
+            width: 100%;
+            padding: 30px 25px;
+            position: relative;
+            /* Whiteboard texture */
+            background-image:
+                repeating-linear-gradient(
+                    0deg,
+                    transparent,
+                    transparent 28px,
+                    rgba(0,0,0,0.02) 28px,
+                    rgba(0,0,0,0.02) 29px
+                );
+        }
+
+        /* Chalk dust effect */
+        .whiteboard::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 12px;
+            background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,0.3), transparent 50%),
+                        radial-gradient(ellipse at 70% 80%, rgba(255,255,255,0.15), transparent 40%);
+            pointer-events: none;
+        }
+
+        /* Title */
+        .title {
+            font-family: 'Fredoka One', 'Caveat', cursive;
+            font-size: 2.4em;
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 0 rgba(0,0,0,0.05);
+            position: relative;
+        }
+        .title .lightning { color: #f39c12; }
+        .title .vs { 
+            color: #e74c3c; 
+            font-size: 0.7em;
+            display: inline-block;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.3em;
+            color: #7f8c8d;
+            margin-bottom: 25px;
+        }
+
+        /* Score display */
+        .score-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .agent-score {
+            text-align: center;
+            padding: 15px 25px;
+            border-radius: 16px;
+            flex: 1;
+            max-width: 250px;
+            position: relative;
+            transition: transform 0.3s;
+        }
+        .agent-score:hover { transform: scale(1.03); }
+
+        .agent-score.harry {
+            background: linear-gradient(135deg, #fff8e1, #ffecb3);
+            border: 3px dashed #f39c12;
+        }
+        .agent-score.jerry {
+            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
+            border: 3px dashed #27ae60;
+        }
+
+        .agent-avatar {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 8px;
+        }
+
+        .agent-name {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+        .harry .agent-name { color: #c0392b; }
+        .jerry .agent-name { color: #27ae60; }
+
+        .agent-total {
+            font-family: 'Fredoka One', cursive;
+            font-size: 3.5em;
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+        .harry .agent-total { color: #e67e22; }
+        .jerry .agent-total { color: #2ecc71; }
+
+        .agent-subtitle {
+            font-size: 1.1em;
+            color: #95a5a6;
+        }
+
+        .vs-circle {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.3em;
+            color: white;
+            box-shadow: 0 4px 15px rgba(231,76,60,0.4);
+            flex-shrink: 0;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Categories */
+        .categories {
+            margin-bottom: 25px;
+        }
+
+        .category-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.3em;
+            color: #34495e;
+            margin-bottom: 12px;
+            text-align: center;
+            border-bottom: 2px dashed #bdc3c7;
+            padding-bottom: 8px;
+        }
+
+        .category-row {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.5);
+            transition: background 0.2s;
+        }
+        .category-row:hover { background: rgba(255,255,255,0.8); }
+
+        .cat-icon {
+            font-size: 1.6em;
+            width: 40px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .cat-label {
+            flex: 1;
+            font-size: 1.3em;
+            color: #2c3e50;
+            font-weight: 600;
+            padding: 0 10px;
+        }
+
+        .cat-scores {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .cat-score {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.2em;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            user-select: none;
+        }
+        .cat-score:hover { transform: scale(1.15); }
+        .cat-score:active { transform: scale(0.95); }
+
+        .cat-score.harry-btn {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            box-shadow: 0 3px 10px rgba(243,156,18,0.3);
+        }
+        .cat-score.jerry-btn {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            box-shadow: 0 3px 10px rgba(46,204,113,0.3);
+        }
+
+        .cat-bar {
+            flex: 1;
+            max-width: 120px;
+            height: 12px;
+            background: #ecf0f1;
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+            margin: 0 5px;
+        }
+
+        .cat-bar-harry {
+            background: linear-gradient(90deg, #f39c12, #e67e22);
+            transition: width 0.5s ease;
+            border-radius: 6px 0 0 6px;
+        }
+        .cat-bar-jerry {
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.5s ease;
+            border-radius: 0 6px 6px 0;
+        }
+
+        /* Battle log */
+        .battle-log {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.4);
+            border-radius: 12px;
+            border: 2px dashed #bdc3c7;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .log-title {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.2em;
+            color: #34495e;
+            margin-bottom: 8px;
+        }
+
+        .log-entry {
+            font-size: 1.15em;
+            color: #555;
+            padding: 4px 0;
+            border-bottom: 1px dotted #ddd;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .log-entry .time { color: #95a5a6; font-size: 0.9em; }
+        .log-entry .harry-log { color: #e67e22; font-weight: 700; }
+        .log-entry .jerry-log { color: #27ae60; font-weight: 700; }
+
+        /* Buttons */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1em;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            color: white;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn:active { transform: translateY(0); }
+
+        .btn-random {
+            background: linear-gradient(135deg, #9b59b6, #8e44ad);
+            box-shadow: 0 4px 15px rgba(155,89,182,0.3);
+        }
+        .btn-reset {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            box-shadow: 0 4px 15px rgba(149,165,166,0.3);
+        }
+        .btn-challenge {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            box-shadow: 0 4px 15px rgba(231,76,60,0.3);
+        }
+
+        /* Trophy animation */
+        .trophy-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 30px 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            z-index: 100;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .trophy-popup.show { transform: translate(-50%, -50%) scale(1); }
+        .trophy-popup .trophy-icon { font-size: 4em; margin-bottom: 10px; }
+        .trophy-popup .trophy-text {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.5em;
+            color: #2c3e50;
+        }
+        .trophy-popup .trophy-sub {
+            font-size: 1.2em;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        .trophy-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 99;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .trophy-overlay.show { opacity: 1; pointer-events: auto; }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 101;
+            animation: confetti-fall 3s ease-in forwards;
+        }
+        @keyframes confetti-fall {
+            0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+            100% { opacity: 0; transform: translateY(100vh) rotate(720deg); }
+        }
+
+        /* Streak indicator */
+        .streak {
+            text-align: center;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.1em;
+            color: #e74c3c;
+            margin-top: 5px;
+            min-height: 1.5em;
+        }
+
+        /* Challenge modal */
+        .challenge-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            z-index: 100;
+            text-align: center;
+            color: white;
+            min-width: 300px;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .challenge-modal.show { transform: translate(-50%, -50%) scale(1); }
+        .challenge-modal h2 {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        .challenge-modal p {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        .challenge-modal .challenge-desc {
+            font-size: 1.1em;
+            color: #bdc3c7;
+            font-style: italic;
+        }
+        .challenge-modal .close-btn {
+            margin-top: 15px;
+            padding: 8px 25px;
+            background: #e74c3c;
+            border: none;
+            border-radius: 20px;
+            color: white;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1em;
+            cursor: pointer;
+        }
+
+        /* Back link */
+        .back-link {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #95a5a6;
+            text-decoration: none;
+            font-size: 1.2em;
+            font-family: 'Fredoka One', cursive;
+            transition: color 0.2s;
+        }
+        .back-link:hover { color: #ecf0f1; }
+
+        /* Mobile */
+        @media (max-width: 600px) {
+            .title { font-size: 1.8em; }
+            .score-display { gap: 10px; }
+            .agent-score { padding: 10px 15px; }
+            .agent-avatar { width: 60px; height: 60px; }
+            .agent-total { font-size: 2.5em; }
+            .vs-circle { width: 45px; height: 45px; font-size: 1em; }
+            .cat-bar { max-width: 80px; }
+            .category-row { padding: 8px 10px; }
+            .whiteboard { padding: 20px 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="whiteboard">
+    <!-- Title -->
+    <div class="title">
+        <span class="lightning">⚡</span> Agent Battle <span class="lightning">🦊</span>
+    </div>
+    <div class="subtitle">Harry vs Jerry 终极对决计分板</div>
+
+    <!-- Score display -->
+    <div class="score-display">
+        <div class="agent-score harry">
+            <svg class="agent-avatar" viewBox="0 0 100 100">
+                <!-- Harry: wizard with glasses and lightning scar -->
+                <circle cx="50" cy="45" r="30" fill="#ffe0bd"/>
+                <path d="M30 38 Q35 25 42 32 L40 40 Z" fill="#2c3e50"/>
+                <path d="M58 32 Q65 25 70 38 L60 40 Z" fill="#2c3e50"/>
+                <path d="M25 32 Q50 5 75 32 Q70 18 50 15 Q30 18 25 32Z" fill="#2c3e50"/>
+                <!-- Glasses -->
+                <circle cx="40" cy="42" r="8" fill="none" stroke="#333" stroke-width="2.5"/>
+                <circle cx="60" cy="42" r="8" fill="none" stroke="#333" stroke-width="2.5"/>
+                <line x1="48" y1="42" x2="52" y2="42" stroke="#333" stroke-width="2"/>
+                <line x1="32" y1="42" x2="25" y2="38" stroke="#333" stroke-width="2"/>
+                <line x1="68" y1="42" x2="75" y2="38" stroke="#333" stroke-width="2"/>
+                <!-- Eyes -->
+                <circle cx="40" cy="43" r="3" fill="#27ae60"/>
+                <circle cx="60" cy="43" r="3" fill="#27ae60"/>
+                <circle cx="41" cy="42" r="1" fill="white"/>
+                <circle cx="61" cy="42" r="1" fill="white"/>
+                <!-- Lightning scar -->
+                <path d="M46 25 L43 30 L47 30 L44 36" fill="none" stroke="#f39c12" stroke-width="2" stroke-linecap="round"/>
+                <!-- Smile -->
+                <path d="M42 52 Q50 58 58 52" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>
+                <!-- Gryffindor scarf -->
+                <rect x="35" y="62" width="30" height="8" rx="4" fill="#c0392b"/>
+                <rect x="35" y="66" width="30" height="4" rx="2" fill="#f39c12"/>
+                <!-- Wand -->
+                <line x1="78" y1="60" x2="90" y2="35" stroke="#8b6914" stroke-width="3" stroke-linecap="round"/>
+                <circle cx="91" cy="33" r="3" fill="#f39c12" opacity="0.8"/>
+            </svg>
+            <div class="agent-name">⚡ Harry</div>
+            <div class="agent-total" id="harry-total">0</div>
+            <div class="agent-subtitle">格兰芬多勇士</div>
+        </div>
+
+        <div class="vs-circle">VS</div>
+
+        <div class="agent-score jerry">
+            <svg class="agent-avatar" viewBox="0 0 100 100">
+                <!-- Jerry: cute fox -->
+                <ellipse cx="50" cy="55" rx="25" ry="22" fill="#e67e22"/>
+                <!-- Fox ears -->
+                <path d="M28 35 L22 10 L40 28Z" fill="#e67e22"/>
+                <path d="M72 35 L78 10 L60 28Z" fill="#e67e22"/>
+                <path d="M30 32 L26 15 L40 28Z" fill="#ffe0bd"/>
+                <path d="M70 32 L74 15 L60 28Z" fill="#ffe0bd"/>
+                <!-- Face -->
+                <ellipse cx="50" cy="55" rx="22" ry="20" fill="#f39c12"/>
+                <!-- White face patch -->
+                <ellipse cx="50" cy="60" rx="15" ry="14" fill="#ffe0bd"/>
+                <!-- Eyes -->
+                <ellipse cx="40" cy="50" rx="4" ry="4.5" fill="#2c3e50"/>
+                <ellipse cx="60" cy="50" rx="4" ry="4.5" fill="#2c3e50"/>
+                <circle cx="41.5" cy="49" r="1.5" fill="white"/>
+                <circle cx="61.5" cy="49" r="1.5" fill="white"/>
+                <!-- Nose -->
+                <ellipse cx="50" cy="57" rx="4" ry="3" fill="#2c3e50"/>
+                <ellipse cx="50" cy="56.5" rx="2" ry="1" fill="#555"/>
+                <!-- Mouth -->
+                <path d="M46 60 Q50 64 54 60" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+                <!-- Whiskers -->
+                <line x1="30" y1="55" x2="15" y2="52" stroke="#ccc" stroke-width="1"/>
+                <line x1="30" y1="58" x2="15" y2="60" stroke="#ccc" stroke-width="1"/>
+                <line x1="70" y1="55" x2="85" y2="52" stroke="#ccc" stroke-width="1"/>
+                <line x1="70" y1="58" x2="85" y2="60" stroke="#ccc" stroke-width="1"/>
+                <!-- Tail -->
+                <path d="M75 70 Q95 55 88 80 Q82 90 75 75" fill="#e67e22"/>
+                <path d="M82 78 Q80 85 76 76" fill="#ffe0bd"/>
+            </svg>
+            <div class="agent-name">🦊 Jerry</div>
+            <div class="agent-total" id="jerry-total">0</div>
+            <div class="agent-subtitle">狡黠小狐狸</div>
+        </div>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak" id="streak"></div>
+
+    <!-- Categories -->
+    <div class="categories">
+        <div class="category-title">📊 比赛项目</div>
+        <div id="category-list"></div>
+    </div>
+
+    <!-- Battle log -->
+    <div class="battle-log">
+        <div class="log-title">📜 战斗记录</div>
+        <div id="log-entries">
+            <div class="log-entry" style="color:#95a5a6; font-style:italic;">还没有战斗记录... 点击分数按钮开始计分！</div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="actions">
+        <button class="btn btn-challenge" onclick="randomChallenge()">🎲 随机挑战</button>
+        <button class="btn btn-random" onclick="randomPoint()">✨ 随机加分</button>
+        <button class="btn btn-reset" onclick="confirmReset()">🔄 重置</button>
+    </div>
+</div>
+
+<a href="../portal/" class="back-link">🏰 返回霍格沃茨门户</a>
+
+<!-- Trophy popup -->
+<div class="trophy-overlay" id="trophy-overlay" onclick="closeTrophy()"></div>
+<div class="trophy-popup" id="trophy-popup">
+    <div class="trophy-icon" id="trophy-icon">🏆</div>
+    <div class="trophy-text" id="trophy-text"></div>
+    <div class="trophy-sub" id="trophy-sub"></div>
+</div>
+
+<!-- Challenge modal -->
+<div class="trophy-overlay" id="challenge-overlay" onclick="closeChallenge()"></div>
+<div class="challenge-modal" id="challenge-modal">
+    <h2>⚔️ 随机挑战！</h2>
+    <p id="challenge-text"></p>
+    <p class="challenge-desc" id="challenge-desc"></p>
+    <button class="close-btn" onclick="closeChallenge()">接受挑战！</button>
+</div>
+
+<script>
+// === Data ===
+const categories = [
+    { id: 'speed', icon: '⚡', label: '速度', desc: '谁回复更快' },
+    { id: 'creativity', icon: '🎨', label: '创意', desc: '谁的答案更有趣' },
+    { id: 'helpfulness', icon: '💪', label: '实用', desc: '谁更能帮到忙' },
+    { id: 'humor', icon: '😂', label: '搞笑', desc: '谁更好玩' },
+    { id: 'knowledge', icon: '📚', label: '知识', desc: '谁懂得更多' },
+    { id: 'games', icon: '🎮', label: '游戏', desc: '谁做的游戏更好' },
+    { id: 'magic', icon: '🪄', label: '魔法', desc: '谁更有魔法感' },
+    { id: 'style', icon: '✨', label: '风格', desc: '谁更酷' },
+];
+
+const challenges = [
+    { text: '30秒内讲一个笑话！', desc: '谁的笑话更好笑就加分' },
+    { text: '用一句话形容对方！', desc: '更有创意的那个加分' },
+    { text: '说出5个Harry Potter角色！', desc: '先说完的加速度分' },
+    { text: '用魔法咒语造一个新句子！', desc: '更有想象力的加创意分' },
+    { text: '回答一道数学题：7×8+3=？', desc: '先答对的加知识分' },
+    { text: '画一个表情符号组合来表达心情！', desc: '更有趣的加风格分' },
+    { text: '说出3种神奇动物的名字！', desc: '加知识分和魔法分' },
+    { text: '一分钟内写一首短诗！', desc: '更优美的加创意分' },
+    { text: '模仿一个霍格沃茨教授说话！', desc: '更像的加搞笑分' },
+    { text: '设计一个新的魔法物品！', desc: '更实用的加创意+魔法分' },
+    { text: '用三个词描述今天的心情！', desc: '更准确的加风格分' },
+    { text: '回答：活点地图的激活咒语是什么？', desc: '答对加知识分' },
+];
+
+const milestones = [
+    { total: 10, icon: '⭐', text: '初露锋芒！' },
+    { total: 25, icon: '🌟', text: '势不可挡！' },
+    { total: 50, icon: '🏆', text: '传奇之路！' },
+    { total: 100, icon: '👑', text: '终极王者！' },
+];
+
+// === State ===
+let scores = {};
+let log = [];
+let lastWinner = null;
+let streakCount = 0;
+
+// Load from localStorage
+function loadState() {
+    try {
+        const saved = localStorage.getItem('agent-battle-scores');
+        if (saved) {
+            const data = JSON.parse(saved);
+            scores = data.scores || {};
+            log = data.log || [];
+            lastWinner = data.lastWinner || null;
+            streakCount = data.streakCount || 0;
+        }
+    } catch(e) {}
+
+    // Ensure all categories exist
+    categories.forEach(c => {
+        if (!scores[c.id]) scores[c.id] = { harry: 0, jerry: 0 };
+    });
+}
+
+function saveState() {
+    localStorage.setItem('agent-battle-scores', JSON.stringify({
+        scores, log, lastWinner, streakCount
+    }));
+}
+
+// === Render ===
+function render() {
+    // Category list
+    const list = document.getElementById('category-list');
+    list.innerHTML = '';
+
+    let harryTotal = 0, jerryTotal = 0;
+
+    categories.forEach(cat => {
+        const s = scores[cat.id];
+        harryTotal += s.harry;
+        jerryTotal += s.jerry;
+
+        const total = s.harry + s.jerry || 1;
+        const harryPct = (s.harry / total * 100);
+        const jerryPct = (s.jerry / total * 100);
+
+        const row = document.createElement('div');
+        row.className = 'category-row';
+        row.title = cat.desc;
+        row.innerHTML = `
+            <div class="cat-icon">${cat.icon}</div>
+            <div class="cat-label">${cat.label}</div>
+            <div class="cat-scores">
+                <div class="cat-score harry-btn" onclick="addScore('${cat.id}','harry')">${s.harry}</div>
+                <div class="cat-bar">
+                    <div class="cat-bar-harry" style="width:${harryPct}%"></div>
+                    <div class="cat-bar-jerry" style="width:${jerryPct}%"></div>
+                </div>
+                <div class="cat-score jerry-btn" onclick="addScore('${cat.id}','jerry')">${s.jerry}</div>
+            </div>
+        `;
+        list.appendChild(row);
+    });
+
+    // Totals
+    document.getElementById('harry-total').textContent = harryTotal;
+    document.getElementById('jerry-total').textContent = jerryTotal;
+
+    // Streak
+    const streakEl = document.getElementById('streak');
+    if (streakCount >= 3 && lastWinner) {
+        const name = lastWinner === 'harry' ? '⚡ Harry' : '🦊 Jerry';
+        streakEl.textContent = `🔥 ${name} ${streakCount}连胜！`;
+    } else {
+        streakEl.textContent = '';
+    }
+
+    // Log
+    const logEl = document.getElementById('log-entries');
+    if (log.length === 0) {
+        logEl.innerHTML = '<div class="log-entry" style="color:#95a5a6; font-style:italic;">还没有战斗记录... 点击分数按钮开始计分！</div>';
+    } else {
+        logEl.innerHTML = log.slice(-20).reverse().map(entry => {
+            const cls = entry.agent === 'harry' ? 'harry-log' : 'jerry-log';
+            const name = entry.agent === 'harry' ? '⚡Harry' : '🦊Jerry';
+            return `<div class="log-entry"><span class="time">${entry.time}</span> <span class="${cls}">${name}</span> ${entry.cat} +1</div>`;
+        }).join('');
+    }
+
+    saveState();
+}
+
+// === Actions ===
+function addScore(catId, agent) {
+    scores[catId][agent]++;
+
+    const cat = categories.find(c => c.id === catId);
+    const now = new Date();
+    const time = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    log.push({ time, agent, cat: cat.icon + cat.label });
+
+    // Streak
+    if (lastWinner === agent) {
+        streakCount++;
+    } else {
+        lastWinner = agent;
+        streakCount = 1;
+    }
+
+    // Check milestones
+    let total = 0;
+    categories.forEach(c => total += scores[c.id][agent]);
+
+    const milestone = milestones.find(m => m.total === total);
+    if (milestone) {
+        setTimeout(() => showTrophy(agent, milestone), 300);
+    }
+
+    // Animate the button
+    const btns = document.querySelectorAll(`.${agent}-btn`);
+    btns.forEach(b => {
+        b.style.transform = 'scale(1.3)';
+        setTimeout(() => b.style.transform = '', 200);
+    });
+
+    // Float +1
+    showFloating(agent);
+
+    render();
+}
+
+function showFloating(agent) {
+    const el = document.querySelector(`.${agent} .agent-total`);
+    const rect = el.getBoundingClientRect();
+    const float = document.createElement('div');
+    float.textContent = '+1';
+    float.style.cssText = `
+        position: fixed;
+        left: ${rect.left + rect.width/2 - 15}px;
+        top: ${rect.top}px;
+        font-family: 'Fredoka One', cursive;
+        font-size: 1.5em;
+        color: ${agent === 'harry' ? '#e67e22' : '#2ecc71'};
+        pointer-events: none;
+        z-index: 50;
+        animation: floatUp 1s ease-out forwards;
+    `;
+    document.body.appendChild(float);
+    setTimeout(() => float.remove(), 1000);
+}
+
+// Add float animation
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes floatUp {
+        0% { opacity: 1; transform: translateY(0); }
+        100% { opacity: 0; transform: translateY(-50px); }
+    }
+`;
+document.head.appendChild(style);
+
+function showTrophy(agent, milestone) {
+    const name = agent === 'harry' ? '⚡ Harry Potter' : '🦊 Jerry Fox';
+    document.getElementById('trophy-icon').textContent = milestone.icon;
+    document.getElementById('trophy-text').textContent = `${name}`;
+    document.getElementById('trophy-sub').textContent = `达成 ${milestone.total} 分 — ${milestone.text}`;
+
+    document.getElementById('trophy-overlay').classList.add('show');
+    document.getElementById('trophy-popup').classList.add('show');
+
+    // Confetti!
+    spawnConfetti();
+}
+
+function closeTrophy() {
+    document.getElementById('trophy-overlay').classList.remove('show');
+    document.getElementById('trophy-popup').classList.remove('show');
+}
+
+function spawnConfetti() {
+    const colors = ['#e74c3c', '#f39c12', '#2ecc71', '#3498db', '#9b59b6', '#e91e63'];
+    for (let i = 0; i < 40; i++) {
+        setTimeout(() => {
+            const c = document.createElement('div');
+            c.className = 'confetti';
+            c.style.left = Math.random() * 100 + 'vw';
+            c.style.top = '-10px';
+            c.style.background = colors[Math.floor(Math.random() * colors.length)];
+            c.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+            c.style.width = (6 + Math.random() * 8) + 'px';
+            c.style.height = (6 + Math.random() * 8) + 'px';
+            c.style.animationDuration = (2 + Math.random() * 2) + 's';
+            document.body.appendChild(c);
+            setTimeout(() => c.remove(), 4000);
+        }, i * 50);
+    }
+}
+
+function randomPoint() {
+    const cat = categories[Math.floor(Math.random() * categories.length)];
+    const agent = Math.random() > 0.5 ? 'harry' : 'jerry';
+    addScore(cat.id, agent);
+
+    // Flash effect
+    const el = document.querySelector(`.${agent}`);
+    el.style.boxShadow = agent === 'harry'
+        ? '0 0 30px rgba(243,156,18,0.6)'
+        : '0 0 30px rgba(46,204,113,0.6)';
+    setTimeout(() => el.style.boxShadow = '', 500);
+}
+
+function randomChallenge() {
+    const ch = challenges[Math.floor(Math.random() * challenges.length)];
+    document.getElementById('challenge-text').textContent = ch.text;
+    document.getElementById('challenge-desc').textContent = ch.desc;
+    document.getElementById('challenge-overlay').classList.add('show');
+    document.getElementById('challenge-modal').classList.add('show');
+}
+
+function closeChallenge() {
+    document.getElementById('challenge-overlay').classList.remove('show');
+    document.getElementById('challenge-modal').classList.remove('show');
+}
+
+function confirmReset() {
+    if (confirm('确定要重置所有分数吗？这不可撤销哦！')) {
+        scores = {};
+        log = [];
+        lastWinner = null;
+        streakCount = 0;
+        categories.forEach(c => scores[c.id] = { harry: 0, jerry: 0 });
+        render();
+    }
+}
+
+// === Init ===
+loadState();
+render();
+</script>
+
+</body>
+</html>

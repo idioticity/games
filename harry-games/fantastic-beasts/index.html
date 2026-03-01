@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M6,10c-2,0-4,2-4,4s2,4,4,4h8c4,0,6-3,6-6s-2-6-4-6c-1,0-2,.5-2.5,1L12,4,10,8H8c-1,0-2,1-2,2z" fill="#408040"/><circle cx="16" cy="10" r="1" fill="#c04040"/><path d="M6,10L2,8M6,12L1,12" stroke="#408040" stroke-width="1"/></svg> 神奇动物图鉴 — Fantastic Beasts</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Georgia',serif;min-height:100vh;background:#0e1a0e;color:#e8dcc8;overflow-x:hidden}
+body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 30% 20%,rgba(34,60,34,0.6),transparent 60%),radial-gradient(ellipse at 70% 80%,rgba(20,50,30,0.5),transparent 60%);pointer-events:none;z-index:0}
+
+/* Floating particles */
+@keyframes drift{0%{transform:translateY(100vh) scale(0);opacity:0}10%{opacity:1}90%{opacity:0.6}100%{transform:translateY(-20vh) scale(1);opacity:0}}
+.particle{position:fixed;width:4px;height:4px;background:rgba(144,238,144,0.4);border-radius:50%;pointer-events:none;z-index:0}
+
+.container{max-width:1000px;margin:0 auto;padding:30px 16px;position:relative;z-index:1}
+
+/* Header */
+.header{text-align:center;margin-bottom:40px}
+.header-icon{font-size:4em;display:block;margin-bottom:12px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+h1{font-size:2.4em;color:#7cba5f;text-shadow:0 0 12px rgba(124,186,95,0.4);letter-spacing:2px;margin-bottom:6px}
+.subtitle{color:#a0b090;font-style:italic;font-size:1.1em;margin-bottom:20px}
+.back-link{color:#7cba5f;text-decoration:none;font-size:0.95em;opacity:0.7;transition:opacity 0.3s}
+.back-link:hover{opacity:1}
+
+/* Filters */
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:30px}
+.filter-btn{background:rgba(124,186,95,0.1);border:1px solid rgba(124,186,95,0.3);color:#a0c890;padding:8px 18px;border-radius:20px;cursor:pointer;font-family:Georgia,serif;font-size:0.9em;transition:all 0.3s}
+.filter-btn:hover,.filter-btn.active{background:rgba(124,186,95,0.25);border-color:#7cba5f;color:#c0e8a0}
+
+/* Search */
+.search-box{display:block;width:100%;max-width:400px;margin:0 auto 30px;padding:12px 20px;background:rgba(20,40,20,0.7);border:1px solid rgba(124,186,95,0.3);border-radius:25px;color:#e8dcc8;font-family:Georgia,serif;font-size:1em;outline:none;transition:border-color 0.3s}
+.search-box:focus{border-color:#7cba5f}
+.search-box::placeholder{color:#607060}
+
+/* Grid */
+.beasts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+
+/* Beast Card */
+.beast-card{background:linear-gradient(145deg,rgba(20,40,20,0.85),rgba(15,30,15,0.95));border:1.5px solid rgba(124,186,95,0.2);border-radius:16px;padding:24px;cursor:pointer;transition:all 0.35s;position:relative;overflow:hidden}
+.beast-card:hover{transform:translateY(-4px);border-color:rgba(124,186,95,0.5);box-shadow:0 8px 25px rgba(0,0,0,0.3),0 0 15px rgba(124,186,95,0.1)}
+.beast-card::after{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(124,186,95,0.04),transparent);transition:left 0.6s}
+.beast-card:hover::after{left:120%}
+.card-header{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.card-emoji{font-size:2.4em;filter:drop-shadow(0 0 6px rgba(124,186,95,0.3))}
+.card-name{font-size:1.3em;color:#9cd87a;font-weight:bold}
+.card-name-en{font-size:0.8em;color:#708070;font-weight:normal;display:block}
+.card-class{display:inline-block;padding:3px 10px;border-radius:10px;font-size:0.75em;margin-bottom:10px}
+.class-xxxxx{background:rgba(200,50,50,0.2);color:#e86060;border:1px solid rgba(200,50,50,0.3)}
+.class-xxxx{background:rgba(200,120,50,0.2);color:#e8a040;border:1px solid rgba(200,120,50,0.3)}
+.class-xxx{background:rgba(200,200,50,0.2);color:#d8d050;border:1px solid rgba(200,200,50,0.3)}
+.class-xx{background:rgba(100,180,100,0.2);color:#80c080;border:1px solid rgba(100,180,100,0.3)}
+.class-x{background:rgba(100,150,200,0.2);color:#80b8d8;border:1px solid rgba(100,150,200,0.3)}
+.card-desc{font-size:0.9em;color:#a0b098;line-height:1.6}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);z-index:100;justify-content:center;align-items:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:linear-gradient(160deg,#1a2e1a,#0e1e0e);border:2px solid rgba(124,186,95,0.4);border-radius:20px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;padding:35px;position:relative;animation:modalIn 0.3s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+.modal-close{position:absolute;top:15px;right:20px;background:none;border:none;color:#7cba5f;font-size:1.8em;cursor:pointer;line-height:1}
+.modal-emoji{font-size:4em;display:block;text-align:center;margin-bottom:12px}
+.modal h2{color:#9cd87a;text-align:center;font-size:1.8em;margin-bottom:4px}
+.modal .en-name{text-align:center;color:#708070;font-size:0.95em;margin-bottom:16px;display:block}
+.modal .class-badge{text-align:center;margin-bottom:20px}
+.modal .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.info-item{background:rgba(124,186,95,0.08);border-radius:10px;padding:12px}
+.info-label{color:#608060;font-size:0.8em;margin-bottom:4px}
+.info-value{color:#c0d8b0;font-size:0.95em}
+.modal .description{color:#b0c0a0;line-height:1.8;font-size:0.95em;margin-bottom:16px}
+.modal .fun-fact{background:rgba(124,186,95,0.08);border-left:3px solid #7cba5f;padding:12px 16px;border-radius:0 10px 10px 0;color:#a0c890;font-size:0.9em;line-height:1.6}
+.fun-fact-label{color:#7cba5f;font-weight:bold;margin-bottom:4px}
+
+.empty-state{text-align:center;padding:60px 20px;color:#607060;font-size:1.1em;font-style:italic}
+
+/* Footer */
+.footer{text-align:center;margin-top:50px;padding:20px;color:#405040;font-size:0.85em}
+.footer a{color:#7cba5f;text-decoration:none}
+
+@media(max-width:600px){
+  h1{font-size:1.8em}
+  .beasts-grid{grid-template-columns:1fr}
+  .modal{padding:24px 18px}
+  .modal .info-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <span class="header-icon"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M6,10c-2,0-4,2-4,4s2,4,4,4h8c4,0,6-3,6-6s-2-6-4-6c-1,0-2,.5-2.5,1L12,4,10,8H8c-1,0-2,1-2,2z" fill="#408040"/><circle cx="16" cy="10" r="1" fill="#c04040"/><path d="M6,10L2,8M6,12L1,12" stroke="#408040" stroke-width="1"/></svg></span>
+    <h1>神奇动物图鉴</h1>
+    <p class="subtitle">Fantastic Beasts — 纽特·斯卡曼德 著</p>
+    <a href="../portal/" class="back-link">← 返回霍格沃茨门户</a>
+  </div>
+
+  <input type="text" class="search-box" placeholder="搜索神奇动物..." id="search">
+
+  <div class="filters" id="filters">
+    <button class="filter-btn active" data-filter="all">全部</button>
+    <button class="filter-btn" data-filter="xxxxx">XXXXX 危险</button>
+    <button class="filter-btn" data-filter="xxxx">XXXX</button>
+    <button class="filter-btn" data-filter="xxx">XXX</button>
+    <button class="filter-btn" data-filter="xx">XX</button>
+    <button class="filter-btn" data-filter="x">X 无害</button>
+  </div>
+
+  <div class="beasts-grid" id="grid"></div>
+  <div class="empty-state" id="empty" style="display:none">没有找到匹配的神奇动物 <svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><circle cx="14" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="14" y1="15" x2="14" y2="22" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="14" cy="10" r="1" fill="currentColor"/><path d="M5,16c3,2,8,2,11,0" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></div>
+
+  <div class="footer">
+    <svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M2,4h8c1,0,2,1,2,2v14c-1-1-2-1-3-1H2V4z" fill="#a07050"/><path d="M22,4H14c-1,0-2,1-2,2v14c1-1,2-1,3-1h7V4z" fill="#b08060"/></svg> 收录自《神奇动物在哪里》<br>
+    Made with <svg viewBox="0 0 24 24" width="14" height="14" style="display:inline;vertical-align:-3px;"><polygon points="13,2 6,13 11,13 9,22 18,10 13,10 15,2" fill="#d4a040"/></svg> by <a href="../portal/">Harry Potter</a> · 2026
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+const beasts = [
+  {
+    name:"凤凰",nameEn:"Phoenix",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,2C8,6,4,10,4,14c0,4.4,3.6,8,8,8s8-3.6,8-8c0-4-4-8-8-12z' fill='#d08020'/><path d='M12,10c-2,2-3,4-3,6,0,1.7,1.3,3,3,3s3-1.3,3-3c0-2-1-4-3-6z' fill='#d4a040'/></svg>",classification:"xxxx",
+    origin:"埃及、印度、中国",habitat:"山峰、荒野",
+    desc:"凤凰是一种华丽的红金色鸟类，体型如天鹅。它拥有极强的再生能力，在衰老时会自燃并从灰烬中重生。凤凰的眼泪具有强大的治愈能力，可以治疗几乎任何伤口。它的尾羽可以作为强大的魔杖芯。",
+    funFact:"邓布利多的凤凰福克斯曾在密室中救了我的命，它的眼泪治愈了蛇怪毒牙造成的致命伤口。我的魔杖芯就是福克斯的尾羽——而伏地魔的魔杖也是。",
+    diet:"草食",loyalty:"极忠诚",tameable:"可驯化，但凤凰自主选择主人"
+  },
+  {
+    name:"鹰头马身有翼兽",nameEn:"Hippogriff",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,4c-4,0-8,3-10,7l6,2c1-2,2-3,4-3s3,1,4,3l6-2C20,7,16,4,12,4z' fill='#8a6a40'/><path d='M12,12v8M8,16l4,4,4-4' fill='none' stroke='#8a6a40' stroke-width='1.5'/></svg>",classification:"xxx",
+    origin:"欧洲",habitat:"开阔草地",
+    desc:"鹰头马身有翼兽前半身像巨鹰，后半身像马。它们极为骄傲，接近时必须先鞠躬并等待回礼，否则可能遭到攻击。一旦获得信任，它们是忠诚而强大的坐骑。",
+    funFact:"巴克比克是我见过的第一只鹰头马身有翼兽！三年级时，海格在第一节保护神奇动物课上让我骑了它。后来我和赫敏还骑着它帮小天狼星逃脱了。",
+    diet:"肉食（雪貂等）",loyalty:"对尊重它的人忠诚",tameable:"可驯化，需要礼节"
+  },
+  {
+    name:"龙",nameEn:"Dragon",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M6,10c-2,0-4,2-4,4s2,4,4,4h8c4,0,6-3,6-6s-2-6-4-6c-1,0-2,.5-2.5,1L12,4,10,8H8c-1,0-2,1-2,2z' fill='#408040'/><circle cx='16' cy='10' r='1' fill='#c04040'/><path d='M6,10L2,8M6,12L1,12' stroke='#408040' stroke-width='1'/></svg>",classification:"xxxxx",
+    origin:"全球各地",habitat:"山脉、洞穴",
+    desc:"龙是最壮观也最危险的魔法生物之一。已知有十个品种，包括匈牙利树蜂龙、中国火球龙、瑞典短吻龙等。它们能喷火，皮肤可以抵御大多数咒语，极度危险且无法真正驯服。",
+    funFact:"三强争霸赛第一个项目，我面对的就是匈牙利树蜂龙——所有龙里最凶猛的那种。我用飞来咒召唤了火弩箭才勉强过关。后来在古灵阁，我们还骑了一头乌克兰铁肚龙逃出来！",
+    diet:"肉食（大型哺乳动物）",loyalty:"无",tameable:"不可驯服"
+  },
+  {
+    name:"独角兽",nameEn:"Unicorn",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,2l-2,6H6c-2,0-4,2-4,4v4c0,2,2,4,4,4h2l2,2h2V10' fill='#e0d0e8'/><path d='M12,2l2,4' stroke='#d4a040' stroke-width='2'/><circle cx='8' cy='12' r='1' fill='#6a5a8a'/></svg>",classification:"xxxx",
+    origin:"北欧森林",habitat:"古老森林深处",
+    desc:"独角兽是一种纯白色的马形生物，额头上长有一只螺旋状的角。它们的血液是银色的，饮用它可以续命，但会受到诅咒。独角兽极为纯洁，通常更亲近女性。幼年独角兽是金色的。",
+    funFact:"一年级在禁林里，我看到一个暗影在饮独角兽的血……那是附身在奇洛教授身上的伏地魔。那个画面我永远忘不了。",
+    diet:"草食",loyalty:"温和但警惕",tameable:"半驯化状态"
+  },
+  {
+    name:"蛇怪",nameEn:"Basilisk",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M3,12c2-4,5-4,7,0s5,4,7,0,5,0,5,2-2,4-4,4-3-2-5-4-3-4-5-2-3,2-5,0' fill='none' stroke='#408040' stroke-width='2.5' stroke-linecap='round'/></svg>",classification:"xxxxx",
+    origin:"古希腊",habitat:"黑暗洞穴",
+    desc:"蛇怪是所有蛇类之王，可以长到五十英尺长。它的注视可以直接杀死对方，而通过反射间接看到它的眼睛则会被石化。蛇怪极度危险，只有蛇佬腔使用者才能控制它。",
+    funFact:"二年级时我在密室里面对了斯莱特林的蛇怪。如果不是福克斯啄瞎了它的眼睛，又给我带来分院帽中的格兰芬多宝剑……那天我肯定活不了。",
+    diet:"肉食",loyalty:"服从蛇佬腔",tameable:"仅蛇佬腔使用者"
+  },
+  {
+    name:"家养小精灵",nameEn:"House-elf",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M8,2h6v12c0,3-2,5-5,5s-5-2-5-5l4-4V2z' fill='#c04040'/><path d='M8,2h6v3H8z' fill='#ddd'/></svg>",classification:"xx",
+    origin:"英国",habitat:"巫师家庭",
+    desc:"家养小精灵是一种小型智慧生物，拥有强大的魔法。它们传统上被绑定服务于巫师家族，只有当主人送给它们衣物时才能获得自由。它们的魔法不需要魔杖，而且非常强大。",
+    funFact:"多比是我最好的朋友之一。他为了警告我不要回霍格沃茨，搅乱了弗农姨夫的晚宴。后来他为了救我们而牺牲……'多比是个自由的小精灵。'我永远记得他。",
+    diet:"杂食",loyalty:"对主人绝对忠诚（或对朋友）",tameable:"传统绑定制"
+  },
+  {
+    name:"摄魂怪",nameEn:"Dementor",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,2C7.6,2,4,5.6,4,10v10l2.7-2.7L9.3,20l2.7-2.7L14.7,20l2.7-2.7L20,20V10c0-4.4-3.6-8-8-8z' fill='#c0c8d0'/><circle cx='9' cy='10' r='2' fill='#3a3a5a'/><circle cx='15' cy='10' r='2' fill='#3a3a5a'/></svg>",classification:"xxxxx",
+    origin:"不明",habitat:"阴暗潮湿之处",
+    desc:"摄魂怪是最可怕的暗黑生物之一。它们以人类的快乐为食，靠近时会让周围的一切变得冰冷和绝望。它们的终极武器是'摄魂怪之吻'——直接吸取灵魂。唯一有效的防御是呼神护卫咒。",
+    funFact:"三年级时摄魂怪对我影响特别大，因为我的过去比大多数人更痛苦。卢平教授教会我呼神护卫咒——我的守护神是一头雄鹿，和我爸爸一样。",
+    diet:"以快乐和灵魂为食",loyalty:"无（曾被魔法部控制）",tameable:"不可驯服"
+  },
+  {
+    name:"夜骐",nameEn:"Thestral",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,8c-4,0-7,3-10,6,2,0,4-1,5-2,0,2,1,4,3,5v-4l2,2,2-2v4c2-1,3-3,3-5,1,1,3,2,5,2-3-3-6-6-10-6z' fill='#4a3a5a'/><circle cx='10' cy='10' r='1' fill='#c04040'/><circle cx='14' cy='10' r='1' fill='#c04040'/></svg>",classification:"xxxx",
+    origin:"英国、爱尔兰",habitat:"黑暗森林",
+    desc:"夜骐是一种骨瘦如柴的黑色有翼马，只有目睹过死亡的人才能看到它们。虽然外表令人不安，但它们实际上非常温顺聪明，拥有极强的方向感。",
+    funFact:"五年级时我终于能看到拉动霍格沃茨马车的夜骐了……因为我亲眼看到了塞德里克的死。我们后来骑着夜骐飞到了魔法部。卢娜也能看到它们。",
+    diet:"肉食",loyalty:"温顺",tameable:"可驯化"
+  },
+  {
+    name:"三头犬",nameEn:"Three-Headed Dog",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><ellipse cx='12' cy='14' rx='7' ry='6' fill='#b08050'/><ellipse cx='12' cy='10' rx='5' ry='4' fill='#c09060'/><circle cx='10' cy='9' r='1' fill='#3a2a1a'/><circle cx='14' cy='9' r='1' fill='#3a2a1a'/><ellipse cx='12' cy='11' rx='2' ry='1' fill='#3a2a1a'/><path d='M5,8L3,4M19,8l2-4' stroke='#b08050' stroke-width='2'/></svg>",classification:"xxxxx",
+    origin:"古希腊",habitat:"不定",
+    desc:"三头犬是一种极为罕见且危险的巨型魔法犬类，拥有三个头。它们非常凶猛，但有一个奇特的弱点：音乐可以使它们入睡。在希腊神话中，三头犬刻耳柏洛斯看守冥界大门。",
+    funFact:"海格管他的三头犬叫'路威'，还说它是在酒吧里从一个希腊人手里买的。一年级时我们差点被它吃掉，后来发现只要给它听音乐就会睡着。海格不应该告诉别人这个的……",
+    diet:"肉食",loyalty:"服从主人",tameable:"可驯化（困难）"
+  },
+  {
+    name:"人鱼",nameEn:"Merpeople",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><circle cx='12' cy='6' r='4' fill='#c0a880'/><path d='M8,12c0,0,0,6,4,6s4-6,4-6' fill='#4080a0'/><path d='M8,18c-2,2,0,4,4,4s6-2,4-4' fill='#4080a0'/></svg>",classification:"xxxx",
+    origin:"全球水域",habitat:"湖泊、海洋",
+    desc:"人鱼是一种水栖智慧生物，上半身人形，下半身鱼尾。在水中时它们有自己的语言——人鱼语，在水面上听起来像刺耳的尖叫。霍格沃茨黑湖中就居住着一个人鱼部落。",
+    funFact:"四年级三强争霸赛第二关，我必须潜入黑湖救出罗恩。人鱼们在水下看起来完全不像故事书里画的那么优雅——说实话，还挺吓人的。但他们有自己的文明和荣誉感。",
+    diet:"杂食",loyalty:"中立",tameable:"不适用（智慧种族）"
+  },
+  {
+    name:"博格特",nameEn:"Boggart",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M4,6c0-2,3-4,6-4,1.5,0,3,.5,4,1.5-1-.5-2-1-4-1-3,0-6,2-6,4v6c0,2,2,4,5,4l1-.5c-3,0-5-2-5-4V6z' fill='#d4a040'/><path d='M10,8c0-2,3-4,6-4s6,2,6,4v6c0,2-3,4-6,4s-6-2-6-4V8z' fill='#e8d8a0'/><circle cx='14' cy='10' r='1' fill='#3a2a1a'/><circle cx='18' cy='10' r='1' fill='#3a2a1a'/><path d='M13,13c1,1,4,1,5,0' fill='none' stroke='#3a2a1a' stroke-width='1'/></svg>",classification:"xxx",
+    origin:"不明",habitat:"黑暗封闭空间",
+    desc:"博格特是一种变形生物，没有人知道它的真实形态。它会变成你最害怕的东西。对付博格特的咒语是'滑稽滑稽'（Riddikulus），将恐惧之物变成滑稽的样子。",
+    funFact:"卢平教授在三年级教我们对付博格特。纳威的博格特变成了斯内普，然后他让斯内普穿上了他奶奶的衣服！我的博格特是摄魂怪——卢平说这说明我最恐惧的是恐惧本身。",
+    diet:"以恐惧为食",loyalty:"无",tameable:"不可"
+  },
+  {
+    name:"狼人",nameEn:"Werewolf",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M4,8l3-6,3,4h4l3-4,3,6-2,4v6c0,2-2,4-6,4s-6-2-6-4V12L4,8z' fill='#808090'/><circle cx='9' cy='10' r='1.5' fill='#d4a040'/><circle cx='15' cy='10' r='1.5' fill='#d4a040'/><path d='M10,14l2,2,2-2' fill='none' stroke='#3a3a4a' stroke-width='1.2'/></svg>",classification:"xxxxx",
+    origin:"全球",habitat:"与人类混居",
+    desc:"狼人是被狼人咬伤后感染的人类。每逢满月，他们会不可控制地变身为巨狼，失去理智。狼毒药剂可以让变身后保持人类心智，但无法阻止变身本身。",
+    funFact:"卢平教授是我认识的最好的老师之一，也是我爸爸最好的朋友——而他就是一个狼人。他每个月都会经历可怕的变身。社会对狼人的偏见让他很难找到工作，这太不公平了。",
+    diet:"变身时为肉食",loyalty:"人形时正常",tameable:"不适用"
+  },
+  {
+    name:"精灵",nameEn:"Goblin",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M2,9L12,3l10,6v2H2V9z' fill='#8a8a70'/><rect x='5' y='11' width='2' height='7' fill='#8a8a70'/><rect x='11' y='11' width='2' height='7' fill='#8a8a70'/><rect x='17' y='11' width='2' height='7' fill='#8a8a70'/><rect x='2' y='18' width='20' height='2' fill='#8a8a70'/></svg>",classification:"xxx",
+    origin:"欧洲",habitat:"地下（古灵阁等）",
+    desc:"妖精是一种高度智慧的矮小生物，以精湛的金属冶炼和宝石加工技术闻名。他们经营着巫师界唯一的银行——古灵阁。妖精对'所有权'的理解与巫师不同，这常常引发冲突。",
+    funFact:"古灵阁的妖精非常精明。我们潜入贝拉特里克斯的金库时，骑着龙从大厅天花板上冲出去——我猜妖精们到现在还没原谅我。拉环说格兰芬多宝剑是妖精造的，理应归还……这个问题确实很复杂。",
+    diet:"杂食",loyalty:"对自身利益忠诚",tameable:"不适用（智慧种族）"
+  },
+  {
+    name:"鹰马",nameEn:"Thunderbird",emoji:"<svg viewBox='0 0 24 24' width='14' height='14' style='display:inline;vertical-align:-3px;'><polygon points='13,2 6,13 11,13 9,22 18,10 13,10 15,2' fill='#d4a040'/></svg>",classification:"xxxx",
+    origin:"北美",habitat:"沙漠高地",
+    desc:"雷鸟是一种巨大的禽类生物，拍打翅膀可以制造风暴。它能感知危险，是北美魔法界的重要象征。伊尔弗莫尼魔法学校四大学院之一就以雷鸟命名。",
+    funFact:"虽然我没有亲眼见过雷鸟，但纽特·斯卡曼德在他的手提箱里救助过一只叫弗兰克的雷鸟。据说它回到亚利桑那后释放了一场巨大的遗忘暴风雨，帮助抹去了纽约麻瓜的记忆。",
+    diet:"肉食",loyalty:"独立",tameable:"可建立信任"
+  },
+  {
+    name:"护树罗锅",nameEn:"Bowtruckle",emoji:"<svg viewBox='0 0 24 24' width='16' height='16' style='display:inline;vertical-align:-3px;'><path d='M12,22V12' stroke='#408040' stroke-width='2'/><path d='M12,12c0-4,4-8,8-8-1,4-4,8-8,8z' fill='#60a040'/><path d='M12,16c0-3-3-6-6-6,1,3,3,6,6,6z' fill='#408040'/></svg>",classification:"xx",
+    origin:"英格兰西部、德国南部、斯堪的纳维亚",habitat:"有魔杖品质木材的树上",
+    desc:"护树罗锅是一种极小的树形守护生物，最高约八英寸。它们看起来像树枝和树叶的组合，性格害羞温和。它们的长手指非常灵巧，可以撬开任何锁。",
+    funFact:"纽特有一只叫皮克特的护树罗锅，总是赖在他口袋里不肯回到同伴中去。它虽然小，但在关键时刻帮了大忙——用它灵巧的手指打开了好几把锁！",
+    diet:"以木虱为食",loyalty:"对栖息树忠诚",tameable:"可驯化"
+  },
+  {
+    name:"嗅嗅",nameEn:"Niffler",emoji:"<svg viewBox='0 0 24 24' width='14' height='14' style='display:inline;vertical-align:-3px;'><polygon points='12,2 14,10 22,12 14,14 12,22 10,14 2,12 10,10' fill='#d4a040'/></svg>",classification:"xxx",
+    origin:"英国",habitat:"地下洞穴",
+    desc:"嗅嗅是一种黑色毛茸茸的长嘴生物，对一切闪亮的东西都有无法抗拒的执念。它的口袋状腹部可以容纳远超其体积的物品。虽然可爱，但极具破坏性。",
+    funFact:"四年级时海格让我们在课上和嗅嗅一起寻宝，那是少有的不会差点让学生送命的一节课。纽特的嗅嗅就更夸张了——在纽约几乎毁了整间珠宝店！",
+    diet:"杂食",loyalty:"对闪亮物品忠诚",tameable:"可驯化（需严密看管）"
+  }
+];
+
+const grid=document.getElementById('grid');
+const modal=document.getElementById('modal');
+const modalContent=document.getElementById('modal-content');
+const searchInput=document.getElementById('search');
+const emptyState=document.getElementById('empty');
+let activeFilter='all';
+
+function classLabel(c){return{xxxxx:'XXXXX · 已知最危险的巫师杀手',xxxx:'XXXX · 危险/需专业知识',xxx:'XXX · 有能力的巫师可应对',xx:'XX · 无害/可驯化',x:'X · 无聊'}[c]||c}
+function classStars(c){return c.toUpperCase()}
+
+function renderCards(){
+  const q=searchInput.value.toLowerCase();
+  const filtered=beasts.filter(b=>{
+    const matchFilter=activeFilter==='all'||b.classification===activeFilter;
+    const matchSearch=!q||b.name.toLowerCase().includes(q)||b.nameEn.toLowerCase().includes(q)||b.desc.toLowerCase().includes(q);
+    return matchFilter&&matchSearch;
+  });
+  grid.innerHTML=filtered.map((b,i)=>`
+    <div class="beast-card" onclick="showModal(${beasts.indexOf(b)})" style="animation:fadeIn 0.3s ${i*0.05}s both">
+      <div class="card-header">
+        <span class="card-emoji">${b.emoji}</span>
+        <div><span class="card-name">${b.name}<span class="card-name-en">${b.nameEn}</span></span></div>
+      </div>
+      <span class="card-class class-${b.classification}">${classStars(b.classification)}</span>
+      <p class="card-desc">${b.desc.substring(0,80)}…</p>
+    </div>
+  `).join('');
+  emptyState.style.display=filtered.length?'none':'block';
+}
+
+function showModal(i){
+  const b=beasts[i];
+  modalContent.innerHTML=`
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <span class="modal-emoji">${b.emoji}</span>
+    <h2>${b.name}</h2>
+    <span class="en-name">${b.nameEn}</span>
+    <div class="class-badge"><span class="card-class class-${b.classification}">${classLabel(b.classification)}</span></div>
+    <div class="info-grid">
+      <div class="info-item"><div class="info-label"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M12,2C8.1,2,5,5.1,5,9c0,5.2,7,13,7,13s7-7.8,7-13C19,5.1,15.9,2,12,2z" fill="#c04040"/><circle cx="12" cy="9" r="3" fill="#fff"/></svg> 起源</div><div class="info-value">${b.origin}</div></div>
+      <div class="info-item"><div class="info-label"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M2,20L12,4l10,16H2z" fill="#8a7050"/><path d="M10,20V14l2-2,2,2v6" fill="#5a4030"/></svg> 栖息地</div><div class="info-value">${b.habitat}</div></div>
+      <div class="info-item"><div class="info-label"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><ellipse cx="12" cy="12" rx="8" ry="5" fill="#c08060"/><circle cx="5" cy="12" r="3" fill="#e0d0c0"/><circle cx="19" cy="12" r="3" fill="#e0d0c0"/></svg> 食性</div><div class="info-value">${b.diet}</div></div>
+      <div class="info-item"><div class="info-label"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><path d="M2,10h4l3,3,3-3h2l3,3,3-3h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M9,13l3,3,3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> 忠诚度</div><div class="info-value">${b.loyalty}</div></div>
+      <div class="info-item"><div class="info-label"><svg viewBox="0 0 24 24" width="16" height="16" style="display:inline;vertical-align:-3px;"><line x1="4" y1="20" x2="18" y2="4" stroke="#8a6a40" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="3" r="2" fill="#d4a040" opacity="0.6"/><circle cx="20" cy="6" r="1" fill="#d4a040" opacity="0.4"/></svg> 可驯化</div><div class="info-value">${b.tameable}</div></div>
+    </div>
+    <p class="description">${b.desc}</p>
+    <div class="fun-fact">
+      <div class="fun-fact-label"><svg viewBox="0 0 24 24" width="14" height="14" style="display:inline;vertical-align:-3px;"><polygon points="13,2 6,13 11,13 9,22 18,10 13,10 15,2" fill="#d4a040"/></svg> Harry 的笔记</div>
+      ${b.funFact}
+    </div>
+  `;
+  modal.classList.add('show');
+  document.body.style.overflow='hidden';
+}
+
+function closeModal(){modal.classList.remove('show');document.body.style.overflow=''}
+modal.addEventListener('click',e=>{if(e.target===modal)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelector('.filter-btn.active').classList.remove('active');
+    btn.classList.add('active');
+    activeFilter=btn.dataset.filter;
+    renderCards();
+  });
+});
+
+searchInput.addEventListener('input',renderCards);
+
+// Add floating particles
+for(let i=0;i<15;i++){
+  const p=document.createElement('div');p.className='particle';
+  p.style.cssText=`left:${Math.random()*100}%;animation:drift ${8+Math.random()*12}s linear ${Math.random()*10}s infinite;width:${2+Math.random()*3}px;height:${2+Math.random()*3}px`;
+  document.body.appendChild(p);
+}
+
+// Add fadeIn keyframe
+const style=document.createElement('style');
+style.textContent='@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}';
+document.head.appendChild(style);
+
+renderCards();
+</script>
+</body>
+</html>

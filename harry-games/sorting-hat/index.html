@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>霍格沃茨分院帽测验 🎩</title>
+    <script src="../hp-sounds.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #f0e6d3;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2em;
+            margin-bottom: 10px;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .hat-emoji {
+            font-size: 4em;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #c9b896;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .question {
+            margin-bottom: 30px;
+        }
+
+        .question-text {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .question-number {
+            color: #ffd700;
+            font-weight: bold;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            text-align: left;
+        }
+
+        .option:hover {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: #ffd700;
+            transform: translateX(5px);
+        }
+
+        .option:active {
+            transform: scale(0.98);
+        }
+
+        .progress {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 30px;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .progress-dot.active {
+            background: #ffd700;
+            box-shadow: 0 0 10px #ffd700;
+        }
+
+        .progress-dot.done {
+            background: #4ade80;
+        }
+
+        /* Results */
+        .result {
+            text-align: center;
+        }
+
+        .result-reveal {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #c9b896;
+        }
+
+        .house-name {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 20px 0;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { text-shadow: 0 0 10px currentColor; }
+            50% { text-shadow: 0 0 30px currentColor, 0 0 50px currentColor; }
+        }
+
+        .house-gryffindor { color: #ae0001; }
+        .house-slytherin { color: #1a472a; }
+        .house-ravenclaw { color: #0e1a40; }
+        .house-hufflepuff { color: #f0c75e; }
+
+        .house-crest {
+            font-size: 5em;
+            margin: 20px 0;
+        }
+
+        .house-traits {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .house-traits h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .house-traits ul {
+            list-style: none;
+            text-align: left;
+        }
+
+        .house-traits li {
+            padding: 5px 0;
+        }
+
+        .house-traits li::before {
+            content: "✨ ";
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ffd700 0%, #f0a500 100%);
+            color: #1a1a2e;
+            border: none;
+            border-radius: 12px;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .thinking {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .thinking-text {
+            font-style: italic;
+            color: #c9b896;
+            margin-top: 20px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        .hat-thinking {
+            font-size: 6em;
+            animation: shake 0.5s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+
+        /* Quote */
+        .sorting-quote {
+            font-style: italic;
+            color: #a0a0a0;
+            margin-top: 30px;
+            font-size: 0.9em;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <!-- Start Screen -->
+            <div id="start-screen">
+                <div class="hat-emoji">🎩</div>
+                <h1>霍格沃茨分院帽测验</h1>
+                <p class="subtitle">"戴上我吧！让我看看你的内心..."</p>
+                <p style="text-align: center; margin-bottom: 30px; line-height: 1.8;">
+                    欢迎来到霍格沃茨！<br>
+                    回答 7 个问题，分院帽将为你选择最适合的学院。<br>
+                    没有对错之分，跟着直觉走就好。
+                </p>
+                <div style="text-align: center;">
+                    <button class="btn" onclick="startQuiz()">开始分院 ⚡</button>
+                </div>
+            </div>
+
+            <!-- Quiz Screen -->
+            <div id="quiz-screen" class="hidden">
+                <div class="progress" id="progress"></div>
+                <div class="question">
+                    <p class="question-text">
+                        <span class="question-number" id="q-number">问题 1/7</span><br><br>
+                        <span id="q-text"></span>
+                    </p>
+                    <div class="options" id="options"></div>
+                </div>
+            </div>
+
+            <!-- Thinking Screen -->
+            <div id="thinking-screen" class="hidden">
+                <div class="thinking">
+                    <div class="hat-thinking">🎩</div>
+                    <p class="thinking-text" id="thinking-text">嗯...让我看看...</p>
+                </div>
+            </div>
+
+            <!-- Result Screen -->
+            <div id="result-screen" class="hidden">
+                <div class="result">
+                    <p class="result-reveal">分院帽宣布——</p>
+                    <div class="house-crest" id="house-crest"></div>
+                    <h2 class="house-name" id="house-name"></h2>
+                    <div class="house-traits">
+                        <h3>你的特质</h3>
+                        <ul id="house-traits"></ul>
+                    </div>
+                    <p id="house-desc"></p>
+                    <button class="btn" onclick="restart()">再测一次</button>
+                    <p class="sorting-quote">"是我们的选择，而非我们的能力，决定了我们是谁。" — 邓布利多</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                text: "夜晚，你独自走在霍格沃茨的走廊里，突然听到一个奇怪的声音。你会：",
+                options: [
+                    { text: "立刻去调查！可能有人需要帮助", houses: { G: 3, S: 1, R: 1, H: 2 } },
+                    { text: "先分析声音来自哪里，制定计划再行动", houses: { G: 1, S: 2, R: 3, H: 1 } },
+                    { text: "悄悄跟踪，看看能不能利用这个信息", houses: { G: 1, S: 3, R: 2, H: 1 } },
+                    { text: "去叫朋友一起，人多力量大", houses: { G: 2, S: 1, R: 1, H: 3 } }
+                ]
+            },
+            {
+                text: "如果你能拥有一件死亡圣器，你会选择：",
+                options: [
+                    { text: "老魔杖 — 成为最强大的巫师", houses: { G: 2, S: 3, R: 1, H: 1 } },
+                    { text: "复活石 — 与逝去的亲人重逢", houses: { G: 1, S: 1, R: 2, H: 3 } },
+                    { text: "隐形斗篷 — 自由探索，不被发现", houses: { G: 2, S: 2, R: 3, H: 1 } },
+                    { text: "我不需要它们 — 太危险了", houses: { G: 1, S: 1, R: 2, H: 3 } }
+                ]
+            },
+            {
+                text: "考试前一晚，你发现最好的朋友还没开始复习。你会：",
+                options: [
+                    { text: "陪他一起熬夜复习，朋友要互相帮助", houses: { G: 2, S: 1, R: 1, H: 3 } },
+                    { text: "把我的笔记借给他，但我要先完成自己的复习", houses: { G: 1, S: 2, R: 3, H: 1 } },
+                    { text: "告诉他一些考试重点，但不能太详细——他得学会自己负责", houses: { G: 2, S: 3, R: 1, H: 1 } },
+                    { text: "放下自己的书，全力帮他——考试没友情重要", houses: { G: 3, S: 1, R: 1, H: 2 } }
+                ]
+            },
+            {
+                text: "魁地奇比赛中，你最想担任什么位置？",
+                options: [
+                    { text: "找球手 — 一个人承担决定胜负的压力", houses: { G: 3, S: 2, R: 1, H: 1 } },
+                    { text: "追球手 — 团队配合，一起得分", houses: { G: 2, S: 1, R: 1, H: 3 } },
+                    { text: "击球手 — 保护队友，阻止对手", houses: { G: 2, S: 2, R: 1, H: 2 } },
+                    { text: "守门员 — 冷静观察，关键时刻出手", houses: { G: 1, S: 2, R: 3, H: 1 } }
+                ]
+            },
+            {
+                text: "你最讨厌别人说你：",
+                options: [
+                    { text: "胆小", houses: { G: 3, S: 1, R: 1, H: 2 } },
+                    { text: "愚蠢", houses: { G: 1, S: 2, R: 3, H: 1 } },
+                    { text: "软弱/容易被利用", houses: { G: 1, S: 3, R: 1, H: 2 } },
+                    { text: "冷漠/不关心别人", houses: { G: 2, S: 1, R: 1, H: 3 } }
+                ]
+            },
+            {
+                text: "在有求必应屋里，你最希望它变成：",
+                options: [
+                    { text: "一个巨大的图书馆，收藏所有知识", houses: { G: 1, S: 1, R: 3, H: 2 } },
+                    { text: "一个秘密训练室，让我变得更强", houses: { G: 2, S: 3, R: 1, H: 1 } },
+                    { text: "一个温馨的休息室，可以和朋友们聚会", houses: { G: 2, S: 1, R: 1, H: 3 } },
+                    { text: "一个冒险的起点，通往未知的地方", houses: { G: 3, S: 2, R: 2, H: 1 } }
+                ]
+            },
+            {
+                text: "一百年后，你最希望人们怎么记住你？",
+                options: [
+                    { text: "一个勇敢无畏、敢于挑战不可能的人", houses: { G: 3, S: 2, R: 1, H: 1 } },
+                    { text: "一个聪明睿智、为世界留下知识的人", houses: { G: 1, S: 1, R: 3, H: 2 } },
+                    { text: "一个善良温暖、帮助过很多人的人", houses: { G: 1, S: 1, R: 2, H: 3 } },
+                    { text: "一个成就非凡、改变了历史的人", houses: { G: 2, S: 3, R: 1, H: 1 } }
+                ]
+            }
+        ];
+
+        const houses = {
+            G: {
+                name: "格兰芬多",
+                fullName: "GRYFFINDOR",
+                emoji: "🦁",
+                color: "house-gryffindor",
+                traits: ["勇气与胆识", "正义感", "骑士精神", "敢于冒险"],
+                desc: "格兰芬多的学生以勇气著称。你不惧怕挑战，愿意为正确的事情挺身而出。像 Harry Potter 一样，你有一颗勇敢的心！"
+            },
+            S: {
+                name: "斯莱特林",
+                fullName: "SLYTHERIN", 
+                emoji: "🐍",
+                color: "house-slytherin",
+                traits: ["雄心壮志", "精明能干", "领导力", "足智多谋"],
+                desc: "斯莱特林的学生志向远大。你知道自己想要什么，而且有能力得到它。聪明、有策略，你注定要成就大事！"
+            },
+            R: {
+                name: "拉文克劳",
+                fullName: "RAVENCLAW",
+                emoji: "🦅",
+                color: "house-ravenclaw", 
+                traits: ["智慧与学识", "创造力", "好奇心", "独立思考"],
+                desc: "拉文克劳的学生热爱知识。你有无尽的好奇心，喜欢思考和探索。智慧是你最大的财富！"
+            },
+            H: {
+                name: "赫奇帕奇",
+                fullName: "HUFFLEPUFF",
+                emoji: "🦡",
+                color: "house-hufflepuff",
+                traits: ["忠诚与友善", "勤奋努力", "公平正义", "包容心"],
+                desc: "赫奇帕奇的学生最重情义。你善良、忠诚、勤奋，是最好的朋友。不要小看这些品质——它们是最珍贵的！"
+            }
+        };
+
+        let currentQuestion = 0;
+        let scores = { G: 0, S: 0, R: 0, H: 0 };
+
+        function startQuiz() {
+            HPS.play('chime');
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('q-number').textContent = `问题 ${currentQuestion + 1}/${questions.length}`;
+            document.getElementById('q-text').textContent = q.text;
+            
+            // Update progress dots
+            const progressHtml = questions.map((_, i) => {
+                let className = 'progress-dot';
+                if (i < currentQuestion) className += ' done';
+                else if (i === currentQuestion) className += ' active';
+                return `<div class="${className}"></div>`;
+            }).join('');
+            document.getElementById('progress').innerHTML = progressHtml;
+
+            // Show options
+            const optionsHtml = q.options.map((opt, i) => 
+                `<div class="option" onclick="selectOption(${i})">${opt.text}</div>`
+            ).join('');
+            document.getElementById('options').innerHTML = optionsHtml;
+        }
+
+        function selectOption(index) {
+            HPS.play('click');
+            const q = questions[currentQuestion];
+            const selected = q.options[index];
+            
+            // Add scores
+            for (let house in selected.houses) {
+                scores[house] += selected.houses[house];
+            }
+
+            currentQuestion++;
+
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showThinking();
+            }
+        }
+
+        function showThinking() {
+            HPS.play('sorting');
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('thinking-screen').classList.remove('hidden');
+
+            const thinkingTexts = [
+                "嗯...让我看看...",
+                "有点难决定呢...",
+                "我看到了勇气...也有智慧...",
+                "你的内心很有趣...",
+                "好，我决定了！"
+            ];
+
+            let i = 0;
+            const interval = setInterval(() => {
+                document.getElementById('thinking-text').textContent = thinkingTexts[i];
+                i++;
+                if (i >= thinkingTexts.length) {
+                    clearInterval(interval);
+                    setTimeout(showResult, 800);
+                }
+            }, 1000);
+        }
+
+        function showResult() {
+            HPS.play('reveal');
+            document.getElementById('thinking-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            // Find winning house
+            let maxScore = 0;
+            let winningHouse = 'G';
+            for (let house in scores) {
+                if (scores[house] > maxScore) {
+                    maxScore = scores[house];
+                    winningHouse = house;
+                }
+            }
+
+            const house = houses[winningHouse];
+            // Save result
+            const sortCount = parseInt(localStorage.getItem('hp_sorting_count') || '0') + 1;
+            localStorage.setItem('hp_sorting_count', sortCount);
+            localStorage.setItem('hp_sorting_last', winningHouse);
+            const hist = JSON.parse(localStorage.getItem('hp_sorting_history') || '{}');
+            hist[winningHouse] = (hist[winningHouse] || 0) + 1;
+            localStorage.setItem('hp_sorting_history', JSON.stringify(hist));
+
+            document.getElementById('house-crest').textContent = house.emoji;
+            document.getElementById('house-name').textContent = house.fullName;
+            document.getElementById('house-name').className = `house-name ${house.color}`;
+            document.getElementById('house-traits').innerHTML = house.traits.map(t => `<li>${t}</li>`).join('');
+            document.getElementById('house-desc').textContent = house.desc;
+        }
+
+        function restart() {
+            currentQuestion = 0;
+            scores = { G: 0, S: 0, R: 0, H: 0 };
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+
+        // Sound toggle
+        document.body.appendChild(HPS.createToggleBtn());
+    </script>
+<script>
+(function(){
+  const KEY='game_usage_stats_v1';
+  const parts=location.pathname.split('/').filter(Boolean);
+  let id=parts.length>=2?parts[parts.length-2]:(parts[0]||'unknown');
+  if(parts.includes('harry') && !id.startsWith('harry-')) id='harry-'+id;
+  const name=(document.title||id).trim();
+  const state={running:false,start:0,accum:0};
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{games:{},totalMs:0,totalSessions:0};}catch(e){return {games:{},totalMs:0,totalSessions:0};}};
+  const save=d=>localStorage.setItem(KEY, JSON.stringify(d));
+  const start=()=>{if(!state.running){state.running=true;state.start=Date.now();}};
+  const stop=()=>{if(state.running){state.accum+=Date.now()-state.start;state.running=false;}};
+  const finalize=()=>{
+    stop();
+    const dur=state.accum;
+    if(dur<2000) return;
+    const data=load();
+    const g=data.games[id]||{name,totalMs:0,sessions:0,lastPlay:0,daily:{}};
+    g.name=name; // keep latest title
+    g.totalMs+=dur;
+    g.sessions+=1;
+    g.lastPlay=Date.now();
+    const day=new Date().toISOString().slice(0,10);
+    g.daily[day]=(g.daily[day]||0)+dur;
+    data.games[id]=g;
+    data.totalMs=(data.totalMs||0)+dur;
+    data.totalSessions=(data.totalSessions||0)+1;
+    data.lastUpdate=Date.now();
+    save(data);
+  };
+  document.addEventListener('visibilitychange',()=>{document.hidden?stop():start();});
+  window.addEventListener('pagehide',finalize);
+  window.addEventListener('beforeunload',finalize);
+  start();
+})();
+</script>
+</body>
+</html>
